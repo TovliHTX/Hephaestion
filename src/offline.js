@@ -45,8 +45,12 @@ const WikiOffline = (() => {
     return filename;
   }
 
-  function downloadWorkspace(workspace) {
+  function downloadWorkspace(workspace, edition) {
     const page = template.cloneNode(true);
+    page.dataset.edition = edition;
+    if (edition === "reader") {
+      for (const control of page.querySelectorAll("[data-author-only]")) control.remove();
+    }
     const data = page.querySelector(DATA_SELECTOR);
     if (!data) throw new Error("This wiki file is missing its workspace data.");
     data.textContent = JSON.stringify(workspace)
@@ -56,7 +60,7 @@ const WikiOffline = (() => {
     return download(
       "<!doctype html>\n" + page.outerHTML,
       "text/html;charset=utf-8",
-      fileStem(workspace.title) + ".html",
+      fileStem(workspace.title) + (edition === "author" ? "-author.html" : ".html"),
     );
   }
 

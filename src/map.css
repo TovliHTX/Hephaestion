@@ -1,7 +1,70 @@
 .map-widget-link { display: block; color: var(--ink); text-decoration: none; }
 .map-widget-link:hover { border-color: var(--accent); color: var(--ink); }
 
+.map-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.map-reader:has(> .map-detail-pane:not([hidden])) {
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+}
+
+.map-detail-pane {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.map-detail-heading { position: relative; padding-inline-end: 2rem; }
+.map-detail-heading h2 { margin-top: .3rem; font-size: 1.55rem; }
+.map-detail-heading a { scroll-margin-top: calc(var(--wiki-header-height, 5rem) + 1rem); }
+.map-detail-close {
+  position: absolute;
+  inset: -.2rem -.2rem auto auto;
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  text-decoration: none;
+}
+.map-detail-close:hover { background: var(--tint); }
+.map-detail-summary { margin-top: .75rem; }
+.map-detail-pane .map-lore-facts { gap: .4rem .7rem; font-size: .9rem; }
+
+.article-mini-map {
+  display: block;
+  padding: .65rem .75rem;
+  border-top: 1px solid var(--line);
+  font-size: .88rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.article-mini-map :is(.map-frame, .map-placeholder) { margin-top: .35rem; }
+.article-mini-map:hover { background: var(--tint); }
+.article-mini-map .map-frame { padding: .65rem; }
+.article-mini-map .map-placeholder { min-height: 3.5rem; }
+.article-mini-map .map-pin-number {
+  min-width: 1.1rem;
+  min-height: 1.1rem;
+  border-width: 1px;
+  font-size: .65rem;
+}
+
+@media (max-width: 700px) {
+  .map-reader:has(> .map-detail-pane:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}
+
 .map-frame {
+  min-width: 0;
   max-width: 56rem;
   padding: 1.4rem;
   border: 1px solid var(--line);
@@ -55,6 +118,9 @@
 
 .map-pin:hover .map-pin-number,
 .map-pin:focus-visible .map-pin-number { background: var(--accent); }
+.map-pin[aria-current="location"] .map-pin-number {
+  box-shadow: 0 0 0 2px var(--accent-dark), 0 0 0 4px var(--surface);
+}
 
 .map-lore-card {
   position: absolute;
@@ -108,7 +174,6 @@
 
 .map-lore-facts dt { font-weight: 650; }
 .map-lore-facts dd { margin: 0; }
-.map-lore-read { display: inline-block; font-weight: 650; }
 
 .map-lore-progress {
   flex: 0 0 .15rem;

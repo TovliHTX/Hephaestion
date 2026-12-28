@@ -24,7 +24,7 @@ function samplePlace(id, title, summary, position, related, media) {
     "## Location",
     `This is the ${position} sample location on the demonstration map.`,
     "### Map marker",
-    "The numbered marker links to this page. Its lore card uses this article’s summary and facts.",
+    "The numbered marker opens this location’s details on the map. Its lore card uses this article’s summary and facts.",
     "## Related location",
     "The nearby sample location is linked in the infobox.",
   ], { "demo-position": position, "demo-related": related }, media);
@@ -40,7 +40,7 @@ export const mapDemo = {
     background: "grain",
   },
   types: [
-    { id: "demo-place", name: "Place", fields: [
+    { id: "demo-place", name: "Location", fields: [
       { id: "demo-position", name: "Map position", kind: "text" },
       { id: "demo-related", name: "Nearby sample", kind: "reference" },
     ] },
@@ -48,13 +48,13 @@ export const mapDemo = {
       { id: "demo-role", name: "Role", kind: "text" },
       { id: "demo-character-location", name: "Location", kind: "reference" },
     ] },
-    { id: "demo-faction", name: "Faction", fields: [
-      { id: "demo-purpose", name: "Purpose", kind: "text" },
-      { id: "demo-contact", name: "Contact", kind: "reference" },
-    ] },
     { id: "demo-event", name: "Event", fields: [
       { id: "demo-date", name: "Date", kind: "text" },
       { id: "demo-event-location", name: "Location", kind: "reference" },
+    ] },
+    { id: "demo-faction", name: "Faction", fields: [
+      { id: "demo-purpose", name: "Purpose", kind: "text" },
+      { id: "demo-contact", name: "Contact", kind: "reference" },
     ] },
   ],
   articles: [
@@ -86,5 +86,18 @@ export const mapDemo = {
       { articleId: "sample-site-a", x: 0.35, y: 0.51 },
       { articleId: "sample-site-b", x: 0.66, y: 0.42 },
     ],
+  },
+};
+
+// Seed both checked-in Alerion editions from the same temporary fixtures.
+// To replace the samples without changing this demo, edit the workspace in
+// author.html, save an author copy, and publish a new reader copy.
+export const alerionPreview = {
+  ...mapDemo,
+  id: "alerion-working-preview",
+  title: "Continent of Alerion",
+  appearance: {
+    ...mapDemo.appearance,
+    introduction: "This preview uses a sample map and placeholder articles for Alerion’s lore.",
   },
 };

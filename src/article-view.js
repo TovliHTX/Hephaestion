@@ -35,7 +35,7 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, html) {
+  function renderInfobox(summary, media, miniMap, html) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
     const facts = [{ name: "Article type", value: summary.type }, ...aliases, ...summary.facts];
     return `<aside class="article-infobox" aria-labelledby="article-infobox-title">
@@ -45,6 +45,7 @@ const WikiArticleView = (() => {
         `<div><dt>${html(name)}</dt><dd>${articleId
           ? `<a href="#article/${html(articleId)}">${html(value)}</a>` : html(value)}</dd></div>`,
       ).join("")}</dl>
+      ${miniMap}
     </aside>`;
   }
 
@@ -79,7 +80,7 @@ const WikiArticleView = (() => {
     </section>`;
   }
 
-  function render(workspace, article, { html, relatedLink, sectionHref }) {
+  function render(workspace, article, { html, relatedLink, sectionHref, pinIndex, authoring = false }) {
     const summary = WikiArticle.summary(workspace, article);
     const content = WikiArticle.content(article.body);
     const byTitle = (a, b) => a.title.localeCompare(b.title);
@@ -98,7 +99,7 @@ const WikiArticleView = (() => {
       ...(otherMedia.length ? [mediaSection] : []),
       ...relations,
     ];
-    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
+    const miniMap = WikiMap.renderMiniature(workspace, article, { html, type: summary.type, pinIndex });
     const titleId = targetId("overview");
 
     return `<article class="article-layout" aria-labelledby="${titleId}">
@@ -106,14 +107,13 @@ const WikiArticleView = (() => {
         <p class="eyebrow">${html(summary.type)}</p>
         <h1 id="${titleId}" tabindex="-1">${html(summary.title)}</h1>
         ${article.summary.trim() ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
-        <div class="actions">
+        ${authoring ? `<div class="actions">
           <button type="button" class="secondary" data-action="edit-article" data-id="${html(article.id)}">Edit article</button>
-          ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
-        </div>
+        </div>` : ""}
       </header>
       ${renderOutline(outline, html, sectionHref)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, html)}
+        ${renderInfobox(summary, featuredMedia, miniMap, html)}
         <div class="article-prose">
           ${renderBody(content, html)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}

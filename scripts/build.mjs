@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { mapDemo } from "./map-demo.mjs";
+import { alerionPreview, mapDemo } from "./map-demo.mjs";
 
 const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
@@ -30,20 +30,25 @@ const articleStyled = replaceMarker(mapStyled, "<!-- WIKI_ARTICLE_STYLES -->", `
 const styled = replaceMarker(articleStyled, "<!-- WIKI_MEDIA_STYLES -->", `<style>\n${mediaStyles}\n</style>`);
 const template = replaceMarker(styled, "<!-- WIKI_APP -->", `<script>\n${script}\n</script>`);
 
-function render(workspace) {
+function render(workspace, edition) {
   const data = JSON.stringify(workspace).replace(/</g, "\\u003c");
-  return replaceMarker(template, "<!-- WIKI_DATA -->", `<script type="application/json" id="wiki-data">${data}</script>`);
+  const marked = replaceMarker(template, "<!-- WIKI_EDITION -->", edition);
+  const shell = edition === "reader"
+    ? marked.replace(/<!-- WIKI_AUTHOR_START -->[\s\S]*?<!-- WIKI_AUTHOR_END -->\s*/g, "")
+    : marked.replace(/<!-- WIKI_AUTHOR_(?:START|END) -->\s*/g, "");
+  return replaceMarker(shell, "<!-- WIKI_DATA -->", `<script type="application/json" id="wiki-data">${data}</script>`);
 }
 
 const outputs = [
-  { file: new URL("../wiki.html", import.meta.url), name: "wiki.html", workspace: null },
-  { file: new URL("map-demo.html", examples), name: "examples/map-demo.html", workspace: mapDemo },
+  { file: new URL("../wiki.html", import.meta.url), name: "wiki.html", workspace: alerionPreview, edition: "reader" },
+  { file: new URL("../author.html", import.meta.url), name: "author.html", workspace: alerionPreview, edition: "author" },
+  { file: new URL("map-demo.html", examples), name: "examples/map-demo.html", workspace: mapDemo, edition: "reader" },
 ];
 
 const check = process.argv.includes("--check");
 if (!check) await mkdir(examples, { recursive: true });
-for (const { file, name, workspace } of outputs) {
-  const html = render(workspace).replace(/\r\n/g, "\n");
+for (const { file, name, workspace, edition } of outputs) {
+  const html = render(workspace, edition).replace(/\r\n/g, "\n");
   if (check) {
     const built = await readFile(file, "utf8");
     if (built.replace(/\r\n/g, "\n") !== html) {

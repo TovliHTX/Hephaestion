@@ -16,13 +16,23 @@ const WikiMap = (() => {
     return `--map-x:${x * 100}%;--map-y:${y * 100}%`;
   }
 
-  function renderImage(map, workspace, html, mode) {
-    const pins = locatedPins(map, workspace.articles).map(({ article, index, x, y }) => {
+  function mapHref(articleId, index) {
+    if (!articleId) return "#map";
+    const params = new URLSearchParams({ location: articleId });
+    if (index !== undefined) params.set("pin", index);
+    return `#map?${params}`;
+  }
+
+  function renderImage(map, workspace, html, mode, onlyPinIndex) {
+    const pins = locatedPins(map, workspace.articles)
+      .filter(({ index }) => onlyPinIndex === undefined || index === onlyPinIndex)
+      .map(({ article, index, x, y }) => {
       const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
       const style = markerStyle(x, y);
       return mode === "reader"
         ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
-            href="#article/${html(article.id)}" aria-label="Open ${html(article.title)}">${number}</a>`
+            data-map-pin-index="${index}" href="${html(mapHref(article.id, index))}"
+            aria-label="Show ${html(article.title)} on the map">${number}</a>`
         : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
     }).join("");
 
@@ -35,15 +45,6 @@ const WikiMap = (() => {
     </div>`;
   }
 
-  function locationList(map, workspace, relatedLink) {
-    const pins = locatedPins(map, workspace.articles);
-    if (!pins.length) return '<p class="muted">No locations on the map yet.</p>';
-
-    return `<ol class="link-list map-locations" aria-label="Map locations">
-      ${pins.map(({ article, index }) => `<li value="${index + 1}">${relatedLink(article)}</li>`).join("")}
-    </ol>`;
-  }
-
   function renderWidget(workspace, { html }) {
     const map = workspace.map;
     return `<a class="panel home-widget map-widget-link" href="#map" aria-labelledby="widget-map">
@@ -54,14 +55,32 @@ const WikiMap = (() => {
     </a>`;
   }
 
-  function renderPage(workspace, { html, relatedLink }) {
+  function renderMiniature(workspace, article, { html, type, pinIndex }) {
+    const map = workspace.map;
+    const requested = /^\d+$/.test(pinIndex ?? "") ? Number(pinIndex) : -1;
+    const index = map?.pins[requested]?.articleId === article.id ? requested
+      : map?.pins.findIndex(({ articleId }) => articleId === article.id) ?? -1;
+    const isLocation = /\b(places?|locations?|settlements?|regions?|landmarks?|cit(?:y|ies)|towns?|villages?|countries|country|continents?|geography)\b/i.test(type);
+    if (index < 0 && !isLocation) return "";
+
+    return `<a class="article-mini-map" href="${html(index < 0 ? "#map" : mapHref(article.id, index))}"
+      aria-label="${index < 0 ? "View map" : `View ${html(article.title)} on the map`}">
+      <span>Location map</span>
+      ${index >= 0
+        ? renderImage(map, workspace, html, "preview", index)
+        : '<div class="map-placeholder" aria-hidden="true"></div>'}
+    </a>`;
+  }
+
+  function renderPage(workspace, { html }) {
     const map = workspace.map;
     return `<section class="panel map-panel" aria-labelledby="map-page-title">
       <h1 id="map-page-title">Map</h1>
       ${map
-        ? `${renderImage(map, workspace, html, "reader")}
-          <h2>Locations</h2>
-          ${locationList(map, workspace, relatedLink)}`
+        ? `<div class="map-reader">
+          <aside class="map-detail-pane" data-map-pane aria-label="Location details" hidden></aside>
+          ${renderImage(map, workspace, html, "reader")}
+        </div>`
         : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">This workspace does not have a map yet.</p>'}
     </section>`;
   }
@@ -72,28 +91,45 @@ const WikiMap = (() => {
     return shortened.length < text.length ? `${shortened.trimEnd()}…` : shortened;
   }
 
-  function renderPreviewCard(summary, articleId, html) {
-    const facts = summary.facts.filter(({ value }) => String(value ?? "").trim()).slice(0, 3);
+  function renderFacts(facts, html, compact) {
+    const [nameLimit, valueLimit] = compact ? [36, 80] : [80, 200];
+    return facts.length ? `<dl class="map-lore-facts">${facts.map(({ name, value }) =>
+      `<dt>${html(previewText(name, nameLimit))}</dt>
+       <dd>${html(previewText(value, valueLimit))}</dd>`,
+    ).join("")}</dl>` : "";
+  }
+
+  function renderPreviewCard(summary, html) {
     return `<div class="map-lore-content">
       ${summary.type ? `<p class="eyebrow">${html(summary.type)}</p>` : ""}
       <h3 id="map-lore-title">${html(summary.title)}</h3>
       ${summary.text ? `<p class="map-lore-summary">${html(previewText(summary.text, 225))}</p>` : ""}
-      ${facts.length ? `<dl class="map-lore-facts">${facts.map(({ name, value }) =>
-        `<dt>${html(previewText(name, 36))}</dt><dd>${html(previewText(value, 80))}</dd>`,
-      ).join("")}</dl>` : ""}
-      <a class="map-lore-read" href="#article/${html(articleId)}">Read article</a>
+      ${renderFacts(summary.facts.slice(0, 3), html, true)}
     </div>
     <button class="map-lore-close secondary" type="button" data-map-lore-close
       aria-label="Close map preview">×</button>
     <div class="map-lore-progress" data-map-lore-progress aria-hidden="true"><span></span></div>`;
   }
 
-  function mountPreviews(view, workspace, { html }) {
-    if (!view.querySelector("[data-map-pin]")) return () => {};
+  function renderDetailPane(summary, articleId, pinIndex, html) {
+    return `<div class="map-detail-heading">
+      <p class="eyebrow">${html(summary.type)}</p>
+      <h2><a data-map-detail-title href="#article/${html(articleId)}?pin=${html(pinIndex)}">${html(summary.title)}</a></h2>
+      <a class="map-detail-close" href="#map" aria-label="Close location details">×</a>
+    </div>
+    ${summary.text ? `<p class="map-detail-summary">${html(previewText(summary.text, 650))}</p>` : ""}
+    ${renderFacts(summary.facts.slice(0, 8), html, false)}`;
+  }
+
+  function mountReader(view, workspace, { html }) {
+    const pane = view.querySelector("[data-map-pane]");
+    if (!pane) return null;
+    const pins = [...view.querySelectorAll("[data-map-pin]")];
     const dwell = 1500;
     const crossingGrace = 155;
     const articles = new Map(workspace.articles.map((article) => [article.id, article]));
     let active = null;
+    let selected = null;
     let resizeFrame = 0;
     let restoringFocus = false;
 
@@ -123,7 +159,7 @@ const WikiMap = (() => {
       const { card, frame, pin, stage } = active;
       const viewport = document.documentElement;
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
-      const bounds = (frame.closest(".home-widget, .map-panel") ?? frame).getBoundingClientRect();
+      const bounds = frame.getBoundingClientRect();
       const pinRect = pin.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const gap = 6;
@@ -169,8 +205,18 @@ const WikiMap = (() => {
       });
     }
 
-    function show(pin) {
-      if (active?.pin === pin || active?.card.dataset.state === "latched") return;
+    function latch(state) {
+      clearTimeout(state.latchTimer);
+      state.card.dataset.state = "latched";
+      state.card.querySelector("[data-map-lore-progress]").hidden = true;
+    }
+
+    function show(pin, keepOpen = false) {
+      if (active?.pin === pin) {
+        if (keepOpen) latch(active);
+        queuePosition();
+        return;
+      }
       const article = articles.get(pin.dataset.mapPin);
       if (!article) return;
       const frame = pin.closest(".map-frame");
@@ -185,7 +231,7 @@ const WikiMap = (() => {
       card.dataset.state = "pending";
       card.setAttribute("aria-labelledby", "map-lore-title");
       card.style.setProperty("--map-lore-dwell", `${dwell}ms`);
-      card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), article.id, html);
+      card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), html);
       pin.insertAdjacentElement("afterend", card);
       pin.setAttribute("aria-controls", card.id);
       pin.setAttribute("aria-expanded", "true");
@@ -193,15 +239,50 @@ const WikiMap = (() => {
       const state = { pin, card, frame, stage, pointerInside: false, latchTimer: 0, leaveTimer: 0 };
       active = state;
       positionCard();
+      if (keepOpen) {
+        latch(state);
+        return;
+      }
       state.latchTimer = setTimeout(() => {
         if (active !== state) return;
         if (!state.pointerInside && !contains(state, document.activeElement)) {
           dismiss();
           return;
         }
-        card.dataset.state = "latched";
-        card.querySelector("[data-map-lore-progress]").hidden = true;
+        latch(state);
       }, dwell);
+    }
+
+    function select(location, index, focus = false) {
+      const matching = pins.filter((pin) => pin.dataset.mapPin === location);
+      const pin = matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0];
+      if (pin !== selected) {
+        selected?.removeAttribute("aria-current");
+        selected = pin;
+        pane.hidden = !pin;
+        if (pin) {
+          pin.setAttribute("aria-current", "location");
+          const article = articles.get(pin.dataset.mapPin);
+          pane.innerHTML = renderDetailPane(
+            WikiArticle.summary(workspace, article), article.id, pin.dataset.mapPinIndex, html,
+          );
+        } else {
+          pane.replaceChildren();
+        }
+      }
+      if (!pin) {
+        dismiss();
+        if (focus) view.focus({ preventScroll: true });
+        return;
+      }
+      show(pin, true);
+      if (focus) {
+        const title = pane.querySelector("[data-map-detail-title]");
+        title.focus({ preventScroll: true });
+        const rect = title.getBoundingClientRect();
+        const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+        if (rect.top < header || rect.bottom > window.innerHeight) title.scrollIntoView({ block: "start" });
+      }
     }
 
     function scheduleDismiss(state) {
@@ -270,7 +351,7 @@ const WikiMap = (() => {
     window.addEventListener("resize", queuePosition);
     window.addEventListener("scroll", queuePosition, { passive: true });
 
-    return () => {
+    function dispose() {
       dismiss();
       cancelAnimationFrame(resizeFrame);
       view.removeEventListener("pointerover", pointerOver);
@@ -282,7 +363,9 @@ const WikiMap = (() => {
       document.removeEventListener("keydown", keydown);
       window.removeEventListener("resize", queuePosition);
       window.removeEventListener("scroll", queuePosition);
-    };
+    }
+
+    return { select, dispose };
   }
 
   function readImage(file) {
@@ -538,5 +621,5 @@ const WikiMap = (() => {
     renderPreview();
   }
 
-  return { renderWidget, renderPage, mountPreviews, mountEditor };
+  return { renderWidget, renderMiniature, renderPage, mountReader, mountEditor };
 })();

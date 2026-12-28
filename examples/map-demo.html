@@ -1,15 +1,78 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-edition="reader">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hephastion</title>
-  <script type="application/json" id="wiki-data">{"schemaVersion":1,"id":"map-demo","title":"Hephastion Map Demo","appearance":{"introduction":"This example workspace demonstrates the map and its article links using sample data.","theme":"paper","background":"grain"},"types":[{"id":"demo-place","name":"Place","fields":[{"id":"demo-position","name":"Map position","kind":"text"},{"id":"demo-related","name":"Nearby sample","kind":"reference"}]},{"id":"demo-character","name":"Character","fields":[{"id":"demo-role","name":"Role","kind":"text"},{"id":"demo-character-location","name":"Location","kind":"reference"}]},{"id":"demo-faction","name":"Faction","fields":[{"id":"demo-purpose","name":"Purpose","kind":"text"},{"id":"demo-contact","name":"Contact","kind":"reference"}]},{"id":"demo-event","name":"Event","fields":[{"id":"demo-date","name":"Date","kind":"text"},{"id":"demo-event-location","name":"Location","kind":"reference"}]}],"articles":[{"id":"sample-character","typeId":"demo-character","title":"Sample Character","summary":"Example of an article with a role and linked location.","body":"## Background\n\nThis sample stands in for a character's biography.\n\n### Connections\n\nThe location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-role":"Example role","demo-character-location":"sample-site-a"},"media":[]},{"id":"sample-faction","typeId":"demo-faction","title":"Sample Faction","summary":"Example of an article about a group.","body":"## Purpose\n\nThis section can describe a group's aims.\n\n### Members\n\nThe infobox links to an example member.","aliases":[],"links":[],"values":{"demo-purpose":"Example purpose","demo-contact":"sample-character"},"media":[]},{"id":"sample-event","typeId":"demo-event","title":"Sample Event","summary":"Example of an article documenting an event.","body":"## Summary\n\nThis section can record what happened.\n\n### Context\n\nThe infobox links to the event's location.","aliases":[],"links":[],"values":{"demo-date":"Example date","demo-event-location":"sample-site-b"},"media":[]},{"id":"sample-site-a","typeId":"demo-place","title":"Sample Site A","summary":"The example pin on the west side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.\n\n## Location\n\nThis is the western sample location on the demonstration map.\n\n### Map marker\n\nThe numbered marker links to this page. Its lore card uses this article’s summary and facts.\n\n## Related location\n\nThe nearby sample location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-position":"western","demo-related":"sample-site-b"},"media":[{"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAaCAMAAADyku75AAAADFBMVEXs8+s0aE2jwKvNqGJCuJZkAAAASklEQVR4nNXSQQoAIAhEUcf7HzoiIgrM765cPxDHMftzJOqYlJDsyD2nw+VyukQudqe7i+XpQokhXs2P4fEUAucv5KUo1IwX97lpjeABOQCYv1gAAAAASUVORK5CYII=","alt":"Green diamond on a pale background","caption":"Still-image placeholder"},{"image":"data:image/gif;base64,R0lGODlhGAAQAIEAAOzz6zRoTaPAq82oYiH/C05FVFNDQVBFMi4wAwEAAAAh+QQEMgAAACwAAAAAGAAQAAAC/wRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEAzDMAxBEARBEARBEARBEARBEAzDMAxFURRFURRFEQRBEARBEAzDMAxBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBECIEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAFACH5BAQyAAAALAAAAAAYABAAAAL/BEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEVRFEVRFEUxDMMwBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQIgRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEAUAOw==","alt":"A dot alternates between two positions on a short line","caption":"Animated GIF placeholder"}]},{"id":"sample-site-b","typeId":"demo-place","title":"Sample Site B","summary":"The example pin on the east side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.\n\n## Location\n\nThis is the eastern sample location on the demonstration map.\n\n### Map marker\n\nThe numbered marker links to this page. Its lore card uses this article’s summary and facts.\n\n## Related location\n\nThe nearby sample location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-position":"eastern","demo-related":"sample-site-a"},"media":[{"image":"data:image/gif;base64,R0lGODlhGAAQAIEAAOzz6zRoTaPAq82oYiH/C05FVFNDQVBFMi4wAwEAAAAh+QQEMgAAACwAAAAAGAAQAAAC/wRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEAzDMAxBEARBEARBEARBEARBEAzDMAxFURRFURRFEQRBEARBEAzDMAxBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBECIEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAFACH5BAQyAAAALAAAAAAYABAAAAL/BEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEVRFEVRFEUxDMMwBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQIgRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEAUAOw==","alt":"A dot alternates between two positions on a short line","caption":"Animated GIF placeholder"}]}],"map":{"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAB6CAMAAAD5/S3OAAAAD1BMVEXk8O/w9vbs4L2gmHTWxJolmOwQAAAEHUlEQVR42u2c61bDIAyAu5L3f2aPR20h5AYE6Gb4pXO4fCXkAsmO14eN43WU491/D6AACqAACqAACqAACqAACqB5QJEPhcoFUAAFUAD9V6BEjgcBETJJ70/c2A4kiCTMTymd1LDOnwd0YRAiiUAnM2zzpwFRT/qSiJ/P8+REe4BokeT5SQK6kTYA8TtBmq/wXEjrgVjJZIHKWXAP9B+W50OYJxfpWx52WoVSz/8hWpsPJUKykoicf00rVoR4qdnRDgIVPIRIWJzbxP+9lVJWCWk6ECVDSZSouEDiQXp3miMPj1DnpDWnVDuChFU4bZGmAglPmiBSpJb+2BA5jADJmiNKW72DMNoYaTZQvhP0rS3+/UYpkZDBTDOBch26PhY9ZJko4+EfQ000CSjfEhkPkoEhwtziypZIk4ASyXMCtTVOKsJRNBPpXVMo1BWM5haL0hyCiCARVtHg1fyASgNM7wTCfln8jW2RfIHw8oCq+WbLLRp1NrgbA0rc8kihQh8PMuGs2g0BsTjkztZpoMnz2mK7oynzSerzMwZqAMYlZIgc8iFe2wR/w6AYNxi7SPIKmSMDi+9jtaqZRCLyAeKUX5ESulEEtRMOIs2hTpu2uY46TPIE6vM3XkS/Pw0DkScHq3AKtQNsuLuA6DOadTh5TIh1rhNoN88dynsAUZn2YpwsancE4iLR+TCCnesAqhdoIQ/2YTAOdFuE9bYN2CB+CAgfHSyjERxSP1ClcLDUCLA8w0AAe2IDhac5H9qzQEziYbh3elmvS7byQMNthHqGsMEi4OPgkm/gkIS4x1mzQILdPrUbPbGOIJHn6usia+CrBTqA0q4cCFp47EAsz2wi3j+kkbNtgWcyEb1dr6KoPqAk8sw1DlB9QlHh1QVE35asIQKcJtjL1fQMVbidm0QEVSLnUnhRrVB2BzpzI1F5nE/xUknE3JsCHp7pgjOQVP0FQ9cJ/EUenBSPX3mZQAR9Fz6A7vHLxSafmieQNxF/FVGvGNwmwbN/yJVIuntkV7K5WE7JhwqipDrbvssvaS/5l2j+MtS1VI1EXTinqXKk8UyhrCwviHirDZ08eDPNADpKVy2W8jLFO+gEmfNY1avG2p7BOgUbEelT6rISUHDW1G1LSHngJ/BUXrbWtZWtAiaiO5YFbSeBhLOkEF0k4jeG0TLsaLdpIGq0dLsaosgmJtlBgRXnKS1rSiU24HSa1bXH9ODJFcKYp+LqNtMTgRKdqyOeF9d+5ySPX1MhKgbKG07yY0ImtHKTx7FLst4YKCBw2SMLv09B69lKPenN1u9TUJvqjnfrNFb6Ho83BGJ8TEMzxrN6wdlGIT+zvKO5vcZqaGh6brd+e2/4w4EKrONjgOIbLwIogAIogAJoUT4U3y8XKhdAARRAARRAHwf0BaTCVFipnKLlAAAAAElFTkSuQmCC","alt":"Example map with a simple land outline on a square grid","pins":[{"articleId":"sample-site-a","x":0.35,"y":0.51},{"articleId":"sample-site-b","x":0.66,"y":0.42}]}}</script>
+  <script type="application/json" id="wiki-data">{"schemaVersion":1,"id":"map-demo","title":"Hephastion Map Demo","appearance":{"introduction":"This example workspace demonstrates the map and its article links using sample data.","theme":"paper","background":"grain"},"types":[{"id":"demo-place","name":"Location","fields":[{"id":"demo-position","name":"Map position","kind":"text"},{"id":"demo-related","name":"Nearby sample","kind":"reference"}]},{"id":"demo-character","name":"Character","fields":[{"id":"demo-role","name":"Role","kind":"text"},{"id":"demo-character-location","name":"Location","kind":"reference"}]},{"id":"demo-event","name":"Event","fields":[{"id":"demo-date","name":"Date","kind":"text"},{"id":"demo-event-location","name":"Location","kind":"reference"}]},{"id":"demo-faction","name":"Faction","fields":[{"id":"demo-purpose","name":"Purpose","kind":"text"},{"id":"demo-contact","name":"Contact","kind":"reference"}]}],"articles":[{"id":"sample-character","typeId":"demo-character","title":"Sample Character","summary":"Example of an article with a role and linked location.","body":"## Background\n\nThis sample stands in for a character's biography.\n\n### Connections\n\nThe location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-role":"Example role","demo-character-location":"sample-site-a"},"media":[]},{"id":"sample-faction","typeId":"demo-faction","title":"Sample Faction","summary":"Example of an article about a group.","body":"## Purpose\n\nThis section can describe a group's aims.\n\n### Members\n\nThe infobox links to an example member.","aliases":[],"links":[],"values":{"demo-purpose":"Example purpose","demo-contact":"sample-character"},"media":[]},{"id":"sample-event","typeId":"demo-event","title":"Sample Event","summary":"Example of an article documenting an event.","body":"## Summary\n\nThis section can record what happened.\n\n### Context\n\nThe infobox links to the event's location.","aliases":[],"links":[],"values":{"demo-date":"Example date","demo-event-location":"sample-site-b"},"media":[]},{"id":"sample-site-a","typeId":"demo-place","title":"Sample Site A","summary":"The example pin on the west side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.\n\n## Location\n\nThis is the western sample location on the demonstration map.\n\n### Map marker\n\nThe numbered marker opens this location’s details on the map. Its lore card uses this article’s summary and facts.\n\n## Related location\n\nThe nearby sample location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-position":"western","demo-related":"sample-site-b"},"media":[{"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAaCAMAAADyku75AAAADFBMVEXs8+s0aE2jwKvNqGJCuJZkAAAASklEQVR4nNXSQQoAIAhEUcf7HzoiIgrM765cPxDHMftzJOqYlJDsyD2nw+VyukQudqe7i+XpQokhXs2P4fEUAucv5KUo1IwX97lpjeABOQCYv1gAAAAASUVORK5CYII=","alt":"Green diamond on a pale background","caption":"Still-image placeholder"},{"image":"data:image/gif;base64,R0lGODlhGAAQAIEAAOzz6zRoTaPAq82oYiH/C05FVFNDQVBFMi4wAwEAAAAh+QQEMgAAACwAAAAAGAAQAAAC/wRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEAzDMAxBEARBEARBEARBEARBEAzDMAxFURRFURRFEQRBEARBEAzDMAxBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBECIEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAFACH5BAQyAAAALAAAAAAYABAAAAL/BEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEVRFEVRFEUxDMMwBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQIgRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEAUAOw==","alt":"A dot alternates between two positions on a short line","caption":"Animated GIF placeholder"}]},{"id":"sample-site-b","typeId":"demo-place","title":"Sample Site B","summary":"The example pin on the east side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.\n\n## Location\n\nThis is the eastern sample location on the demonstration map.\n\n### Map marker\n\nThe numbered marker opens this location’s details on the map. Its lore card uses this article’s summary and facts.\n\n## Related location\n\nThe nearby sample location is linked in the infobox.","aliases":[],"links":[],"values":{"demo-position":"eastern","demo-related":"sample-site-a"},"media":[{"image":"data:image/gif;base64,R0lGODlhGAAQAIEAAOzz6zRoTaPAq82oYiH/C05FVFNDQVBFMi4wAwEAAAAh+QQEMgAAACwAAAAAGAAQAAAC/wRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEAzDMAxBEARBEARBEARBEARBEAzDMAxFURRFURRFEQRBEARBEAzDMAxBEARBEARBEARBEARBEATDMARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBECIEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAEQRAFACH5BAQyAAAALAAAAAAYABAAAAL/BEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEVRFEVRFEUxDMMwBEEQBEEQBEEQBEEQBEEwDMMwBEEQBEEQBEEQBEEQBEEQDMMQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQIgRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEAUAOw==","alt":"A dot alternates between two positions on a short line","caption":"Animated GIF placeholder"}]}],"map":{"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAB6CAMAAAD5/S3OAAAAD1BMVEXk8O/w9vbs4L2gmHTWxJolmOwQAAAEHUlEQVR42u2c61bDIAyAu5L3f2aPR20h5AYE6Gb4pXO4fCXkAsmO14eN43WU491/D6AACqAACqAACqAACqAACqB5QJEPhcoFUAAFUAD9V6BEjgcBETJJ70/c2A4kiCTMTymd1LDOnwd0YRAiiUAnM2zzpwFRT/qSiJ/P8+REe4BokeT5SQK6kTYA8TtBmq/wXEjrgVjJZIHKWXAP9B+W50OYJxfpWx52WoVSz/8hWpsPJUKykoicf00rVoR4qdnRDgIVPIRIWJzbxP+9lVJWCWk6ECVDSZSouEDiQXp3miMPj1DnpDWnVDuChFU4bZGmAglPmiBSpJb+2BA5jADJmiNKW72DMNoYaTZQvhP0rS3+/UYpkZDBTDOBch26PhY9ZJko4+EfQ000CSjfEhkPkoEhwtziypZIk4ASyXMCtTVOKsJRNBPpXVMo1BWM5haL0hyCiCARVtHg1fyASgNM7wTCfln8jW2RfIHw8oCq+WbLLRp1NrgbA0rc8kihQh8PMuGs2g0BsTjkztZpoMnz2mK7oynzSerzMwZqAMYlZIgc8iFe2wR/w6AYNxi7SPIKmSMDi+9jtaqZRCLyAeKUX5ESulEEtRMOIs2hTpu2uY46TPIE6vM3XkS/Pw0DkScHq3AKtQNsuLuA6DOadTh5TIh1rhNoN88dynsAUZn2YpwsancE4iLR+TCCnesAqhdoIQ/2YTAOdFuE9bYN2CB+CAgfHSyjERxSP1ClcLDUCLA8w0AAe2IDhac5H9qzQEziYbh3elmvS7byQMNthHqGsMEi4OPgkm/gkIS4x1mzQILdPrUbPbGOIJHn6usia+CrBTqA0q4cCFp47EAsz2wi3j+kkbNtgWcyEb1dr6KoPqAk8sw1DlB9QlHh1QVE35asIQKcJtjL1fQMVbidm0QEVSLnUnhRrVB2BzpzI1F5nE/xUknE3JsCHp7pgjOQVP0FQ9cJ/EUenBSPX3mZQAR9Fz6A7vHLxSafmieQNxF/FVGvGNwmwbN/yJVIuntkV7K5WE7JhwqipDrbvssvaS/5l2j+MtS1VI1EXTinqXKk8UyhrCwviHirDZ08eDPNADpKVy2W8jLFO+gEmfNY1avG2p7BOgUbEelT6rISUHDW1G1LSHngJ/BUXrbWtZWtAiaiO5YFbSeBhLOkEF0k4jeG0TLsaLdpIGq0dLsaosgmJtlBgRXnKS1rSiU24HSa1bXH9ODJFcKYp+LqNtMTgRKdqyOeF9d+5ySPX1MhKgbKG07yY0ImtHKTx7FLst4YKCBw2SMLv09B69lKPenN1u9TUJvqjnfrNFb6Ho83BGJ8TEMzxrN6wdlGIT+zvKO5vcZqaGh6brd+e2/4w4EKrONjgOIbLwIogAIogAJoUT4U3y8XKhdAARRAARRAHwf0BaTCVFipnKLlAAAAAElFTkSuQmCC","alt":"Example map with a simple land outline on a square grid","pins":[{"articleId":"sample-site-a","x":0.35,"y":0.51},{"articleId":"sample-site-b","x":0.66,"y":0.42}]}}</script>
   <style>
 .map-widget-link { display: block; color: var(--ink); text-decoration: none; }
 .map-widget-link:hover { border-color: var(--accent); color: var(--ink); }
 
+.map-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.map-reader:has(> .map-detail-pane:not([hidden])) {
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+}
+
+.map-detail-pane {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.map-detail-heading { position: relative; padding-inline-end: 2rem; }
+.map-detail-heading h2 { margin-top: .3rem; font-size: 1.55rem; }
+.map-detail-heading a { scroll-margin-top: calc(var(--wiki-header-height, 5rem) + 1rem); }
+.map-detail-close {
+  position: absolute;
+  inset: -.2rem -.2rem auto auto;
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  text-decoration: none;
+}
+.map-detail-close:hover { background: var(--tint); }
+.map-detail-summary { margin-top: .75rem; }
+.map-detail-pane .map-lore-facts { gap: .4rem .7rem; font-size: .9rem; }
+
+.article-mini-map {
+  display: block;
+  padding: .65rem .75rem;
+  border-top: 1px solid var(--line);
+  font-size: .88rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.article-mini-map :is(.map-frame, .map-placeholder) { margin-top: .35rem; }
+.article-mini-map:hover { background: var(--tint); }
+.article-mini-map .map-frame { padding: .65rem; }
+.article-mini-map .map-placeholder { min-height: 3.5rem; }
+.article-mini-map .map-pin-number {
+  min-width: 1.1rem;
+  min-height: 1.1rem;
+  border-width: 1px;
+  font-size: .65rem;
+}
+
+@media (max-width: 700px) {
+  .map-reader:has(> .map-detail-pane:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}
+
 .map-frame {
+  min-width: 0;
   max-width: 56rem;
   padding: 1.4rem;
   border: 1px solid var(--line);
@@ -63,6 +126,9 @@
 
 .map-pin:hover .map-pin-number,
 .map-pin:focus-visible .map-pin-number { background: var(--accent); }
+.map-pin[aria-current="location"] .map-pin-number {
+  box-shadow: 0 0 0 2px var(--accent-dark), 0 0 0 4px var(--surface);
+}
 
 .map-lore-card {
   position: absolute;
@@ -116,7 +182,6 @@
 
 .map-lore-facts dt { font-weight: 650; }
 .map-lore-facts dd { margin: 0; }
-.map-lore-read { display: inline-block; font-weight: 650; }
 
 .map-lore-progress {
   flex: 0 0 .15rem;
@@ -404,32 +469,6 @@
   overflow-wrap: anywhere;
 }
 
-.media-thumbnail--animated,
-.media-animation-idle,
-.media-editor-thumb {
-  border: 1px solid var(--line);
-  border-radius: .25rem;
-  background: var(--tint);
-}
-
-.media-thumbnail--animated {
-  padding: .35rem .55rem;
-  color: var(--muted);
-  font-size: .78rem;
-}
-
-.media-animated { width: 100%; min-width: 0; }
-
-.media-animation-idle {
-  display: grid;
-  justify-items: start;
-  gap: .5rem;
-  padding: .7rem .85rem;
-}
-
-.media-animation-live { display: grid; gap: .55rem; justify-items: start; }
-.media-animation-live > div { min-width: 0; max-width: 100%; }
-
 .media-editor,
 .media-editor-list,
 .media-editor-fields { display: grid; gap: .65rem; min-width: 0; }
@@ -449,7 +488,9 @@
   min-height: 2.75rem;
   place-items: center;
   padding: .2rem;
-  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  background: var(--tint);
 }
 
 .media-editor-fields > button { justify-self: start; }
@@ -684,6 +725,24 @@
     }
     .directory-filters label { font-size: .9rem; }
 
+    .reader-directory-groups {
+      display: grid;
+      gap: .55rem;
+      max-width: 58rem;
+    }
+    .reader-directory-group {
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+    }
+    .reader-directory-group summary {
+      padding: .65rem .85rem;
+      cursor: pointer;
+      font-weight: 650;
+    }
+    .reader-directory-group summary:hover { background: var(--tint); }
+    .reader-directory-group > :not(summary) { margin: 0 .85rem .75rem; }
+    .reader-directory-group li + li { margin-top: .3rem; }
+
     #view { min-width: 0; }
     .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
     .panel > * + * { margin-top: 1rem; }
@@ -892,18 +951,6 @@
     <div id="notice" role="status"></div>
     <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
     <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
-      <div class="toolbar">
-        <div class="actions">
-          <button type="button" data-action="new-article">New article</button>
-          <button type="button" class="secondary" data-action="manage-types">Article types</button>
-          <button type="button" class="secondary" data-action="edit-map">Configure map</button>
-        </div>
-        <div class="actions">
-          <button type="button" class="secondary" data-action="save-html">Download wiki</button>
-          <button type="button" class="secondary" data-action="export-json">Export JSON</button>
-          <button type="button" class="secondary" data-action="open-import">Import JSON</button>
-        </div>
-      </div>
       <div class="workspace-grid">
         <aside class="directory" id="article-directory" aria-labelledby="directory-title">
           <h2 id="directory-title">Article directory</h2>
@@ -921,7 +968,6 @@
     </section>
   </div>
 
-  <input id="import-file" type="file" accept=".json,application/json" hidden>
   <script>
 const WikiModel = (() => {
   const SCHEMA_VERSION = 1;
@@ -945,7 +991,9 @@ const WikiModel = (() => {
       title: name(title, "Workspace title"),
       appearance: { ...DEFAULT_APPEARANCE },
       map: null,
-      types: [{ id: createId(), name: "Note", fields: [] }],
+      types: ["Location", "Character", "Event", "Faction"].map((name) => ({
+        id: name.toLowerCase(), name, fields: [],
+      })),
       articles: [],
     };
   }
@@ -1297,62 +1345,89 @@ const WikiMedia = (() => {
   };
   const formats = new Set(Object.values(FORMAT_BY_EXTENSION));
   const editorStates = new WeakMap();
-  const playbackViews = new WeakSet();
+  const GIF_PREFIX = "data:image/gif;base64,";
+  const INFINITE_LOOP = "\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00";
 
-  function isAnimated(asset) {
-    return asset.image.startsWith("data:image/gif;");
+  function colorTableLength(flags) {
+    return flags & 0x80 ? 3 * (2 << (flags & 0x07)) : 0;
+  }
+
+  function skipSubBlocks(bytes, offset, visit) {
+    while (offset < bytes.length) {
+      const size = bytes.charCodeAt(offset++);
+      if (!size) return offset;
+      if (offset + size > bytes.length) return -1;
+      visit?.(offset, size);
+      offset += size;
+    }
+    return -1;
+  }
+
+  function imageSource(asset) {
+    const { image } = asset;
+    if (!image.startsWith(GIF_PREFIX)) return image;
+    let bytes;
+    try {
+      bytes = atob(image.slice(GIF_PREFIX.length));
+    } catch {
+      return image;
+    }
+    if (bytes.length < 13 || !/^GIF8[79]a/.test(bytes)) return image;
+
+    // Walk block boundaries rather than looking for an extension inside pixel data.
+    // Make a playback copy so JSON and downloaded workspaces keep the original file.
+    const blocksStart = 13 + colorTableLength(bytes.charCodeAt(10));
+    const countsToClear = [];
+    let offset = blocksStart;
+    let sawImage = false;
+    let sawEarlyNetscapeLoop = false;
+    while (offset >= 0 && offset < bytes.length) {
+      const marker = bytes.charCodeAt(offset);
+      if (marker === 0x3b) break;
+      if (marker === 0x2c) {
+        if (offset + 10 > bytes.length) return image;
+        const imageData = offset + 10 + colorTableLength(bytes.charCodeAt(offset + 9));
+        offset = skipSubBlocks(bytes, imageData + 1); // Skip the LZW minimum code size.
+        sawImage = true;
+      } else if (marker === 0x21) {
+        const application = bytes.charCodeAt(offset + 1) === 0xff && bytes.charCodeAt(offset + 2) === 11
+          ? bytes.slice(offset + 3, offset + 14) : "";
+        if (application === "NETSCAPE2.0" || application === "ANIMEXTS1.0") {
+          offset = skipSubBlocks(bytes, offset + 14, (start, size) => {
+            if (size < 3 || (bytes.charCodeAt(start) & 7) !== 1) return;
+            if (!sawImage && application === "NETSCAPE2.0") sawEarlyNetscapeLoop = true;
+            if (bytes.charCodeAt(start + 1) || bytes.charCodeAt(start + 2)) countsToClear.push(start + 1);
+          });
+        } else {
+          offset = skipSubBlocks(bytes, offset + 2);
+        }
+      } else {
+        return image;
+      }
+    }
+
+    if (!sawImage || bytes.charCodeAt(offset) !== 0x3b) return image;
+    if (sawEarlyNetscapeLoop && !countsToClear.length) return image;
+    const parts = ["GIF89a", bytes.slice(6, blocksStart)];
+    if (!sawEarlyNetscapeLoop) parts.push(INFINITE_LOOP);
+    let start = blocksStart;
+    for (const count of countsToClear) {
+      parts.push(bytes.slice(start, count), "\x00\x00");
+      start = count + 2;
+    }
+    parts.push(bytes.slice(start));
+    return GIF_PREFIX + btoa(parts.join(""));
   }
 
   function renderFigure(asset, { html, compact = false }) {
     const caption = asset.caption ? `<figcaption>${html(asset.caption)}</figcaption>` : "";
-    const image = isAnimated(asset)
-      ? `<div class="media-animated" data-media-animated data-media-source="${html(asset.image)}" data-media-alt="${html(asset.alt)}">
-        <div class="media-animation-idle" data-media-idle>
-          <p>${html(asset.alt || "Animated image")}</p>
-          <button type="button" class="secondary" data-media-play>Play GIF</button>
-        </div>
-        <div class="media-animation-live" data-media-live hidden>
-          <div data-media-frame></div>
-          <button type="button" class="secondary" data-media-stop>Stop GIF</button>
-        </div>
-      </div>`
-      : `<img class="media-image" src="${html(asset.image)}" alt="${html(asset.alt)}" decoding="async">`;
+    const image = `<img class="media-image" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
     return `<figure class="media-figure${compact ? " media-figure--compact" : ""}">${image}${caption}</figure>`;
   }
 
   function renderThumbnail(asset, { html }) {
     if (!asset) return "";
-    if (isAnimated(asset)) {
-      return '<p class="media-thumbnail media-thumbnail--animated">GIF · Playback in article</p>';
-    }
-    return `<img class="media-thumbnail" src="${html(asset.image)}" alt="${html(asset.alt)}" decoding="async">`;
-  }
-
-  function bindPlayback(view) {
-    if (playbackViews.has(view)) return;
-    playbackViews.add(view);
-
-    view.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-media-play], button[data-media-stop]");
-      const animation = button?.closest("[data-media-animated]");
-      if (!animation) return;
-      const idle = animation.querySelector("[data-media-idle]");
-      const live = animation.querySelector("[data-media-live]");
-      const frame = animation.querySelector("[data-media-frame]");
-      const playing = button.hasAttribute("data-media-play");
-      if (playing) {
-        const image = document.createElement("img");
-        image.className = "media-image";
-        image.alt = animation.dataset.mediaAlt;
-        image.src = animation.dataset.mediaSource;
-        frame.replaceChildren(image);
-      } else {
-        frame.replaceChildren();
-      }
-      idle.hidden = playing;
-      live.hidden = !playing;
-      animation.querySelector(playing ? "[data-media-stop]" : "[data-media-play]").focus();
-    });
+    return `<img class="media-thumbnail" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
   }
 
   function readMedia(file) {
@@ -1428,15 +1503,11 @@ const WikiMedia = (() => {
         row.querySelector('[data-media-field="alt"]').value = asset.alt;
         row.querySelector('[data-media-field="caption"]').value = asset.caption;
         const preview = row.querySelector("[data-media-editor-thumb]");
-        if (isAnimated(asset)) {
-          preview.textContent = "GIF";
-        } else {
-          const image = document.createElement("img");
-          image.className = "media-thumbnail";
-          image.src = asset.image;
-          image.alt = "";
-          preview.append(image);
-        }
+        const image = document.createElement("img");
+        image.className = "media-thumbnail";
+        image.src = imageSource(asset);
+        image.alt = "";
+        preview.append(image);
       }
       upload.disabled = state.pending || state.assets.length >= limit;
     }
@@ -1498,7 +1569,7 @@ const WikiMedia = (() => {
     return state.assets.map((asset) => ({ ...asset, alt: asset.alt.trim(), caption: asset.caption.trim() }));
   }
 
-  return { renderFigure, renderThumbnail, bindPlayback, mountEditor, getEditorMedia };
+  return { renderFigure, renderThumbnail, mountEditor, getEditorMedia };
 })();
 
 
@@ -1539,7 +1610,7 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, html) {
+  function renderInfobox(summary, media, miniMap, html) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
     const facts = [{ name: "Article type", value: summary.type }, ...aliases, ...summary.facts];
     return `<aside class="article-infobox" aria-labelledby="article-infobox-title">
@@ -1549,6 +1620,7 @@ const WikiArticleView = (() => {
         `<div><dt>${html(name)}</dt><dd>${articleId
           ? `<a href="#article/${html(articleId)}">${html(value)}</a>` : html(value)}</dd></div>`,
       ).join("")}</dl>
+      ${miniMap}
     </aside>`;
   }
 
@@ -1583,7 +1655,7 @@ const WikiArticleView = (() => {
     </section>`;
   }
 
-  function render(workspace, article, { html, relatedLink, sectionHref }) {
+  function render(workspace, article, { html, relatedLink, sectionHref, pinIndex, authoring = false }) {
     const summary = WikiArticle.summary(workspace, article);
     const content = WikiArticle.content(article.body);
     const byTitle = (a, b) => a.title.localeCompare(b.title);
@@ -1602,7 +1674,7 @@ const WikiArticleView = (() => {
       ...(otherMedia.length ? [mediaSection] : []),
       ...relations,
     ];
-    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
+    const miniMap = WikiMap.renderMiniature(workspace, article, { html, type: summary.type, pinIndex });
     const titleId = targetId("overview");
 
     return `<article class="article-layout" aria-labelledby="${titleId}">
@@ -1610,14 +1682,13 @@ const WikiArticleView = (() => {
         <p class="eyebrow">${html(summary.type)}</p>
         <h1 id="${titleId}" tabindex="-1">${html(summary.title)}</h1>
         ${article.summary.trim() ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
-        <div class="actions">
+        ${authoring ? `<div class="actions">
           <button type="button" class="secondary" data-action="edit-article" data-id="${html(article.id)}">Edit article</button>
-          ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
-        </div>
+        </div>` : ""}
       </header>
       ${renderOutline(outline, html, sectionHref)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, html)}
+        ${renderInfobox(summary, featuredMedia, miniMap, html)}
         <div class="article-prose">
           ${renderBody(content, html)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}
@@ -1678,8 +1749,12 @@ const WikiOffline = (() => {
     return filename;
   }
 
-  function downloadWorkspace(workspace) {
+  function downloadWorkspace(workspace, edition) {
     const page = template.cloneNode(true);
+    page.dataset.edition = edition;
+    if (edition === "reader") {
+      for (const control of page.querySelectorAll("[data-author-only]")) control.remove();
+    }
     const data = page.querySelector(DATA_SELECTOR);
     if (!data) throw new Error("This wiki file is missing its workspace data.");
     data.textContent = JSON.stringify(workspace)
@@ -1689,7 +1764,7 @@ const WikiOffline = (() => {
     return download(
       "<!doctype html>\n" + page.outerHTML,
       "text/html;charset=utf-8",
-      fileStem(workspace.title) + ".html",
+      fileStem(workspace.title) + (edition === "author" ? "-author.html" : ".html"),
     );
   }
 
@@ -1743,13 +1818,23 @@ const WikiMap = (() => {
     return `--map-x:${x * 100}%;--map-y:${y * 100}%`;
   }
 
-  function renderImage(map, workspace, html, mode) {
-    const pins = locatedPins(map, workspace.articles).map(({ article, index, x, y }) => {
+  function mapHref(articleId, index) {
+    if (!articleId) return "#map";
+    const params = new URLSearchParams({ location: articleId });
+    if (index !== undefined) params.set("pin", index);
+    return `#map?${params}`;
+  }
+
+  function renderImage(map, workspace, html, mode, onlyPinIndex) {
+    const pins = locatedPins(map, workspace.articles)
+      .filter(({ index }) => onlyPinIndex === undefined || index === onlyPinIndex)
+      .map(({ article, index, x, y }) => {
       const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
       const style = markerStyle(x, y);
       return mode === "reader"
         ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
-            href="#article/${html(article.id)}" aria-label="Open ${html(article.title)}">${number}</a>`
+            data-map-pin-index="${index}" href="${html(mapHref(article.id, index))}"
+            aria-label="Show ${html(article.title)} on the map">${number}</a>`
         : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
     }).join("");
 
@@ -1762,15 +1847,6 @@ const WikiMap = (() => {
     </div>`;
   }
 
-  function locationList(map, workspace, relatedLink) {
-    const pins = locatedPins(map, workspace.articles);
-    if (!pins.length) return '<p class="muted">No locations on the map yet.</p>';
-
-    return `<ol class="link-list map-locations" aria-label="Map locations">
-      ${pins.map(({ article, index }) => `<li value="${index + 1}">${relatedLink(article)}</li>`).join("")}
-    </ol>`;
-  }
-
   function renderWidget(workspace, { html }) {
     const map = workspace.map;
     return `<a class="panel home-widget map-widget-link" href="#map" aria-labelledby="widget-map">
@@ -1781,14 +1857,32 @@ const WikiMap = (() => {
     </a>`;
   }
 
-  function renderPage(workspace, { html, relatedLink }) {
+  function renderMiniature(workspace, article, { html, type, pinIndex }) {
+    const map = workspace.map;
+    const requested = /^\d+$/.test(pinIndex ?? "") ? Number(pinIndex) : -1;
+    const index = map?.pins[requested]?.articleId === article.id ? requested
+      : map?.pins.findIndex(({ articleId }) => articleId === article.id) ?? -1;
+    const isLocation = /\b(places?|locations?|settlements?|regions?|landmarks?|cit(?:y|ies)|towns?|villages?|countries|country|continents?|geography)\b/i.test(type);
+    if (index < 0 && !isLocation) return "";
+
+    return `<a class="article-mini-map" href="${html(index < 0 ? "#map" : mapHref(article.id, index))}"
+      aria-label="${index < 0 ? "View map" : `View ${html(article.title)} on the map`}">
+      <span>Location map</span>
+      ${index >= 0
+        ? renderImage(map, workspace, html, "preview", index)
+        : '<div class="map-placeholder" aria-hidden="true"></div>'}
+    </a>`;
+  }
+
+  function renderPage(workspace, { html }) {
     const map = workspace.map;
     return `<section class="panel map-panel" aria-labelledby="map-page-title">
       <h1 id="map-page-title">Map</h1>
       ${map
-        ? `${renderImage(map, workspace, html, "reader")}
-          <h2>Locations</h2>
-          ${locationList(map, workspace, relatedLink)}`
+        ? `<div class="map-reader">
+          <aside class="map-detail-pane" data-map-pane aria-label="Location details" hidden></aside>
+          ${renderImage(map, workspace, html, "reader")}
+        </div>`
         : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">This workspace does not have a map yet.</p>'}
     </section>`;
   }
@@ -1799,28 +1893,45 @@ const WikiMap = (() => {
     return shortened.length < text.length ? `${shortened.trimEnd()}…` : shortened;
   }
 
-  function renderPreviewCard(summary, articleId, html) {
-    const facts = summary.facts.filter(({ value }) => String(value ?? "").trim()).slice(0, 3);
+  function renderFacts(facts, html, compact) {
+    const [nameLimit, valueLimit] = compact ? [36, 80] : [80, 200];
+    return facts.length ? `<dl class="map-lore-facts">${facts.map(({ name, value }) =>
+      `<dt>${html(previewText(name, nameLimit))}</dt>
+       <dd>${html(previewText(value, valueLimit))}</dd>`,
+    ).join("")}</dl>` : "";
+  }
+
+  function renderPreviewCard(summary, html) {
     return `<div class="map-lore-content">
       ${summary.type ? `<p class="eyebrow">${html(summary.type)}</p>` : ""}
       <h3 id="map-lore-title">${html(summary.title)}</h3>
       ${summary.text ? `<p class="map-lore-summary">${html(previewText(summary.text, 225))}</p>` : ""}
-      ${facts.length ? `<dl class="map-lore-facts">${facts.map(({ name, value }) =>
-        `<dt>${html(previewText(name, 36))}</dt><dd>${html(previewText(value, 80))}</dd>`,
-      ).join("")}</dl>` : ""}
-      <a class="map-lore-read" href="#article/${html(articleId)}">Read article</a>
+      ${renderFacts(summary.facts.slice(0, 3), html, true)}
     </div>
     <button class="map-lore-close secondary" type="button" data-map-lore-close
       aria-label="Close map preview">×</button>
     <div class="map-lore-progress" data-map-lore-progress aria-hidden="true"><span></span></div>`;
   }
 
-  function mountPreviews(view, workspace, { html }) {
-    if (!view.querySelector("[data-map-pin]")) return () => {};
+  function renderDetailPane(summary, articleId, pinIndex, html) {
+    return `<div class="map-detail-heading">
+      <p class="eyebrow">${html(summary.type)}</p>
+      <h2><a data-map-detail-title href="#article/${html(articleId)}?pin=${html(pinIndex)}">${html(summary.title)}</a></h2>
+      <a class="map-detail-close" href="#map" aria-label="Close location details">×</a>
+    </div>
+    ${summary.text ? `<p class="map-detail-summary">${html(previewText(summary.text, 650))}</p>` : ""}
+    ${renderFacts(summary.facts.slice(0, 8), html, false)}`;
+  }
+
+  function mountReader(view, workspace, { html }) {
+    const pane = view.querySelector("[data-map-pane]");
+    if (!pane) return null;
+    const pins = [...view.querySelectorAll("[data-map-pin]")];
     const dwell = 1500;
     const crossingGrace = 155;
     const articles = new Map(workspace.articles.map((article) => [article.id, article]));
     let active = null;
+    let selected = null;
     let resizeFrame = 0;
     let restoringFocus = false;
 
@@ -1850,7 +1961,7 @@ const WikiMap = (() => {
       const { card, frame, pin, stage } = active;
       const viewport = document.documentElement;
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
-      const bounds = (frame.closest(".home-widget, .map-panel") ?? frame).getBoundingClientRect();
+      const bounds = frame.getBoundingClientRect();
       const pinRect = pin.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const gap = 6;
@@ -1896,8 +2007,18 @@ const WikiMap = (() => {
       });
     }
 
-    function show(pin) {
-      if (active?.pin === pin || active?.card.dataset.state === "latched") return;
+    function latch(state) {
+      clearTimeout(state.latchTimer);
+      state.card.dataset.state = "latched";
+      state.card.querySelector("[data-map-lore-progress]").hidden = true;
+    }
+
+    function show(pin, keepOpen = false) {
+      if (active?.pin === pin) {
+        if (keepOpen) latch(active);
+        queuePosition();
+        return;
+      }
       const article = articles.get(pin.dataset.mapPin);
       if (!article) return;
       const frame = pin.closest(".map-frame");
@@ -1912,7 +2033,7 @@ const WikiMap = (() => {
       card.dataset.state = "pending";
       card.setAttribute("aria-labelledby", "map-lore-title");
       card.style.setProperty("--map-lore-dwell", `${dwell}ms`);
-      card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), article.id, html);
+      card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), html);
       pin.insertAdjacentElement("afterend", card);
       pin.setAttribute("aria-controls", card.id);
       pin.setAttribute("aria-expanded", "true");
@@ -1920,15 +2041,50 @@ const WikiMap = (() => {
       const state = { pin, card, frame, stage, pointerInside: false, latchTimer: 0, leaveTimer: 0 };
       active = state;
       positionCard();
+      if (keepOpen) {
+        latch(state);
+        return;
+      }
       state.latchTimer = setTimeout(() => {
         if (active !== state) return;
         if (!state.pointerInside && !contains(state, document.activeElement)) {
           dismiss();
           return;
         }
-        card.dataset.state = "latched";
-        card.querySelector("[data-map-lore-progress]").hidden = true;
+        latch(state);
       }, dwell);
+    }
+
+    function select(location, index, focus = false) {
+      const matching = pins.filter((pin) => pin.dataset.mapPin === location);
+      const pin = matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0];
+      if (pin !== selected) {
+        selected?.removeAttribute("aria-current");
+        selected = pin;
+        pane.hidden = !pin;
+        if (pin) {
+          pin.setAttribute("aria-current", "location");
+          const article = articles.get(pin.dataset.mapPin);
+          pane.innerHTML = renderDetailPane(
+            WikiArticle.summary(workspace, article), article.id, pin.dataset.mapPinIndex, html,
+          );
+        } else {
+          pane.replaceChildren();
+        }
+      }
+      if (!pin) {
+        dismiss();
+        if (focus) view.focus({ preventScroll: true });
+        return;
+      }
+      show(pin, true);
+      if (focus) {
+        const title = pane.querySelector("[data-map-detail-title]");
+        title.focus({ preventScroll: true });
+        const rect = title.getBoundingClientRect();
+        const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+        if (rect.top < header || rect.bottom > window.innerHeight) title.scrollIntoView({ block: "start" });
+      }
     }
 
     function scheduleDismiss(state) {
@@ -1997,7 +2153,7 @@ const WikiMap = (() => {
     window.addEventListener("resize", queuePosition);
     window.addEventListener("scroll", queuePosition, { passive: true });
 
-    return () => {
+    function dispose() {
       dismiss();
       cancelAnimationFrame(resizeFrame);
       view.removeEventListener("pointerover", pointerOver);
@@ -2009,7 +2165,9 @@ const WikiMap = (() => {
       document.removeEventListener("keydown", keydown);
       window.removeEventListener("resize", queuePosition);
       window.removeEventListener("scroll", queuePosition);
-    };
+    }
+
+    return { select, dispose };
   }
 
   function readImage(file) {
@@ -2265,7 +2423,7 @@ const WikiMap = (() => {
     renderPreview();
   }
 
-  return { renderWidget, renderPage, mountPreviews, mountEditor };
+  return { renderWidget, renderMiniature, renderPage, mountReader, mountEditor };
 })();
 
 
@@ -2328,6 +2486,7 @@ const WikiHome = (() => {
   "use strict";
 
   const SETTING_TITLE = "Continent of Alerion";
+  const authoring = document.documentElement.dataset.edition === "author";
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
@@ -2350,7 +2509,8 @@ const WikiHome = (() => {
   let restoringHistory = false;
   let importing = false;
   let renderedArticle = null;
-  let disposeMapPreviews = null;
+  let renderedArticlePin = null;
+  let mapReader = null;
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -2363,9 +2523,11 @@ const WikiHome = (() => {
     notice.hidden = !message;
   }
 
-  function articleHash(id, section) {
-    const parameters = section ? `?section=${encodeURIComponent(section)}` : "";
-    return `#article/${id}${parameters}`;
+  function articleHash(id, section, pinIndex) {
+    const params = new URLSearchParams();
+    if (section) params.set("section", section);
+    if (pinIndex !== null && pinIndex !== undefined) params.set("pin", pinIndex);
+    return `#article/${id}${params.size ? `?${params}` : ""}`;
   }
 
   function directoryHash(typeId, query) {
@@ -2378,7 +2540,10 @@ const WikiHome = (() => {
     const [path, parameters] = activeHash.slice(1).split("?", 2);
     const [route, id] = path.split("/");
     const params = new URLSearchParams(parameters);
-    return { route, id, query: params.get("q") ?? "", section: params.get("section") ?? "" };
+    return {
+      route, id, query: params.get("q") ?? "", section: params.get("section") ?? "",
+      mapLocation: params.get("location"), pinIndex: params.get("pin"),
+    };
   }
 
   function option(value, label, selected) {
@@ -2395,7 +2560,7 @@ const WikiHome = (() => {
 
   function updateStatus() {
     workspaceName.textContent = workspace.title;
-    workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
+    if (workspaceStatus) workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
   }
 
   function warnOnUnload(event) {
@@ -2473,7 +2638,7 @@ const WikiHome = (() => {
     document.documentElement.dataset.background = workspace.appearance.background;
     workspaceShell.hidden = false;
     search.value = "";
-    typeFilter.value = "";
+    if (typeFilter) typeFilter.value = "";
     announce("");
     updateStatus();
 
@@ -2486,14 +2651,17 @@ const WikiHome = (() => {
       + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
   }
 
-  function renderDirectory() {
-    const typeId = typeFilter.value;
-    const query = search.value.trim().toLocaleLowerCase();
-    const results = workspace.articles.filter((article) => (
+  function matchingArticles(query, typeId = "") {
+    const term = query.trim().toLocaleLowerCase();
+    return workspace.articles.filter((article) => (
       (!typeId || article.typeId === typeId)
-      && (!query || [article.title, article.summary, article.body, ...article.aliases]
-        .some((value) => value.toLocaleLowerCase().includes(query)))
+      && (!term || [article.title, article.summary, article.body, ...article.aliases]
+        .some((value) => value.toLocaleLowerCase().includes(term)))
     ));
+  }
+
+  function renderDirectory() {
+    const results = matchingArticles(search.value, typeFilter.value);
     const list = sortByTitle(results).map((article) => {
       const current = [articleHash(article.id), `#edit/${article.id}`].includes(activeHash);
       return `<li><a class="entry-link" href="${articleHash(article.id)}"${current ? ' aria-current="page"' : ""}>
@@ -2505,38 +2673,48 @@ const WikiHome = (() => {
   }
 
   function renderView(focus) {
-    const { route, id, query, section } = currentRoute();
-    const article = (route === "article" || route === "edit")
+    const { route, id, query, section, mapLocation, pinIndex } = currentRoute();
+    const article = (route === "article" || (authoring && route === "edit"))
       ? workspace.articles.find((entry) => entry.id === id)
       : null;
-    if (route === "article" && article && article === renderedArticle) {
+    if (route === "article" && article && article === renderedArticle && pinIndex === renderedArticlePin) {
       focusArticleSection(section, focus);
+      return;
+    }
+    if (route === "map" && mapReader) {
+      mapReader.select(mapLocation, pinIndex, focus);
       return;
     }
 
     setEditorChanged(false);
-    disposeMapPreviews?.();
-    disposeMapPreviews = null;
+    mapReader?.dispose();
+    mapReader = null;
     renderedArticle = route === "article" ? article ?? null : null;
+    renderedArticlePin = renderedArticle ? pinIndex : null;
     const type = workspaceType(id);
-    directory.hidden = !route || route === "map" || route === "map-edit" || Boolean(renderedArticle);
-    toolbar.hidden = !route;
-    setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
+    if (directory) directory.hidden = !authoring || !route || route === "map" || route === "map-edit" || Boolean(renderedArticle);
+    if (toolbar) toolbar.hidden = !authoring || !route;
+    if (authoring && typeFilter) setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
-    if (route === "article" && article) renderArticle(article);
-    else if (route === "edit" && article) renderArticleEditor(article);
-    else if (route === "new") renderArticleEditor(null);
-    else if (route === "types") renderTypes();
-    else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
-    else if (route === "directory") renderBrowse();
-    else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html, relatedLink });
-    else if (route === "map-edit") renderMapEditor();
+    if (route === "article" && article) renderArticle(article, pinIndex);
+    else if (authoring && route === "edit" && article) renderArticleEditor(article);
+    else if (authoring && route === "new") renderArticleEditor(null);
+    else if (authoring && route === "types") renderTypes();
+    else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
+    else if (route === "directory") {
+      if (authoring) renderBrowse();
+      else renderReaderDirectory(id, query);
+    } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
+    else if (authoring && route === "map-edit") renderMapEditor();
     else if (route) renderMissing();
     else renderOverview();
 
-    if (route === "map") disposeMapPreviews = WikiMap.mountPreviews(view, workspace, { html });
-    renderDirectory();
+    if (authoring && typeFilter && articleList) renderDirectory();
     focusArticleSection(renderedArticle ? section : "", focus);
+    if (route === "map") {
+      mapReader = WikiMap.mountReader(view, workspace, { html });
+      mapReader?.select(mapLocation, pinIndex, focus);
+    }
   }
 
   function updateHeaderHeight() {
@@ -2573,7 +2751,7 @@ const WikiHome = (() => {
     WikiMap.mountEditor(view, workspace, {
       html,
       onChange: () => setEditorChanged(true),
-      onApply: (map) => commitChange({ ...workspace, map }, "#map", "Map applied. Use Download wiki to save a file copy."),
+      onApply: (map) => commitChange({ ...workspace, map }, "#map", "Map applied. Save an author copy to keep your changes."),
       onCancel: () => navigate("#map", true),
     });
   }
@@ -2588,6 +2766,29 @@ const WikiHome = (() => {
     </section>`;
   }
 
+  function renderReaderDirectory(typeId, query) {
+    const searchTerm = query.trim();
+    const grouped = new Map(workspace.types.map((type) => [type.id, []]));
+    for (const article of sortByTitle(matchingArticles(searchTerm))) {
+      grouped.get(article.typeId).push(article);
+    }
+    const groups = workspace.types.map((type) => {
+      const articles = grouped.get(type.id);
+      if (searchTerm && !articles.length) return "";
+      const open = Boolean(searchTerm) || type.id === typeId;
+      const list = articles.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
+      return `<details class="reader-directory-group"${open ? " open" : ""}>
+        <summary>${html(type.name)}</summary>
+        ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
+      </details>`;
+    }).join("");
+    view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
+      <h1 id="reader-directory-title">${searchTerm ? "Search results" : "Article directory"}</h1>
+      ${groups ? `<div class="reader-directory-groups">${groups}</div>`
+        : '<p class="muted">No matching articles.</p>'}
+    </section>`;
+  }
+
   function renderMissing() {
     view.innerHTML = `<section class="panel empty"><h1>Page unavailable</h1>
       <p>The requested page isn’t in this workspace.</p>
@@ -2599,11 +2800,13 @@ const WikiHome = (() => {
       <span class="muted"> · ${html(workspaceType(article.typeId).name)}</span>`;
   }
 
-  function renderArticle(article) {
+  function renderArticle(article, pinIndex) {
     view.innerHTML = WikiArticleView.render(workspace, article, {
       html,
       relatedLink,
-      sectionHref: (id) => articleHash(article.id, id),
+      authoring,
+      pinIndex,
+      sectionHref: (id) => articleHash(article.id, id, pinIndex),
     });
   }
 
@@ -2786,7 +2989,7 @@ const WikiHome = (() => {
     };
     const articles = form.dataset.id ? workspace.articles.map((item) => item.id === id ? article : item)
       : [...workspace.articles, article];
-    commitChange({ ...workspace, articles }, articleHash(id), "Article applied. Use Download wiki to save a file copy.");
+    commitChange({ ...workspace, articles }, articleHash(id), "Article applied. Save an author copy to keep your changes.");
   }
 
   function saveType(form) {
@@ -2808,7 +3011,7 @@ const WikiHome = (() => {
       ...article,
       values: Object.fromEntries(Object.entries(article.values).filter(([fieldId]) => fieldIds.has(fieldId))),
     } : article);
-    commitChange({ ...workspace, articles, types }, "#types", "Article type applied. Use Download wiki to save a file copy.");
+    commitChange({ ...workspace, articles, types }, "#types", "Article type applied. Save an author copy to keep your changes.");
   }
 
   function addLink(button) {
@@ -2836,14 +3039,14 @@ const WikiHome = (() => {
     setEditorChanged(true);
   }
 
-  function downloadWorkspace(asHtml) {
+  function downloadWorkspace(edition) {
     if (hasEditorChanges) {
       announce("Apply or cancel the open edit before downloading the workspace.");
       return;
     }
     try {
-      const name = asHtml ? WikiOffline.downloadWorkspace(workspace) : WikiOffline.downloadJson(workspace);
-      hasUndownloadedChanges = false;
+      const name = edition === "json" ? WikiOffline.downloadJson(workspace) : WikiOffline.downloadWorkspace(workspace, edition);
+      if (edition !== "reader") hasUndownloadedChanges = false;
       updateUnloadListener();
       updateStatus();
       announce(`Download requested for ${name}. Check your browser’s downloads for the saved copy.`);
@@ -2858,13 +3061,15 @@ const WikiHome = (() => {
       event.preventDefault();
       const hash = link.getAttribute("href");
       navigate(hash === "#" ? "" : hash);
-      return;
     }
+  });
+
+  function handleAuthorAction(event) {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
     const { action, id } = button.dataset;
     if (action === "open-import") {
-      importFile.click();
+      importFile?.click();
       return;
     }
     if (!workspace) return;
@@ -2877,8 +3082,9 @@ const WikiHome = (() => {
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
       case "edit-type": navigate(`#type/${id}`); break;
-      case "save-html": downloadWorkspace(true); break;
-      case "export-json": downloadWorkspace(false); break;
+      case "save-html": downloadWorkspace("author"); break;
+      case "publish-reader": downloadWorkspace("reader"); break;
+      case "export-json": downloadWorkspace("json"); break;
       case "add-link": addLink(button); break;
       case "add-field": addField(button); break;
       case "remove-link": {
@@ -2896,9 +3102,9 @@ const WikiHome = (() => {
         break;
       }
     }
-  });
+  }
 
-  view.addEventListener("submit", (event) => {
+  function submitEditor(event) {
     const form = event.target;
     if (form.id !== "article-editor" && form.id !== "type-editor") return;
     event.preventDefault();
@@ -2908,17 +3114,17 @@ const WikiHome = (() => {
     } catch (error) {
       renderFormError(form, error.message);
     }
-  });
+  }
 
-  view.addEventListener("input", (event) => {
+  function trackEditorInput(event) {
     const formId = event.target.form?.id;
     if ((formId === "article-editor" || formId === "type-editor") &&
       !event.target.hasAttribute("data-link-picker") && !event.target.closest("[data-article-media-editor]")) {
       setEditorChanged(true);
     }
-  });
+  }
 
-  importFile.addEventListener("change", async () => {
+  async function importBackup() {
     const file = importFile.files[0];
     importFile.value = "";
     if (!file || importing) return;
@@ -2934,30 +3140,35 @@ const WikiHome = (() => {
     } finally {
       importing = false;
     }
-  });
+  }
 
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     navigate(directoryHash("", search.value.trim()));
   });
-  search.addEventListener("input", () => {
-    if (!workspace) return;
-    renderDirectory();
-    if (currentRoute().route === "directory") renderBrowse();
-  });
-  typeFilter.addEventListener("change", () => {
-    if (currentRoute().route === "directory") {
-      navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
-    } else {
+  if (authoring) {
+    document.addEventListener("click", handleAuthorAction);
+    view.addEventListener("submit", submitEditor);
+    view.addEventListener("input", trackEditorInput);
+    importFile?.addEventListener("change", importBackup);
+    typeFilter?.addEventListener("change", () => {
+      if (currentRoute().route === "directory") {
+        navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
+      } else {
+        renderDirectory();
+      }
+    });
+    search.addEventListener("input", () => {
+      if (!workspace || !typeFilter) return;
       renderDirectory();
-    }
-  });
+      if (currentRoute().route === "directory") renderBrowse();
+    });
+  }
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
   updateHeaderHeight();
   if (typeof ResizeObserver === "function") new ResizeObserver(updateHeaderHeight).observe(siteHeader);
-  WikiMedia.bindPlayback(view);
 
   try {
     history.replaceState({ wikiIndex: activeHistoryIndex }, "");
@@ -2968,7 +3179,7 @@ const WikiHome = (() => {
     showWorkspace(initial, true);
   } catch (error) {
     showWorkspace(WikiModel.createWorkspace(SETTING_TITLE));
-    announce(`${error.message} Import a JSON backup to restore your articles.`);
+    announce(authoring ? `${error.message} Import a JSON backup to restore your articles.` : error.message);
   }
 })();
 

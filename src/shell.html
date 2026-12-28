@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-edition="<!-- WIKI_EDITION -->">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -237,6 +237,24 @@
     }
     .directory-filters label { font-size: .9rem; }
 
+    .reader-directory-groups {
+      display: grid;
+      gap: .55rem;
+      max-width: 58rem;
+    }
+    .reader-directory-group {
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+    }
+    .reader-directory-group summary {
+      padding: .65rem .85rem;
+      cursor: pointer;
+      font-weight: 650;
+    }
+    .reader-directory-group summary:hover { background: var(--tint); }
+    .reader-directory-group > :not(summary) { margin: 0 .85rem .75rem; }
+    .reader-directory-group li + li { margin-top: .3rem; }
+
     #view { min-width: 0; }
     .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
     .panel > * + * { margin-top: 1rem; }
@@ -445,18 +463,21 @@
     <div id="notice" role="status"></div>
     <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
     <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
-      <div class="toolbar">
+      <!-- WIKI_AUTHOR_START -->
+      <div class="toolbar" data-author-only>
         <div class="actions">
           <button type="button" data-action="new-article">New article</button>
           <button type="button" class="secondary" data-action="manage-types">Article types</button>
           <button type="button" class="secondary" data-action="edit-map">Configure map</button>
         </div>
         <div class="actions">
-          <button type="button" class="secondary" data-action="save-html">Download wiki</button>
+          <button type="button" class="secondary" data-action="save-html">Save author copy</button>
+          <button type="button" class="secondary" data-action="publish-reader">Publish reader copy</button>
           <button type="button" class="secondary" data-action="export-json">Export JSON</button>
           <button type="button" class="secondary" data-action="open-import">Import JSON</button>
         </div>
       </div>
+      <!-- WIKI_AUTHOR_END -->
       <div class="workspace-grid">
         <aside class="directory" id="article-directory" aria-labelledby="directory-title">
           <h2 id="directory-title">Article directory</h2>
@@ -474,7 +495,9 @@
     </section>
   </div>
 
-  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <!-- WIKI_AUTHOR_START -->
+  <input id="import-file" type="file" accept=".json,application/json" data-author-only hidden>
+  <!-- WIKI_AUTHOR_END -->
   <!-- WIKI_APP -->
 </body>
 </html>

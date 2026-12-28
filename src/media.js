@@ -8,62 +8,89 @@ const WikiMedia = (() => {
   };
   const formats = new Set(Object.values(FORMAT_BY_EXTENSION));
   const editorStates = new WeakMap();
-  const playbackViews = new WeakSet();
+  const GIF_PREFIX = "data:image/gif;base64,";
+  const INFINITE_LOOP = "\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00";
 
-  function isAnimated(asset) {
-    return asset.image.startsWith("data:image/gif;");
+  function colorTableLength(flags) {
+    return flags & 0x80 ? 3 * (2 << (flags & 0x07)) : 0;
+  }
+
+  function skipSubBlocks(bytes, offset, visit) {
+    while (offset < bytes.length) {
+      const size = bytes.charCodeAt(offset++);
+      if (!size) return offset;
+      if (offset + size > bytes.length) return -1;
+      visit?.(offset, size);
+      offset += size;
+    }
+    return -1;
+  }
+
+  function imageSource(asset) {
+    const { image } = asset;
+    if (!image.startsWith(GIF_PREFIX)) return image;
+    let bytes;
+    try {
+      bytes = atob(image.slice(GIF_PREFIX.length));
+    } catch {
+      return image;
+    }
+    if (bytes.length < 13 || !/^GIF8[79]a/.test(bytes)) return image;
+
+    // Walk block boundaries rather than looking for an extension inside pixel data.
+    // Make a playback copy so JSON and downloaded workspaces keep the original file.
+    const blocksStart = 13 + colorTableLength(bytes.charCodeAt(10));
+    const countsToClear = [];
+    let offset = blocksStart;
+    let sawImage = false;
+    let sawEarlyNetscapeLoop = false;
+    while (offset >= 0 && offset < bytes.length) {
+      const marker = bytes.charCodeAt(offset);
+      if (marker === 0x3b) break;
+      if (marker === 0x2c) {
+        if (offset + 10 > bytes.length) return image;
+        const imageData = offset + 10 + colorTableLength(bytes.charCodeAt(offset + 9));
+        offset = skipSubBlocks(bytes, imageData + 1); // Skip the LZW minimum code size.
+        sawImage = true;
+      } else if (marker === 0x21) {
+        const application = bytes.charCodeAt(offset + 1) === 0xff && bytes.charCodeAt(offset + 2) === 11
+          ? bytes.slice(offset + 3, offset + 14) : "";
+        if (application === "NETSCAPE2.0" || application === "ANIMEXTS1.0") {
+          offset = skipSubBlocks(bytes, offset + 14, (start, size) => {
+            if (size < 3 || (bytes.charCodeAt(start) & 7) !== 1) return;
+            if (!sawImage && application === "NETSCAPE2.0") sawEarlyNetscapeLoop = true;
+            if (bytes.charCodeAt(start + 1) || bytes.charCodeAt(start + 2)) countsToClear.push(start + 1);
+          });
+        } else {
+          offset = skipSubBlocks(bytes, offset + 2);
+        }
+      } else {
+        return image;
+      }
+    }
+
+    if (!sawImage || bytes.charCodeAt(offset) !== 0x3b) return image;
+    if (sawEarlyNetscapeLoop && !countsToClear.length) return image;
+    const parts = ["GIF89a", bytes.slice(6, blocksStart)];
+    if (!sawEarlyNetscapeLoop) parts.push(INFINITE_LOOP);
+    let start = blocksStart;
+    for (const count of countsToClear) {
+      parts.push(bytes.slice(start, count), "\x00\x00");
+      start = count + 2;
+    }
+    parts.push(bytes.slice(start));
+    return GIF_PREFIX + btoa(parts.join(""));
   }
 
   function renderFigure(asset, { html, compact = false }) {
     const caption = asset.caption ? `<figcaption>${html(asset.caption)}</figcaption>` : "";
-    const image = isAnimated(asset)
-      ? `<div class="media-animated" data-media-animated data-media-source="${html(asset.image)}" data-media-alt="${html(asset.alt)}">
-        <div class="media-animation-idle" data-media-idle>
-          <p>${html(asset.alt || "Animated image")}</p>
-          <button type="button" class="secondary" data-media-play>Play GIF</button>
-        </div>
-        <div class="media-animation-live" data-media-live hidden>
-          <div data-media-frame></div>
-          <button type="button" class="secondary" data-media-stop>Stop GIF</button>
-        </div>
-      </div>`
-      : `<img class="media-image" src="${html(asset.image)}" alt="${html(asset.alt)}" decoding="async">`;
+    const image = `<img class="media-image" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
     return `<figure class="media-figure${compact ? " media-figure--compact" : ""}">${image}${caption}</figure>`;
   }
 
   function renderThumbnail(asset, { html }) {
     if (!asset) return "";
-    if (isAnimated(asset)) {
-      return '<p class="media-thumbnail media-thumbnail--animated">GIF · Playback in article</p>';
-    }
-    return `<img class="media-thumbnail" src="${html(asset.image)}" alt="${html(asset.alt)}" decoding="async">`;
-  }
-
-  function bindPlayback(view) {
-    if (playbackViews.has(view)) return;
-    playbackViews.add(view);
-
-    view.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-media-play], button[data-media-stop]");
-      const animation = button?.closest("[data-media-animated]");
-      if (!animation) return;
-      const idle = animation.querySelector("[data-media-idle]");
-      const live = animation.querySelector("[data-media-live]");
-      const frame = animation.querySelector("[data-media-frame]");
-      const playing = button.hasAttribute("data-media-play");
-      if (playing) {
-        const image = document.createElement("img");
-        image.className = "media-image";
-        image.alt = animation.dataset.mediaAlt;
-        image.src = animation.dataset.mediaSource;
-        frame.replaceChildren(image);
-      } else {
-        frame.replaceChildren();
-      }
-      idle.hidden = playing;
-      live.hidden = !playing;
-      animation.querySelector(playing ? "[data-media-stop]" : "[data-media-play]").focus();
-    });
+    return `<img class="media-thumbnail" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
   }
 
   function readMedia(file) {
@@ -139,15 +166,11 @@ const WikiMedia = (() => {
         row.querySelector('[data-media-field="alt"]').value = asset.alt;
         row.querySelector('[data-media-field="caption"]').value = asset.caption;
         const preview = row.querySelector("[data-media-editor-thumb]");
-        if (isAnimated(asset)) {
-          preview.textContent = "GIF";
-        } else {
-          const image = document.createElement("img");
-          image.className = "media-thumbnail";
-          image.src = asset.image;
-          image.alt = "";
-          preview.append(image);
-        }
+        const image = document.createElement("img");
+        image.className = "media-thumbnail";
+        image.src = imageSource(asset);
+        image.alt = "";
+        preview.append(image);
       }
       upload.disabled = state.pending || state.assets.length >= limit;
     }
@@ -209,5 +232,5 @@ const WikiMedia = (() => {
     return state.assets.map((asset) => ({ ...asset, alt: asset.alt.trim(), caption: asset.caption.trim() }));
   }
 
-  return { renderFigure, renderThumbnail, bindPlayback, mountEditor, getEditorMedia };
+  return { renderFigure, renderThumbnail, mountEditor, getEditorMedia };
 })();
