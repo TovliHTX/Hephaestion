@@ -6,6 +6,18 @@
 
 .home-widgets[data-codex-expanded] .world-codex { grid-column: 1 / -1; }
 
+#widget-codex > .codex-directory-link {
+  margin: 0;
+  font-weight: inherit;
+}
+
+[data-edition="reader"] #widget-codex > .codex-directory-link::after { content: none; }
+[data-edition="reader"] #widget-codex > .codex-directory-link:is(:hover, :focus-visible) { text-decoration: underline; }
+
+@media (forced-colors: active) {
+  [data-edition="reader"] #widget-codex > .codex-directory-link { text-decoration: underline; }
+}
+
 .world-codex .codex-layout { display: grid; gap: 1.25rem; }
 
 [data-codex-expanded] .world-codex .codex-layout {
@@ -55,7 +67,11 @@
   border-inline-start: 1px solid var(--line);
 }
 
-.codex-category-content > * + * { margin-top: .8rem; }
+.codex-category-popout {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+}
 
 .codex-article-grid {
   display: grid;
@@ -80,13 +96,13 @@
   background: var(--tint);
 }
 
-.codex-article-grid .article-summary-card h4 {
+.codex-article-grid .article-summary-card :is(h3, h4) {
   margin: 0;
   color: var(--accent-dark);
   font-size: .95rem;
 }
 
-.codex-feature-link h4::after {
+.codex-feature-link :is(h3, h4)::after {
   content: "";
   display: inline-block;
   width: .42em;
@@ -109,24 +125,27 @@
   gap: .25rem 1.2rem;
 }
 
-.featured-slots { display: grid; gap: .6rem; }
+.featured-articles { grid-template-columns: minmax(0, 1fr); }
+.faction-directory-subgroup { margin-block: .35rem; }
 
-.featured-slot {
-  display: grid;
-  gap: .55rem;
-  padding: .85rem .75rem;
-  border: 1px dashed var(--line);
-  border-radius: .35rem;
+.reader-codex-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .35rem .6rem;
+  margin-block: 1rem .5rem;
 }
 
-.featured-slot span {
-  block-size: .45rem;
-  inline-size: 70%;
-  border-radius: .25rem;
-  background: var(--tint);
+.reader-codex-filter label {
+  flex: 1 1 15rem;
+  max-width: 24rem;
+  min-width: 0;
 }
 
-.featured-slot span:last-child { inline-size: 45%; }
+.reader-codex-filter input { width: 100%; min-width: 0; }
+.reader-codex-count { margin-block: .25rem .75rem; }
+.reader-directory-group > summary:focus-visible,
+.reader-directory-group .codex-directory-link:focus-visible { outline-offset: 2px; }
 
 .home-glance-links {
   display: grid;

@@ -5,11 +5,22 @@ const WikiMap = (() => {
     jpeg: "image/jpeg",
     webp: "image/webp",
   };
-  const ZOOM_LEVELS = [1, 1.5, 2, 3, 4];
+  const AUTHOR_ZOOM_LEVELS = [100, 150, 200, 300, 400];
+  const READER_ZOOM_LEVELS = Array.from({ length: 61 }, (_, index) => 100 + index * 5);
+  const PIN_ZOOM = { capital: 100, city: 100, town: 150, village: 200, outpost: 300 };
+  const AREA_LAYERS = new Map([
+    ["regional", "Regional"], ["political", "Political"],
+    ["water", "Water"], ["feature", "Features"],
+  ]);
+  const AREA_LINK = /^area-(\d+)$/;
   const LAYER_LABELS = new Map([
     ["character", "People"], ["location", "Locations"], ["event", "Events"],
     ["faction", "Factions"], ["geography", "Regions"], ["", "Other pins"],
   ]);
+
+  function pinKindLabel(kind) {
+    return kind[0].toUpperCase() + kind.slice(1);
+  }
 
   function locatedPins(map, articles) {
     const byId = new Map(articles.map((article) => [article.id, article]));
@@ -28,22 +39,43 @@ const WikiMap = (() => {
     return `#map?${params}`;
   }
 
-  function renderImage(map, workspace, html, mode, onlyPinIndex) {
+  function renderAreas(map, workspace, html, onlyArea) {
+    const areas = map.areas ?? [];
+    if (!areas.length) return "";
+    const articles = new Map(workspace.articles.map((article) => [article.id, article]));
+    const overlays = [...AREA_LAYERS.keys()].flatMap((layer) => areas.map((area, index) => {
+      const article = articles.get(area.articleId);
+      if (!article || area.layer !== layer || (onlyArea !== undefined && index !== onlyArea)) return "";
+      const points = area.points.map(({ x, y }) => `${x * 1000},${y * 1000}`).join(" ");
+      const polygon = `<polygon class="map-area-shape" points="${points}" vector-effect="non-scaling-stroke"></polygon>`;
+      if (onlyArea !== undefined) return `<g class="map-area" data-area-layer="${layer}">${polygon}</g>`;
+      return `<a class="map-area" data-map-area="${index}" data-area-layer="${layer}"
+          href="${html(mapHref(article.id, `area-${index}`))}" aria-label="Show ${html(article.title)} on the map">
+          ${polygon}</a>`;
+    })).join("");
+    return `<svg class="map-areas" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Map areas">${overlays}</svg>`;
+  }
+
+  function renderImage(map, workspace, html, mode, onlyPinIndex, onlyArea) {
     const pins = locatedPins(map, workspace.articles)
-      .filter(({ index }) => onlyPinIndex === undefined || index === onlyPinIndex)
-      .map(({ article, index, x, y }) => {
+      .filter(({ index, kind }) => onlyPinIndex !== undefined ? index === onlyPinIndex
+        : mode !== "preview" || (PIN_ZOOM[kind] ?? 100) === 100)
+      .map(({ article, index, x, y, kind }) => {
+        const kindAttribute = kind ? ` data-pin-kind="${html(kind)}"` : "";
       const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
       const style = markerStyle(x, y);
+        const named = mode === "reader" && document.documentElement.dataset.edition === "reader";
       return mode === "reader"
-        ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
+          ? `<a class="map-pin${named ? ' map-named-pin map-coordinate-label map-pin-label' : ''}" style="${style}"${kindAttribute} data-map-pin="${html(article.id)}"
             data-map-pin-index="${index}" href="${html(mapHref(article.id, index))}"
-            aria-label="Show ${html(article.title)} on the map">${number}</a>`
-        : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
+              aria-label="Show ${html(article.title)} on the map"${named ? ' draggable="false"' : ''}>${named ? html(article.title) : number}</a>`
+        : `<span class="map-pin map-draft-pin" style="${style}"${kindAttribute} aria-hidden="true">${number}</span>`;
     }).join("");
 
     const stage = `<div class="map-stage">
       <img class="map-image" src="${html(map.image)}" alt="${html(map.alt || `Map of ${workspace.title}`)}"
         ${mode === "reader" ? 'draggable="false"' : ""}>
+      ${mode === "reader" || onlyArea !== undefined ? renderAreas(map, workspace, html, onlyArea) : ""}
       ${pins}
       ${mode === "editor" ? '<span class="map-placement" data-map-placement aria-hidden="true" hidden></span>' : ""}
     </div>`;
@@ -64,17 +96,23 @@ const WikiMap = (() => {
 
   function renderMiniature(workspace, article, { html, type, pinIndex }) {
     const map = workspace.map;
+    const areaRequest = AREA_LINK.exec(pinIndex ?? "");
+    const areas = map?.areas ?? [];
+    const areaIndex = areaRequest && areas[Number(areaRequest[1])]?.articleId === article.id
+      ? Number(areaRequest[1]) : areas.findIndex(({ articleId }) => articleId === article.id);
     const requested = /^\d+$/.test(pinIndex ?? "") ? Number(pinIndex) : -1;
     const index = map?.pins[requested]?.articleId === article.id ? requested
       : map?.pins.findIndex(({ articleId }) => articleId === article.id) ?? -1;
+    const useArea = areaIndex >= 0 && (areaRequest || index < 0);
+    const target = useArea ? `area-${areaIndex}` : index >= 0 ? index : null;
     const isLocation = /\b(places?|locations?|settlements?|regions?|landmarks?|cit(?:y|ies)|towns?|villages?|countries|country|continents?|geography)\b/i.test(type);
-    if (index < 0 && !isLocation) return "";
+    if (target === null && !isLocation) return "";
 
-    return `<a class="article-mini-map" href="${html(index < 0 ? "#map" : mapHref(article.id, index))}"
-      aria-label="${index < 0 ? "View map" : `View ${html(article.title)} on the map`}">
+    return `<a class="article-mini-map" href="${html(target === null ? "#map" : mapHref(article.id, target))}"
+      aria-label="${target === null ? "View map" : `View ${html(article.title)} on the map`}">
       <span>Location map</span>
-      ${index >= 0
-        ? renderImage(map, workspace, html, "preview", index)
+      ${target !== null
+        ? renderImage(map, workspace, html, "preview", useArea ? -1 : index, useArea ? areaIndex : undefined)
         : '<div class="map-placeholder" aria-hidden="true"></div>'}
     </a>`;
   }
@@ -88,11 +126,19 @@ const WikiMap = (() => {
 
   function renderBrowser(workspace, html) {
     const pins = locatedPins(workspace.map, workspace.articles);
-    if (!pins.length) return '<p class="muted">This map has no pins yet.</p>';
+    const reader = document.documentElement.dataset.edition === "reader";
+    const layers = new Set((workspace.map.areas ?? []).map(({ layer }) => layer));
+    const areaControls = layers.size ? `<fieldset class="map-layers">
+      <legend>Map areas</legend>
+      ${[...AREA_LAYERS].filter(([id]) => layers.has(id)).map(([id, label]) =>
+        `<label><input type="checkbox" value="${id}" data-map-area-layer${id === "political" && layers.has("regional") ? "" : " checked"}>
+          ${label}</label>`).join("")}
+      </fieldset>` : "";
+    if (!pins.length && !areaControls) return '<p class="muted">This map has no pins yet.</p>';
     const categories = new Set(pinCategories(workspace, pins).values());
     const choices = [...WikiCodex.categories, { id: "", label: "Other" }].filter(({ id }) => categories.has(id));
     return `<div class="map-browser">
-      <div class="map-filter-fields">
+      ${pins.length ? `<div class="map-filter-fields">
         <label>Search map pins<input type="search" data-map-search></label>
         <label>Pin category<select data-map-category>
           <option value="all">All categories</option>
@@ -104,8 +150,12 @@ const WikiMap = (() => {
         ${choices.map(({ id, label }) => `<label><input type="checkbox" value="${html(id)}" data-map-layer checked>
           ${html(LAYER_LABELS.get(id) ?? label)}</label>`).join("")}
       </fieldset>
-      <p class="muted" role="status" data-map-results-status></p>
+      ${reader ? `<div class="map-results-feedback" hidden>
+        <p class="muted" role="status" data-map-results-status></p>
+        <button type="button" class="secondary map-pin-filter-reset" data-map-pin-filter-reset>Reset pin filters</button>
+      </div>` : '<p class="muted" role="status" data-map-results-status></p>'}
       <ul class="link-list map-pin-results" aria-label="Matching pins" data-map-results hidden></ul>
+      ` : ""}${areaControls}
     </div>`;
   }
 
@@ -124,6 +174,37 @@ const WikiMap = (() => {
     </div>`;
   }
 
+  function renderLegend(map) {
+    const named = document.documentElement.dataset.edition === "reader";
+    const kinds = new Set(map.pins.map(({ kind }) => kind));
+    const layers = new Set((map.areas ?? []).map(({ layer }) => layer));
+    if (!kinds.size && !layers.size) return "";
+
+    const pinItems = Object.entries(PIN_ZOOM).filter(([kind]) => kinds.has(kind)).map(([kind, zoom]) =>
+      `<li>${named ? "" : `<span class="map-legend-pin" data-legend-kind="${kind}" aria-hidden="true"><span class="map-pin-number"></span></span>`}
+        <span><span${named ? ` class="map-legend-name" data-pin-kind="${kind}"` : ""}>${pinKindLabel(kind)}</span>
+        <small>from ${zoom}%</small></span></li>`,
+    );
+    if (kinds.has(undefined)) {
+      pinItems.push(`<li>${named ? "" : '<span class="map-legend-pin" aria-hidden="true"><span class="map-pin-number">1</span></span>'}
+        <span>${named ? "Standard name" : "Standard pin"} <small>at all zoom levels</small></span></li>`);
+    }
+    const areaItems = [...AREA_LAYERS].filter(([layer]) => layers.has(layer)).map(([layer, label]) =>
+      `<li><svg class="map-legend-area" data-legend-layer="${layer}" viewBox="0 0 22 16" aria-hidden="true">
+        <rect class="map-area-shape" x="1" y="1" width="20" height="14" rx="2"></rect></svg><span>${label}</span></li>`,
+    );
+    return `<details class="map-legend">
+      <summary>Map legend</summary>
+      <div class="map-legend-content">
+        ${pinItems.length ? `<section aria-labelledby="map-legend-pins"><h2 id="map-legend-pins">${named
+          ? (kinds.has(undefined) ? "Map names" : "Settlement names") : (kinds.has(undefined) ? "Map pins" : "Settlement pins")}</h2>
+          <ul>${pinItems.join("")}</ul></section>` : ""}
+        ${areaItems.length ? `<section aria-labelledby="map-legend-areas"><h2 id="map-legend-areas">Area overlays</h2>
+          <ul>${areaItems.join("")}</ul></section>` : ""}
+      </div>
+    </details>`;
+  }
+
   function renderPage(workspace, { html }) {
     const map = workspace.map;
     return `<section class="panel map-panel" aria-labelledby="map-page-title">
@@ -131,6 +212,7 @@ const WikiMap = (() => {
       ${map
         ? `${renderBrowser(workspace, html)}
         ${renderCamera()}
+        ${renderLegend(map)}
         <div class="map-reader">
           <aside class="map-detail-pane" data-map-pane aria-label="Location details" hidden></aside>
           ${renderImage(map, workspace, html, "reader")}
@@ -140,7 +222,11 @@ const WikiMap = (() => {
   }
 
   function mountCamera(view, stage, queuePosition) {
+    const reader = document.documentElement.dataset.edition === "reader";
+    const zoomLevels = reader ? READER_ZOOM_LEVELS : AUTHOR_ZOOM_LEVELS;
     const viewport = stage.parentElement;
+    // The detail pane can resize the map under a touch after its target already activated.
+    const clickBoundary = reader ? viewport.parentElement : viewport;
     const image = stage.querySelector("img");
     const controls = view.querySelector(".map-camera");
     const zoomIn = controls.querySelector("[data-map-zoom-in]");
@@ -151,6 +237,8 @@ const WikiMap = (() => {
     let zoomIndex = 0;
     let drag = null;
     let ignoreClick = false;
+    let wheelDelta = 0;
+    let lastWheelTime = -Infinity;
 
     function setImageRatio() {
       if (image.naturalWidth && image.naturalHeight) {
@@ -159,25 +247,51 @@ const WikiMap = (() => {
     }
 
     function updateControls() {
-      zoomIn.setAttribute("aria-disabled", String(zoomIndex === ZOOM_LEVELS.length - 1));
+      zoomIn.setAttribute("aria-disabled", String(zoomIndex === zoomLevels.length - 1));
       zoomOut.setAttribute("aria-disabled", String(zoomIndex === 0));
       reset.setAttribute("aria-disabled", String(zoomIndex === 0));
       for (const button of panButtons) button.disabled = zoomIndex === 0;
-      const text = `${ZOOM_LEVELS[zoomIndex] * 100}%`;
+      const text = `${zoomLevels[zoomIndex]}%`;
       if (level.textContent !== text) level.textContent = text;
     }
 
-    function setZoom(index) {
-      if (index < 0 || index >= ZOOM_LEVELS.length || index === zoomIndex) return;
-      const centerX = stage.offsetWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / stage.offsetWidth : .5;
-      const centerY = stage.offsetHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / stage.offsetHeight : .5;
+    function setZoom(index, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
+      if (index < 0 || index >= zoomLevels.length || index === zoomIndex) return;
+      const imageX = stage.offsetWidth ? (viewport.scrollLeft + anchorX) / stage.offsetWidth : .5;
+      const imageY = stage.offsetHeight ? (viewport.scrollTop + anchorY) / stage.offsetHeight : .5;
       zoomIndex = index;
       viewport.toggleAttribute("data-map-zoomed", index !== 0);
-      stage.style.inlineSize = index ? `${ZOOM_LEVELS[index] * 100}%` : "";
-      viewport.scrollLeft = index ? centerX * stage.offsetWidth - viewport.clientWidth / 2 : 0;
-      viewport.scrollTop = index ? centerY * stage.offsetHeight - viewport.clientHeight / 2 : 0;
+      stage.style.inlineSize = index ? `${zoomLevels[index]}%` : "";
+      viewport.scrollLeft = index ? imageX * stage.offsetWidth - anchorX : 0;
+      viewport.scrollTop = index ? imageY * stage.offsetHeight - anchorY : 0;
       updateControls();
       queuePosition();
+    }
+
+    function useWheel(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const bounds = viewport.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+          event.clientY < bounds.top || event.clientY >= bounds.bottom) return;
+      const direction = event.deltaY < 0 ? 1 : -1;
+      const next = zoomIndex + direction;
+      if (next < 0) return;
+      event.preventDefault();
+      if (next >= zoomLevels.length) return;
+
+      if (event.timeStamp - lastWheelTime > 150 || Math.sign(wheelDelta) !== Math.sign(event.deltaY)) {
+        wheelDelta = 0;
+      }
+      lastWheelTime = event.timeStamp;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
+      wheelDelta += event.deltaY * unit;
+      if (Math.abs(wheelDelta) < 48) return;
+      wheelDelta = 0;
+
+      const x = Math.max(0, Math.min(event.clientX - bounds.left - viewport.clientLeft, viewport.clientWidth));
+      const y = Math.max(0, Math.min(event.clientY - bounds.top - viewport.clientTop, viewport.clientHeight));
+      setZoom(next, x, y);
     }
 
     function pan(direction) {
@@ -212,11 +326,17 @@ const WikiMap = (() => {
     }
 
     function startDrag(event) {
+      if (!event.isPrimary) return;
       ignoreClick = false;
-      if (!zoomIndex || event.button !== 0 || event.pointerType !== "mouse" || event.target !== image) return;
+      if (!zoomIndex || event.button !== 0) return;
+      const area = event.target.closest("[data-map-area], [data-map-area-label]");
+      const canDrag = event.pointerType === "touch" ? stage.contains(event.target) :
+        event.pointerType === "mouse" && (event.target === image || area || event.target.closest(".map-named-pin"));
+      if (!canDrag) return;
       drag = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
         left: viewport.scrollLeft, top: viewport.scrollTop, moved: false,
+        tapTarget: event.pointerType === "touch" ? event.target.closest("[data-map-pin], [data-map-cluster], [data-map-area], [data-map-area-label]") : null,
       };
     }
 
@@ -234,14 +354,19 @@ const WikiMap = (() => {
 
     function endDrag(event) {
       if (!drag || drag.id !== event.pointerId) return;
-      ignoreClick = drag.moved;
+      const tapTarget = event.type === "pointerup" && !drag.moved ? drag.tapTarget : null;
+      ignoreClick = drag.moved || Boolean(tapTarget);
       drag = null;
       viewport.removeAttribute("data-map-dragging");
+      // Activate the marker before browser touch retargeting can move the click to the stage.
+      if (tapTarget instanceof SVGElement) tapTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      else tapTarget?.click();
     }
 
     function cancelDragClick(event) {
-      if (!ignoreClick) return;
+      if (!ignoreClick || event.detail === 0) return;
       ignoreClick = false;
+      event.preventDefault();
       event.stopPropagation();
     }
 
@@ -262,16 +387,21 @@ const WikiMap = (() => {
     image.addEventListener("load", setImageRatio, options);
     controls.addEventListener("click", useControl, options);
     viewport.addEventListener("keydown", useKeyboard, options);
-    viewport.addEventListener("pointerdown", startDrag, options);
+    viewport.addEventListener("wheel", useWheel, { ...options, passive: false });
+    clickBoundary.addEventListener("pointerdown", startDrag, options);
     viewport.addEventListener("pointermove", moveDrag, options);
     viewport.addEventListener("pointerup", endDrag, options);
     viewport.addEventListener("pointercancel", endDrag, options);
+    viewport.addEventListener("lostpointercapture", (event) => {
+      if (event.target === viewport) endDrag(event);
+    }, options);
     viewport.addEventListener("pointerleave", (event) => { if (!drag?.moved) endDrag(event); }, options);
-    viewport.addEventListener("click", cancelDragClick, { ...options, capture: true });
+    clickBoundary.addEventListener("click", cancelDragClick, { ...options, capture: true });
     viewport.addEventListener("scroll", queuePosition, { ...options, passive: true });
     setImageRatio();
     updateControls();
-    return { viewport, reveal, dispose: () => listeners.abort() };
+    return { viewport, reveal, get zoom() { return zoomLevels[zoomIndex]; },
+      zoomTo: (percent) => setZoom(zoomLevels.indexOf(percent)), dispose: () => listeners.abort() };
   }
 
   function previewText(value, limit) {
@@ -312,12 +442,18 @@ const WikiMap = (() => {
 
   function overlappingPins(pins, map, stage) {
     if (pins.length < 2) return [];
-    const { width, height } = stage.getBoundingClientRect();
+    // Compare CSS hit targets in layout space, before the paper-unfold projection.
+    const layout = getComputedStyle(stage);
+    const width = parseFloat(layout.width);
+    const height = parseFloat(layout.height);
     if (!width || !height) return [];
 
+    const named = pins[0].classList.contains("map-named-pin");
     const pinSize = getComputedStyle(pins[0]);
-    const hitWidth = parseFloat(pinSize.width) || 44;
-    const hitHeight = parseFloat(pinSize.height) || 44;
+    // Named targets retain the same geographic grouping as the old 2.75rem pin targets.
+    const footprint = 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const hitWidth = named ? footprint : parseFloat(pinSize.width) || 44;
+    const hitHeight = named ? footprint : parseFloat(pinSize.height) || 44;
     const points = pins.map((pin) => map.pins[Number(pin.dataset.mapPinIndex)]);
     const parents = pins.map((_, index) => index);
 
@@ -346,10 +482,125 @@ const WikiMap = (() => {
     return [...groups.values()].filter((group) => group.length > 1);
   }
 
+  function areaLabelPoints(points) {
+    const top = Math.min(...points.map(({ y }) => y));
+    const height = Math.max(...points.map(({ y }) => y)) - top;
+    const chords = [];
+    for (const row of [.5, .35, .65]) {
+      const y = top + height * row;
+      const edges = [];
+      for (let index = 0; index < points.length; index += 1) {
+        const start = points[index];
+        const end = points[(index + 1) % points.length];
+        if ((start.y > y) !== (end.y > y)) {
+          edges.push(start.x + (end.x - start.x) * (y - start.y) / (end.y - start.y));
+        }
+      }
+      edges.sort((a, b) => a - b);
+      for (let index = 0; index + 1 < edges.length; index += 2) {
+        const [left, right] = [edges[index], edges[index + 1]];
+        if (right > left) chords.push({ left, width: right - left, y });
+      }
+    }
+    return chords.sort((a, b) => b.width - a.width).slice(0, 3)
+      .flatMap(({ left, width, y }) => [.5, .25, .75].map((fraction) => ({ x: left + width * fraction, y })));
+  }
+
+  function mountMapLabels(stage, workspace, articles, pins, areas) {
+    if (document.documentElement.dataset.edition !== "reader") return null;
+    const layer = document.createElement("div");
+    layer.className = "map-label-layer";
+    layer.setAttribute("aria-hidden", "true");
+    stage.append(layer);
+    const areaLabels = new Map(areas.map((target) => {
+      const index = target.dataset.mapArea;
+      const area = workspace.map.areas[Number(index)];
+      const label = document.createElement("span");
+      label.className = "map-coordinate-label map-area-label";
+      label.dataset.mapAreaLabel = index;
+      label.textContent = articles.get(area.articleId).title;
+      label.hidden = true;
+      layer.append(label);
+      return [index, { target, label, points: areaLabelPoints(area.points) }];
+    }));
+
+    function overlaps(a, b) {
+      return a.x < b.x + b.width + 3 && a.x + a.width + 3 > b.x &&
+        a.y < b.y + b.height + 3 && a.y + a.height + 3 > b.y;
+    }
+
+    function update(selected, clusterForPin) {
+      const { clientWidth: width, clientHeight: height } = stage;
+      if (!width || !height) return;
+      const focused = document.activeElement;
+      const markers = [...new Set([...pins.filter((pin) => !pin.hidden), ...clusterForPin.values()])];
+      const selectedMarker = clusterForPin.get(selected) ?? selected;
+      const entries = markers.map((label) => {
+        const point = workspace.map.pins[Number(label.dataset.mapPinIndex ?? label.dataset.mapClusterPinIndex)];
+        const highlighted = label === selectedMarker || label === focused;
+        label.toggleAttribute("data-map-label-highlight", highlighted);
+        const rank = label.dataset.pinKind === "capital" ? 0 : PIN_ZOOM[label.dataset.pinKind] ?? 100;
+        return { label, point, rank: highlighted ? -1 : rank };
+      }).sort((a, b) => a.rank - b.rank);
+
+      const features = [...areaLabels.values()].filter(({ target, label }) => {
+        label.hidden = target.hasAttribute("data-area-hidden");
+        label.toggleAttribute("data-map-label-highlight", target === selected || target === focused);
+        return !label.hidden;
+      });
+      const occupied = [];
+      const dimensions = ({ label, ...entry }) => ({ label, ...entry, width: label.offsetWidth, height: label.offsetHeight });
+      const pinSizes = entries.map(dimensions);
+      const featureSizes = features.map(dimensions);
+
+      function rectangle(item, left, top) {
+        return { x: Math.max(0, Math.min(width - item.width, left)),
+          y: Math.max(0, Math.min(height - item.height, top)), width: item.width, height: item.height };
+      }
+
+      function place(label, position) {
+        label.style.left = `${position.x}px`;
+        label.style.top = `${position.y}px`;
+        occupied.push(position);
+      }
+
+      for (const item of pinSizes) {
+        const left = item.point.x * width - item.width / 2;
+        const top = item.point.y * height - item.height / 2;
+        const step = item.height + 4;
+        const options = [0, 1, -1, 2, -2].flatMap((row) => [0, 1, -1].map((column) =>
+          rectangle(item, left + column * item.width * .66, top + row * step),
+        ));
+        const placement = options.find((candidate) => !occupied.some((other) => overlaps(candidate, other)));
+        // Even crowded imported maps must keep each unclustered name reachable by keyboard and search.
+        place(item.label, placement ?? options[0]);
+      }
+      for (const item of featureSizes) {
+        const { label } = item;
+        const placement = item.points.map((point) => rectangle(item, point.x * width - item.width / 2,
+          point.y * height - item.height / 2)).find((candidate) => !occupied.some((other) => overlaps(candidate, other)));
+        label.hidden = !placement;
+        if (placement) place(label, placement);
+      }
+    }
+
+    return {
+      update,
+      areaTarget: (node) => areaLabels.get(node?.closest?.("[data-map-area-label]")?.dataset.mapAreaLabel)?.target,
+      visibleAreaLabel: (target) => {
+        const label = areaLabels.get(target.dataset.mapArea)?.label;
+        return label && !label.hidden ? label : null;
+      },
+      dispose: () => layer.remove(),
+    };
+  }
+
   function mountReader(view, workspace, { html }) {
     const pane = view.querySelector("[data-map-pane]");
     if (!pane) return null;
     const pins = [...view.querySelectorAll("[data-map-pin]")];
+    const areas = [...view.querySelectorAll("[data-map-area]")];
+    const areaLayers = [...view.querySelectorAll("[data-map-area-layer]")];
     const stage = view.querySelector(".map-stage");
     const frame = stage.closest(".map-frame");
     const dwell = 1500;
@@ -361,25 +612,84 @@ const WikiMap = (() => {
     const layers = [...view.querySelectorAll("[data-map-layer]")];
     const results = view.querySelector("[data-map-results]");
     const resultStatus = view.querySelector("[data-map-results-status]");
+    const resetPinFilters = view.querySelector("[data-map-pin-filter-reset]");
     const availablePins = pins.map((pin) => {
       const article = articles.get(pin.dataset.mapPin);
       const category = categories.get(Number(pin.dataset.mapPinIndex));
       pin.dataset.mapLayer = category;
       return { pin, article, category, words: [article.title, ...article.aliases].join(" ").toLowerCase() };
     });
-    let visiblePins = new Set(pins);
+    let matchingPins = new Set(pins);
+    let visiblePins = new Set();
+    let shownMatches = [];
+    let pendingReveal = null;
+    let unfoldObserver = null;
     let active = null;
     let selected = null;
     let chooser = null;
     let resizeFrame = 0;
     let restoringFocus = false;
+    let touchFocus = false;
+    let pointerPosition = null;
+    let keepSelectionWhileStill = false;
+    let restoredAreaLayerState = false;
     let clusterSignature = "";
     const clusterEntries = new Map();
     const clusterForPin = new Map();
     const camera = mountCamera(view, stage, queuePosition);
+    const labels = mountMapLabels(stage, workspace, articles, pins, areas);
+    let labelsFrame = 0;
+
+    function queueLabels() {
+      if (!labels || labelsFrame) return;
+      labelsFrame = requestAnimationFrame(() => {
+        labelsFrame = 0;
+        labels.update(selected, clusterForPin);
+        queuePosition();
+      });
+    }
+
+    function unfold() {
+      if (document.documentElement.dataset.edition === "author") {
+        frame.classList.add("map-unfold");
+        return;
+      }
+      const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
+      if (!motion.matches || unfoldObserver || frame.classList.contains("map-unfold")) return;
+      const bounds = frame.getBoundingClientRect();
+      if (bounds.top < window.innerHeight && bounds.bottom > 0) {
+        frame.classList.add("map-unfold");
+        return;
+      }
+      unfoldObserver = new IntersectionObserver((entries) => {
+        if (!unfoldObserver || !entries.some((entry) => entry.isIntersecting)) return;
+        unfoldObserver.disconnect();
+        unfoldObserver = null;
+        if (motion.matches) frame.classList.add("map-unfold");
+      });
+      unfoldObserver.observe(frame);
+    }
+
+    function mapArea(target) {
+      return target?.hasAttribute("data-map-area") ? workspace.map.areas[Number(target.dataset.mapArea)] : null;
+    }
+
+    function mapTargetId(target) {
+      return mapArea(target)?.articleId ?? target.dataset.mapPin;
+    }
+
+    function targetVisible(target) {
+      return mapArea(target) ? !target.hasAttribute("data-area-hidden") : visiblePins.has(target);
+    }
+
+    function previewTarget(target) {
+      const candidate = labels?.areaTarget(target) ?? target;
+      return candidate.closest("[data-map-pin], [data-area-layer=water], [data-area-layer=feature]");
+    }
 
     function contains(state, target) {
-      return target instanceof Node && (state.anchor.contains(target) || state.card.contains(target));
+      return target instanceof Node && (state.anchor.contains(target) || state.card.contains(target) ||
+        labels?.areaTarget(target) === state.anchor);
     }
 
     function preventFocusPreview(node) {
@@ -406,11 +716,15 @@ const WikiMap = (() => {
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
       const zoomed = camera.viewport.hasAttribute("data-map-zoomed");
       const bounds = (zoomed ? camera.viewport : frame).getBoundingClientRect();
-      const pinRect = anchor.getBoundingClientRect();
+      const label = mapArea(anchor) ? labels?.visibleAreaLabel(anchor) : null;
+      const anchorRect = (label ?? anchor).getBoundingClientRect();
+      const xCenter = Math.max(bounds.left, Math.min(bounds.right, (anchorRect.left + anchorRect.right) / 2));
+      const yCenter = Math.max(bounds.top, Math.min(bounds.bottom, (anchorRect.top + anchorRect.bottom) / 2));
+      const pinRect = mapArea(anchor) && !label ? { left: xCenter, right: xCenter, top: yCenter, bottom: yCenter, width: 0 } : anchorRect;
       const stageRect = stage.getBoundingClientRect();
       const gap = 6;
       const isChooser = card.hasAttribute("data-map-cluster-chooser");
-      const keepPinClear = anchor.matches(":focus-visible") || card.contains(document.activeElement);
+      const keepPinClear = Boolean(label) || anchor.matches(":focus-visible") || card.contains(document.activeElement);
       const floatOutsideFrame = !zoomed && (isChooser || keepPinClear);
       const left = Math.max(bounds.left + gap, gap);
       const right = Math.min(bounds.right - gap, viewport.clientWidth - gap);
@@ -535,13 +849,15 @@ const WikiMap = (() => {
         const point = workspace.map.pins[Number(original.dataset.mapPinIndex)];
         const trigger = document.createElement("button");
         trigger.type = "button";
-        trigger.className = "map-pin map-cluster-trigger";
+        trigger.className = `map-pin map-cluster-trigger${labels ? " map-named-pin map-coordinate-label map-cluster-label" : ""}`;
         trigger.dataset.mapCluster = "";
+        if (labels) trigger.dataset.mapClusterPinIndex = original.dataset.mapPinIndex;
         trigger.style.cssText = markerStyle(point.x, point.y);
         const near = articles.get(original.dataset.mapPin).title;
         trigger.setAttribute("aria-label", `Choose among ${group.length} overlapping map pins near ${near}`);
         trigger.setAttribute("aria-expanded", "false");
-        trigger.innerHTML = `<span class="map-pin-number" aria-hidden="true">+${group.length}</span>`;
+        if (labels) trigger.innerHTML = `<span class="map-cluster-label-near">${html(near)}</span> <span class="map-cluster-label-count">+${group.length - 1}</span>`;
+        else trigger.innerHTML = `<span class="map-pin-number" aria-hidden="true">+${group.length}</span>`;
         for (const pin of group) clusterForPin.set(pin, trigger);
         stage.append(trigger);
         clusterEntries.set(trigger, group);
@@ -571,57 +887,130 @@ const WikiMap = (() => {
     }
 
     function geometryChanged() {
+      const selectedWasVisible = selected && targetVisible(selected);
+      for (const pin of pins) {
+        pin.toggleAttribute("data-map-tier-hidden", (PIN_ZOOM[pin.dataset.pinKind] ?? 100) > camera.zoom);
+      }
+      visiblePins = new Set([...matchingPins].filter((pin) => !pin.hasAttribute("data-map-tier-hidden")));
+      if (active && !targetVisible(active.pin)) dismiss();
       refreshClusters();
+      if (selected) updateSelectedPreview(!selectedWasVisible && targetVisible(selected));
+      queueLabels();
+      if (resetPinFilters) updateResultAvailability();
       queuePosition();
     }
 
     function readFilters() {
-      if (!search) return null;
       return {
-        query: search.value,
-        category: categoryFilter.value,
+        query: search?.value ?? "",
+        category: categoryFilter?.value ?? "all",
         layers: layers.filter((layer) => layer.checked).map((layer) => layer.value),
+        areaLayers: areaLayers.filter((layer) => layer.checked).map((layer) => layer.value),
       };
     }
 
     function restoreFilters(filters) {
-      if (!filters || !search) return;
-      search.value = filters.query;
-      categoryFilter.value = filters.category;
+      restoredAreaLayerState = Boolean(filters?.areaLayers);
+      if (!filters) return;
+      if (search) search.value = filters.query;
+      if (categoryFilter) categoryFilter.value = filters.category;
       for (const layer of layers) layer.checked = filters.layers.includes(layer.value);
-      applyFilters();
+      if (filters.areaLayers) {
+        for (const layer of areaLayers) layer.checked = filters.areaLayers.includes(layer.value);
+      }
+      if (search) applyFilters();
+      applyAreaLayers();
     }
 
     function applyFilters() {
       const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const shownLayers = new Set(layers.filter((layer) => layer.checked).map((layer) => layer.value));
       const category = categoryFilter.value;
-      const matches = availablePins.filter((entry) =>
-        shownLayers.has(entry.category) && (category === "all" || category === entry.category) &&
-        terms.every((term) => entry.words.includes(term)),
-      );
-      const selectedWasFiltered = selected && !visiblePins.has(selected);
-      visiblePins = new Set(matches.map(({ pin }) => pin));
-      if (active && !visiblePins.has(active.pin)) dismiss();
+      const textMatches = availablePins.filter(({ words }) => terms.every((term) => words.includes(term)));
+      const matches = textMatches.filter((entry) => shownLayers.has(entry.category) && (category === "all" || category === entry.category));
+      matchingPins = new Set(matches.map(({ pin }) => pin));
 
       const filtering = Boolean(terms.length || category !== "all" || shownLayers.size !== layers.length);
-      results.hidden = !filtering || !matches.length;
-      resultStatus.textContent = !filtering ? "" : matches.length
-        ? `${matches.length} matching ${matches.length === 1 ? "pin" : "pins"}`
-        : "No matching pins.";
+      const resultMatches = resetPinFilters && terms.length ? textMatches : matches;
+      shownMatches = filtering ? [...resultMatches].sort((a, b) => a.article.title.localeCompare(b.article.title)) : [];
+      results.hidden = !shownMatches.length;
+      if (resetPinFilters) {
+        resetPinFilters.parentElement.hidden = !filtering;
+      } else {
+        resultStatus.textContent = !filtering ? "" : matches.length
+          ? `${matches.length} matching ${matches.length === 1 ? "pin" : "pins"}` : "No matching pins.";
+      }
       const countsByArticle = new Map();
-      for (const { article } of matches) {
+      for (const { article } of shownMatches) {
         countsByArticle.set(article.id, (countsByArticle.get(article.id) ?? 0) + 1);
       }
-      results.innerHTML = results.hidden ? "" : matches
-        .sort((a, b) => a.article.title.localeCompare(b.article.title))
-        .map(({ article, pin }) => {
-          const number = countsByArticle.get(article.id) > 1 ? ` (pin ${Number(pin.dataset.mapPinIndex) + 1})` : "";
-          return `<li><a href="${html(pin.getAttribute("href"))}">${html(article.title)}${number}</a></li>`;
-        })
-        .join("");
+      results.innerHTML = shownMatches.map(({ article, pin }) => {
+        const index = pin.dataset.mapPinIndex;
+        const number = countsByArticle.get(article.id) > 1 ? ` (pin ${Number(index) + 1})` : "";
+        const statusId = `map-result-note-${index}`;
+        return `<li><a href="${html(pin.getAttribute("href"))}"${resetPinFilters
+          ? ` data-map-result-pin="${index}" aria-describedby="${statusId}"` : ""}>${html(article.title)}${number}</a>${resetPinFilters
+          ? `<small class="map-result-note muted" id="${statusId}" hidden></small>` : ""}</li>`;
+      }).join("");
       geometryChanged();
-      if (selected) updateSelectedPreview(selectedWasFiltered && visiblePins.has(selected));
+    }
+
+    function updateResultAvailability() {
+      if (resetPinFilters.parentElement.hidden) {
+        if (resultStatus.textContent) resultStatus.textContent = "";
+        return;
+      }
+      const { category, layers: showing } = readFilters();
+      let hiddenCount = 0;
+      shownMatches.forEach(({ pin, category: pinCategory }, index) => {
+        const reasons = [];
+        if (category !== "all" && category !== pinCategory) reasons.push("Outside the selected category");
+        if (!showing.includes(pinCategory)) {
+          const name = LAYER_LABELS.get(pinCategory) ?? WikiCodex.categories.find(({ id }) => id === pinCategory)?.label ?? "Pin";
+          reasons.push(`${name} layer is off`);
+        }
+        const zoom = PIN_ZOOM[pin.dataset.pinKind] ?? 100;
+        if (zoom > camera.zoom) reasons.push(`Shown from ${zoom}% zoom`);
+        if (reasons.length) hiddenCount += 1;
+        const note = results.children[index].querySelector(".map-result-note");
+        const text = reasons.join(". ");
+        if (note.textContent !== text) note.textContent = text;
+        note.hidden = !text;
+      });
+      const count = shownMatches.length;
+      let message = search.value.trim() ? "No matching pins. Try another name or reset the pin filters."
+        : "No pins match these filters. Reset the pin filters to broaden the results.";
+      if (count) {
+        message = `${count} matching ${count === 1 ? "pin" : "pins"}.`;
+        if (hiddenCount) message += ` ${hiddenCount} hidden by filters or zoom. Choose a match to reveal it.`;
+      }
+      if (resultStatus.textContent !== message) resultStatus.textContent = message;
+    }
+
+    function resetSearchFilters() {
+      search.value = "";
+      categoryFilter.value = "all";
+      for (const layer of layers) layer.checked = true;
+      search.focus({ preventScroll: true });
+      applyFilters();
+    }
+
+    function revealResult(pin) {
+      const entry = availablePins.find((item) => item.pin === pin);
+      if (!entry || matchingPins.has(pin)) return;
+      if (categoryFilter.value !== "all") categoryFilter.value = entry.category;
+      const layer = layers.find((control) => control.value === entry.category);
+      if (layer) layer.checked = true;
+      applyFilters();
+    }
+
+    function applyAreaLayers() {
+      const selectedWasVisible = selected && targetVisible(selected);
+      const shown = new Set(areaLayers.filter((layer) => layer.checked).map((layer) => layer.value));
+      for (const area of areas) area.toggleAttribute("data-area-hidden", !shown.has(area.dataset.areaLayer));
+      if (active && !targetVisible(active.pin)) dismiss();
+      if (selected) updateSelectedPreview(!selectedWasVisible && targetVisible(selected));
+      queueLabels();
     }
 
     function latch(state) {
@@ -636,7 +1025,7 @@ const WikiMap = (() => {
         queuePosition();
         return;
       }
-      const article = articles.get(pin.dataset.mapPin);
+      const article = articles.get(mapTargetId(pin));
       if (!article) return;
       const anchor = clusterForPin.get(pin) ?? pin;
       dismiss();
@@ -649,7 +1038,8 @@ const WikiMap = (() => {
       card.setAttribute("aria-labelledby", "map-lore-title");
       card.style.setProperty("--map-lore-dwell", `${dwell}ms`);
       card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), html);
-      anchor.insertAdjacentElement("afterend", card);
+      if (mapArea(pin)) stage.append(card);
+      else anchor.insertAdjacentElement("afterend", card);
       if (anchor === pin) {
         pin.setAttribute("aria-controls", card.id);
         pin.setAttribute("aria-expanded", "true");
@@ -673,11 +1063,16 @@ const WikiMap = (() => {
     }
 
     function updateSelectedPreview(reopen) {
-      const visible = visiblePins.has(selected);
-      pane.querySelector("[data-map-filter-note]").hidden = visible;
+      const visible = targetVisible(selected);
+      const note = pane.querySelector("[data-map-filter-note]");
+      note.hidden = visible;
+      if (!visible) {
+        note.textContent = !mapArea(selected) && matchingPins.has(selected)
+          ? "Zoom in to show this pin." : "This location is hidden by the current map filters.";
+      }
       if (!reopen) return;
       if (visible) {
-        camera.reveal(workspace.map.pins[Number(selected.dataset.mapPinIndex)]);
+        if (!mapArea(selected)) camera.reveal(workspace.map.pins[Number(selected.dataset.mapPinIndex)]);
         show(selected, true);
       } else {
         dismiss();
@@ -687,22 +1082,41 @@ const WikiMap = (() => {
     function select(location, index, focus = false) {
       closeChooser();
       const matching = pins.filter((pin) => pin.dataset.mapPin === location);
-      const pin = matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0];
+      const areaRequest = AREA_LINK.exec(index ?? "");
+      const matchingAreas = areas.filter((area) => mapArea(area).articleId === location);
+      const pin = matchingAreas.find((area) => area.dataset.mapArea === areaRequest?.[1])
+        ?? matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0] ?? matchingAreas[0];
+      if (pendingReveal !== null && pendingReveal === pin?.dataset.mapPinIndex) {
+        pendingReveal = null;
+        revealResult(pin);
+      }
+      if (mapArea(pin) && !restoredAreaLayerState && !targetVisible(pin)) {
+        const layer = areaLayers.find((control) => control.value === pin.dataset.areaLayer);
+        if (layer) layer.checked = true;
+        applyAreaLayers();
+      }
       if (pin !== selected) {
+        // Reflow can move an unrelated target underneath a stationary pointer.
+        keepSelectionWhileStill = Boolean(labels && pointerPosition);
         selected?.removeAttribute("aria-current");
         selected = pin;
         pane.hidden = !pin;
         if (pin) {
           pin.setAttribute("aria-current", "location");
-          const article = articles.get(pin.dataset.mapPin);
+          const article = articles.get(mapTargetId(pin));
+          const marker = mapArea(pin) ? `area-${pin.dataset.mapArea}` : pin.dataset.mapPinIndex;
           pane.innerHTML = renderDetailPane(
-            WikiArticle.summary(workspace, article), article.id, pin.dataset.mapPinIndex, html,
+            WikiArticle.summary(workspace, article), article.id, marker, html,
           );
         } else {
           pane.replaceChildren();
         }
       }
-      refreshClusters();
+      if (pin && matchingPins.has(pin)) {
+        const required = PIN_ZOOM[pin.dataset.pinKind] ?? 100;
+        if (required > camera.zoom) camera.zoomTo(required);
+      }
+      geometryChanged();
       markSelectedCluster();
       if (!pin) {
         dismiss();
@@ -734,7 +1148,9 @@ const WikiMap = (() => {
 
     function pointerOver(event) {
       if (event.pointerType === "touch") return;
-      const pin = event.target.closest("[data-map-pin]");
+      trackPointer(event);
+      if (keepSelectionWhileStill) return;
+      const pin = previewTarget(event.target);
       if (pin && !chooser) show(pin);
       if (!active || !contains(active, event.target)) return;
       active.pointerInside = true;
@@ -749,18 +1165,32 @@ const WikiMap = (() => {
     }
 
     function focusIn(event) {
-      const pin = event.target.closest("[data-map-pin]");
-      if (pin && !restoringFocus && !chooser) show(pin);
+      queueLabels();
+      const pin = previewTarget(event.target);
+      // On touch, a preview opened by focus can intercept the tap's pending click.
+      if (pin && !touchFocus && !restoringFocus && !chooser) show(pin);
       if (active && contains(active, event.target)) enterPreview(active);
     }
 
     function focusOut(event) {
+      queueLabels();
       if (active && contains(active, event.target) && !contains(active, event.relatedTarget)) {
         scheduleDismiss(active);
       }
     }
 
     function click(event) {
+      const area = labels?.areaTarget(event.target);
+      if (area && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        area.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        return;
+      }
+      const resultLink = event.target.closest("[data-map-result-pin]");
+      if (resultLink && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        pendingReveal = resultLink.dataset.mapResultPin;
+        // The route handler records the old filters before select() reveals this match.
+        setTimeout(() => { pendingReveal = null; }, 0);
+      }
       const cluster = event.target.closest("[data-map-cluster]");
       if (cluster) {
         showChooser(cluster);
@@ -780,6 +1210,7 @@ const WikiMap = (() => {
     }
 
     function keydown(event) {
+      touchFocus = false;
       if (event.key !== "Escape") return;
       if (chooser) {
         if (chooser.panel.contains(event.target)) event.preventDefault();
@@ -791,6 +1222,26 @@ const WikiMap = (() => {
       dismiss(true);
     }
 
+    function pointerDown(event) {
+      touchFocus = event.pointerType === "touch";
+      trackPointer(event);
+    }
+
+    function trackPointer(event) {
+      if (!labels || event.pointerType === "touch") return;
+      const { clientX: x, clientY: y } = event;
+      if (pointerPosition?.x === x && pointerPosition?.y === y) return;
+      pointerPosition = { x, y };
+      keepSelectionWhileStill = false;
+    }
+
+    function pointerMove(event) {
+      const held = keepSelectionWhileStill;
+      trackPointer(event);
+      if (held && !keepSelectionWhileStill && view.contains(event.target)) pointerOver(event);
+    }
+
+    view.addEventListener("pointerdown", pointerDown);
     view.addEventListener("pointerover", pointerOver);
     view.addEventListener("pointerout", pointerOut);
     view.addEventListener("focusin", focusIn);
@@ -799,26 +1250,37 @@ const WikiMap = (() => {
     view.addEventListener("load", geometryChanged, true);
     search?.addEventListener("input", applyFilters);
     categoryFilter?.addEventListener("change", applyFilters);
+    resetPinFilters?.addEventListener("click", resetSearchFilters);
     for (const layer of layers) layer.addEventListener("change", applyFilters);
+    for (const layer of areaLayers) layer.addEventListener("change", applyAreaLayers);
     document.addEventListener("keydown", keydown);
+    if (labels) window.addEventListener("pointermove", pointerMove, { passive: true });
     window.addEventListener("resize", geometryChanged);
     window.addEventListener("scroll", queuePosition, { passive: true });
     const geometry = new ResizeObserver(geometryChanged);
     geometry.observe(stage);
-    refreshClusters();
+    applyAreaLayers();
+    geometryChanged();
 
     function dispose() {
+      unfoldObserver?.disconnect();
+      unfoldObserver = null;
       closeChooser();
       dismiss();
       cancelAnimationFrame(resizeFrame);
+      cancelAnimationFrame(labelsFrame);
+      labels?.dispose();
       geometry.disconnect();
       camera.dispose();
       search?.removeEventListener("input", applyFilters);
       categoryFilter?.removeEventListener("change", applyFilters);
+      resetPinFilters?.removeEventListener("click", resetSearchFilters);
       for (const layer of layers) layer.removeEventListener("change", applyFilters);
+      for (const layer of areaLayers) layer.removeEventListener("change", applyAreaLayers);
       for (const trigger of clusterEntries.keys()) trigger.remove();
       for (const pin of pins) pin.hidden = false;
       selected?.removeAttribute("aria-current");
+      view.removeEventListener("pointerdown", pointerDown);
       view.removeEventListener("pointerover", pointerOver);
       view.removeEventListener("pointerout", pointerOut);
       view.removeEventListener("focusin", focusIn);
@@ -826,11 +1288,12 @@ const WikiMap = (() => {
       view.removeEventListener("click", click);
       view.removeEventListener("load", geometryChanged, true);
       document.removeEventListener("keydown", keydown);
+      window.removeEventListener("pointermove", pointerMove);
       window.removeEventListener("resize", geometryChanged);
       window.removeEventListener("scroll", queuePosition);
     }
 
-    return { select, dispose, readFilters, restoreFilters };
+    return { select, dispose, readFilters, restoreFilters, unfold };
   }
 
   function readImage(file) {
@@ -873,7 +1336,7 @@ const WikiMap = (() => {
           <label for="map-upload">Map image</label>
           <input id="map-upload" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
             aria-describedby="map-upload-hint">
-          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Replacing the image keeps each pin’s percentage position. Check the preview and remove or re-add pins that no longer line up before applying changes.</p>
+          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Replacing the image keeps pin and area coordinates. Review placement before applying changes.</p>
         </div>
         <div class="form-row">
           <label for="map-alt">Map description</label>
@@ -900,6 +1363,13 @@ const WikiMap = (() => {
               <label for="map-pin-y">Vertical position (%)</label>
               <input id="map-pin-y" type="number" min="0" max="100" step="any">
             </div>
+          </div>
+          <div class="form-row">
+            <label for="map-pin-kind">Pin size</label>
+            <select id="map-pin-kind">
+              <option value="">Standard, visible at every zoom</option>
+              ${Object.keys(PIN_ZOOM).map((kind) => `<option value="${kind}">${pinKindLabel(kind)}</option>`).join("")}
+            </select>
           </div>
           <button type="button" class="secondary" data-map-add-pin>Add pin</button>
         </fieldset>
@@ -928,6 +1398,7 @@ const WikiMap = (() => {
     const pinEditor = form.querySelector(".map-pin-editor");
     const pinHint = form.querySelector("[data-map-pin-hint]");
     const articlePicker = form.querySelector("#map-pin-article");
+    const kindPicker = form.querySelector("#map-pin-kind");
     const horizontal = form.querySelector("#map-pin-x");
     const vertical = form.querySelector("#map-pin-y");
     const pinList = form.querySelector("[data-map-pin-list]");
@@ -1028,7 +1499,7 @@ const WikiMap = (() => {
       renderPlacement();
       actionTaken("Map position selected.");
     });
-    for (const field of [horizontal, vertical, articlePicker]) {
+    for (const field of [horizontal, vertical, articlePicker, kindPicker]) {
       field.addEventListener("input", () => {
         renderPlacement();
         onChange();
@@ -1045,10 +1516,12 @@ const WikiMap = (() => {
         message(errorMessage, `Add up to ${WikiModel.MAX_MAP_PINS} pins to a map.`);
         return;
       }
-      draft.pins.push({ articleId: articlePicker.value, ...point });
+      const kind = kindPicker.value;
+      draft.pins.push({ articleId: articlePicker.value, ...point, ...(kind ? { kind } : {}) });
       horizontal.value = "";
       vertical.value = "";
       articlePicker.value = "";
+      kindPicker.value = "";
       actionTaken("Pin added to the draft.");
       renderPreview();
     });

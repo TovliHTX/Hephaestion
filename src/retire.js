@@ -16,7 +16,8 @@ const WikiRetire = (() => {
     }
 
     const pinCount = workspace.map?.pins.filter((pin) => pin.articleId === articleId).length ?? 0;
-    return { target, inbound, pinCount };
+    const areaCount = workspace.map?.areas?.filter((area) => area.articleId === articleId).length ?? 0;
+    return { target, inbound, pinCount, areaCount };
   }
 
   function remove(workspace, articleId) {
@@ -37,9 +38,10 @@ const WikiRetire = (() => {
         values,
       };
     });
-    const map = impact.pinCount ? {
+    const map = impact.pinCount || impact.areaCount ? {
       ...workspace.map,
       pins: workspace.map.pins.filter((pin) => pin.articleId !== articleId),
+      ...(impact.areaCount ? { areas: workspace.map.areas.filter((area) => area.articleId !== articleId) } : {}),
     } : workspace.map;
 
     return { ...workspace, articles, map };

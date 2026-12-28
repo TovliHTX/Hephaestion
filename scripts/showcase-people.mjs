@@ -1,3 +1,5 @@
+import { ionaValeArt } from "./pixel-art.mjs";
+
 export const showcasePeople = [
   {
     id: "demo-iona-vale",
@@ -23,7 +25,7 @@ Vale led the field party for the [[article:demo-beacon-circle]]. She left the pe
       "character-affiliation": "demo-beacon-circle",
       "demo-character-location": "demo-beacon-harbor",
     },
-    media: [],
+    media: [ionaValeArt],
   },
   {
     id: "demo-beacon-circle",

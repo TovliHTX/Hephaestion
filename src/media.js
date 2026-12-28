@@ -26,51 +26,55 @@ const WikiMedia = (() => {
     return -1;
   }
 
-  function imageSource(asset) {
-    const { image } = asset;
-    if (!image.startsWith(GIF_PREFIX)) return image;
+  function gifSources(image, includeStill = false) {
+    if (!image.startsWith(GIF_PREFIX)) return { playback: image };
     let bytes;
     try {
       bytes = atob(image.slice(GIF_PREFIX.length));
     } catch {
-      return image;
+      return { playback: image };
     }
-    if (bytes.length < 13 || !/^GIF8[79]a/.test(bytes)) return image;
+    if (bytes.length < 13 || !/^GIF8[79]a/.test(bytes)) return { playback: image };
 
     // Walk block boundaries rather than looking for an extension inside pixel data.
     // Make a playback copy so JSON and downloaded workspaces keep the original file.
     const blocksStart = 13 + colorTableLength(bytes.charCodeAt(10));
     const countsToClear = [];
     let offset = blocksStart;
-    let sawImage = false;
+    let frameCount = 0;
+    let firstFrameEnd;
     let sawEarlyNetscapeLoop = false;
     while (offset >= 0 && offset < bytes.length) {
       const marker = bytes.charCodeAt(offset);
       if (marker === 0x3b) break;
       if (marker === 0x2c) {
-        if (offset + 10 > bytes.length) return image;
+        if (offset + 10 > bytes.length) return { playback: image };
         const imageData = offset + 10 + colorTableLength(bytes.charCodeAt(offset + 9));
         offset = skipSubBlocks(bytes, imageData + 1); // Skip the LZW minimum code size.
-        sawImage = true;
+        frameCount++;
+        if (frameCount === 1) firstFrameEnd = offset;
       } else if (marker === 0x21) {
         const application = bytes.charCodeAt(offset + 1) === 0xff && bytes.charCodeAt(offset + 2) === 11
           ? bytes.slice(offset + 3, offset + 14) : "";
         if (application === "NETSCAPE2.0" || application === "ANIMEXTS1.0") {
           offset = skipSubBlocks(bytes, offset + 14, (start, size) => {
             if (size < 3 || (bytes.charCodeAt(start) & 7) !== 1) return;
-            if (!sawImage && application === "NETSCAPE2.0") sawEarlyNetscapeLoop = true;
+            if (!frameCount && application === "NETSCAPE2.0") sawEarlyNetscapeLoop = true;
             if (bytes.charCodeAt(start + 1) || bytes.charCodeAt(start + 2)) countsToClear.push(start + 1);
           });
         } else {
           offset = skipSubBlocks(bytes, offset + 2);
         }
       } else {
-        return image;
+        return { playback: image };
       }
     }
 
-    if (!sawImage || bytes.charCodeAt(offset) !== 0x3b) return image;
-    if (sawEarlyNetscapeLoop && !countsToClear.length) return image;
+    if (!frameCount || bytes.charCodeAt(offset) !== 0x3b) return { playback: image };
+    // Keep the first frame's palette and transparency, then end the GIF before the next frame.
+    const still = includeStill && frameCount > 1
+      ? GIF_PREFIX + btoa(bytes.slice(0, firstFrameEnd) + "\x3b") : null;
+    if (sawEarlyNetscapeLoop && !countsToClear.length) return { playback: image, still };
     const parts = ["GIF89a", bytes.slice(6, blocksStart)];
     if (!sawEarlyNetscapeLoop) parts.push(INFINITE_LOOP);
     let start = blocksStart;
@@ -79,18 +83,49 @@ const WikiMedia = (() => {
       start = count + 2;
     }
     parts.push(bytes.slice(start));
-    return GIF_PREFIX + btoa(parts.join(""));
+    return { playback: GIF_PREFIX + btoa(parts.join("")), still };
   }
 
-  function renderFigure(asset, { html, compact = false }) {
+  function renderFigure(asset, { html, compact = false, reader = false }) {
     const caption = asset.caption ? `<figcaption>${html(asset.caption)}</figcaption>` : "";
-    const image = `<img class="media-image" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
-    return `<figure class="media-figure${compact ? " media-figure--compact" : ""}">${image}${caption}</figure>`;
+    const { playback, still } = gifSources(asset.image, reader);
+    const image = `<img class="media-image" src="${html(playback)}" alt="${html(asset.alt)}" decoding="async">`;
+    const display = still ? `<picture data-gif-picture>
+      <source srcset="${html(still)}" media="(prefers-reduced-motion: reduce)">
+      ${image}
+    </picture>
+    <button class="secondary media-gif-toggle" type="button" data-gif-toggle hidden>
+      <span data-gif-play>Play GIF</span><span data-gif-stop>Stop GIF</span>
+    </button>` : image;
+    return `<figure class="media-figure${compact ? " media-figure--compact" : ""}">${display}${caption}</figure>`;
   }
 
   function renderThumbnail(asset, { html }) {
     if (!asset) return "";
     return `<img class="media-thumbnail" src="${html(imageSource(asset))}" alt="${html(asset.alt)}" decoding="async">`;
+  }
+
+  function imageSource(asset) {
+    return gifSources(asset.image).playback;
+  }
+
+  function mountReader(view) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    for (const button of view.querySelectorAll("[data-gif-toggle]")) {
+      const figure = button.closest("figure");
+      const image = figure.querySelector("img");
+      const source = figure.querySelector("source");
+      const hideControl = () => { button.hidden = true; };
+      image.addEventListener("error", hideControl);
+      if (image.complete && image.naturalWidth === 0) continue;
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const current = button.dataset.gifMotion;
+        const playing = current ? current === "playing" : !reducedMotion.matches;
+        button.dataset.gifMotion = playing ? "stopped" : "playing";
+        source.media = playing ? "all" : "not all";
+      });
+    }
   }
 
   function readMedia(file) {
@@ -232,5 +267,5 @@ const WikiMedia = (() => {
     return state.assets.map((asset) => ({ ...asset, alt: asset.alt.trim(), caption: asset.caption.trim() }));
   }
 
-  return { renderFigure, renderThumbnail, mountEditor, getEditorMedia };
+  return { renderFigure, renderThumbnail, mountReader, mountEditor, getEditorMedia };
 })();

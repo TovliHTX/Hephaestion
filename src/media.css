@@ -20,6 +20,16 @@
 .media-figure--compact .media-image { max-height: 18rem; }
 .media-thumbnail { max-height: 8rem; }
 
+[data-gif-picture] { max-inline-size: 100%; min-inline-size: 0; }
+.media-gif-toggle [data-gif-play],
+.media-gif-toggle[data-gif-motion="stopped"] [data-gif-stop] { display: none; }
+.media-gif-toggle[data-gif-motion="stopped"] [data-gif-play] { display: inline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .media-gif-toggle:not([data-gif-motion]) [data-gif-stop] { display: none; }
+  .media-gif-toggle:not([data-gif-motion]) [data-gif-play] { display: inline; }
+}
+
 .media-figure figcaption {
   color: var(--muted);
   font-size: .83rem;

@@ -2,13 +2,21 @@
 
 An offline, browser-based wiki for the Continent of Alerion.
 
-Open [wiki.html](wiki.html) directly in a browser. This is the reader edition,
-with a sample map and placeholder articles. Choose a **World Codex**
-category to see its featured entries and a link to its full listing. Browser
-Back restores the open Codex categories and their scroll position.
+## Alpha v0.1 reader
+
+Download the reader ZIP, extract it, and open `wiki.html` in your browser.
+The file includes its map and article media for offline use. This alpha
+contains non-canon sample content. [Download Alpha v0.1](https://github.com/TovliHTX/Hephastion/releases/tag/v0.1.0-alpha)
+
+If you cloned the repository, you can open [wiki.html](wiki.html) directly.
+Choose a **World Codex** category to see its featured entries and a link to its full listing, or click
+the **World Codex** heading to browse all categories. Use the local filter
+to narrow the listing by title. Browser Back restores the filter, open groups,
+and focus on the originating article link.
 **At a glance** links to approved Geography, Faction, and Character articles.
-Press Enter in the header search field to find articles by full or partial
-title. Exact titles appear first. Select the setting title to return home.
+Press Enter in the header search field to find articles by title or alternate
+name. Exact titles appear first. Results show an excerpt when available, and
+the article type filter narrows the list. Select the setting title to return home.
 Use the header's **Light / Dark** switch to change the reading theme.
 Hephastion remembers the choice when the browser allows local file storage.
 
@@ -18,7 +26,7 @@ through linked character, location, faction, profession, and event articles.
 ## Authoring and publishing
 
 Open [author.html](author.html) for the internal tools. It starts with the
-same sample workspace. Use **Article types**, **New article**, or
+larger sample workspace. Use **Article types**, **New article**, or
 **Configure map** to edit it. **Apply changes** updates the open workspace.
 
 Use **Save author copy** to download an editable snapshot for your next
@@ -32,7 +40,8 @@ Restricted entries, links and map pins targeting those entries, and all
 editorial sources and private notes. Older articles without editorial
 metadata retain their existing reader visibility. Each article can also
 have a World Codex category and a **Feature on homepage** flag for that
-category. The standalone Featured Articles widget uses placeholders.
+category. The standalone Featured Articles widget shows up to three approved
+articles marked **Feature on homepage**.
 
 Use **Review removal** on an article before retiring it. The review lists
 the articles, reference fields, and map pins that would be affected.
@@ -49,25 +58,43 @@ need review. [See an example mapping with a synthetic record](examples/registry-
 The homepage uses a placeholder in workspaces without a map. In the author
 copy, choose **Configure map** and upload a PNG, JPEG, or WebP image
 up to 3 MB. Add a short map description, choose an existing location article,
-and set its position on the image. Apply the map changes and save an author
-copy to keep the image and pins.
+and set its position and optional settlement type. Apply the map changes and
+save an author copy to keep the image and markers. Area boundaries are stored
+as polygons in workspace JSON.
 
 [Open the map demo](examples/map-demo.html) to try location and region pins
 with clearly labeled non-canon articles.
+[Open the map scale demo](examples/map-scale.html#map) to try a 2,400 × 1,500
+non-canon chart with 120 linked markers across the Locations and Regions layers.
+The primary reader uses the larger chart with 15 named settlements and seven
+interactive areas. Its sample geography is non-canon. The author fixture has
+123 settlement pins for testing denser maps.
 
-Click the homepage map widget to open the full map. Hover over a pin there
-for a brief lore card drawn from the linked article’s
+Click the homepage map widget to open the full map. Hover over a settlement
+name there for a brief lore card drawn from the linked article’s
 summary and facts. Move away before the progress bar fills to dismiss the
 preview. Once the bar fills, the card stays until you hover over another
-pin, click elsewhere on the map, or use **×**. Click a pin to open its detail
-pane, then click the location name to read the article. Click the article's
-mini map to return to the same pin and reopen both the card and pane.
-Where pins overlap, choose a location from the temporary map picker.
-On the full map, zoom, pan, or reset the view. Search pins by article name or
-alias, filter by category, and toggle the marker layers. Choosing a search
-result opens the corresponding pin and its article link.
+name, click elsewhere on the map, or use **×**. Select the name on the map
+to open its details, then select the detail heading to read the article.
+Click the article’s mini map to return to the same location and reopen both
+the card and pane. When locations cluster, choose a name from the map picker.
+Close **Location details** to expand the map across the page with a small
+margin at each edge.
+Scroll the mouse wheel over the full map to zoom around the pointer. The
+reader zooms from 100% to 400% in five-percentage-point steps. When
+zoomed in, drag with the mouse or one finger to pan. The zoom, pan, and reset
+buttons also work with the keyboard. Search pins by article name or alias,
+filter by category, and toggle the marker layers. Choosing a search result
+opens the corresponding pin and its article link.
 If a filter hides your selected pin, its detail pane shows that it falls
 outside the filter. The map preview returns when the pin matches again.
+
+Open **Map legend** for settlement name styles, their starting zoom levels,
+and the overlay colors. Capitals and cities appear at 100%, towns at 150%,
+villages at 200%, and outposts at 300%.
+The **Map areas** toggles control Regional, Political, Water, and Features.
+Click an enabled area’s name or polygon to open its details. Hover or focus a
+body of water or geographic feature for a preview, or tap it for details.
 
 ## Article layout
 
@@ -90,16 +117,30 @@ selects five of those. The selected milestones appear from oldest to newest.
 Event articles show the current event alongside nearby milestones. Select
 a pin to open its article. **Full timeline** opens the complete history,
 where you can filter dated entries by category or an inclusive range in
-years ago. Undated and unplaced entries have their own section. Back returns
-to the timeline with its applied filters and your previous position.
+years ago and switch between oldest and newest first. Undated and unplaced
+entries have their own section. Back and reload retain the applied filters
+and order. Back also restores your position.
 In the author copy, keep the source's wording in **Date label**. Add
 numeric years before present only when known. The older start sorts before
 the later end, and entries with no sortable start appear separately.
 
-The four standard types include optional fields and a **Section starters**
-guide in the author editor. Insert those headings into an empty body, or
-write your own outline. Character prompts include optional Current Status
-and Legacy sections. Existing text stays in place.
+Starter types include Location, Character, Event, Faction, Polity, Institution
+or Order, Geographic Feature, Era, and Culture & Beliefs. The author editor
+offers optional fields and a **Section starters** guide for each. Insert its
+headings into an empty body, or write your own outline.
+
+Polities browse under Faction, geographic features under Geography, and eras
+under History. Institutions and orders browse under Faction → Groups. When an
+institution has a referenced parent faction or polity, it also appears in
+that faction's group list. Culture & Beliefs has its own Codex category.
+Era entries have the same chronology fields as other History articles.
+
+The reader preview includes a non-canon sample of each new template. Open
+Faction, Geography, History, or Culture & Beliefs in the World Codex to find them.
+History also contains the Events subcategory and links to The Book of Time.
+
+After importing an older JSON backup into the updated author edition, use
+**Article types → Starter template → Add template** to add any missing types.
 
 ### Article images
 
@@ -107,8 +148,9 @@ In **Edit article**, add up to four local PNG, JPEG, WebP, or GIF files.
 Each file can be up to 2 MB, with a 10 MB total for article media in the
 workspace. Add a description and an optional caption. The first attachment
 appears in the infobox, and additional attachments appear under **Media**.
-GIFs start automatically and loop while the view is open. Saved and published
-copies embed the files for offline reading.
+Reader article GIFs offer **Play GIF** and **Stop GIF** controls. With reduced
+motion enabled, they start on a still frame. Saved and published copies embed
+the files for offline reading.
 
 ## Homepage appearance
 
@@ -132,9 +174,10 @@ breaks. Older backups without this object use the defaults shown above.
 
 The standalone HTML is built from `src/` using Node.js. After changing a
 source file, run `node scripts/build.mjs` to regenerate the reader, author, and
-demo files.
+demo files, including the scale demo.
 
-Run `npm ci` and `npm test` with Node.js 22 or newer to check the generated
-files and run the offline browser suite. The tests use an installed Chrome,
-Edge, or Chromium. If the executable is in a custom location, set
-`HEPHASTION_BROWSER` to its path. The HTML files require no test dependencies.
+With Node.js 22 or newer, run `npm ci`, `npm run build`, and `npm test` to
+regenerate the HTML and run the offline browser suite. The tests use an
+installed Chromium-family browser. If the executable is in a custom location,
+set `HEPHASTION_BROWSER` to its path. The standalone reader opens without
+test dependencies.

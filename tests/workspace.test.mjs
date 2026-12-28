@@ -3,23 +3,27 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { articleTemplates } from "../scripts/article-templates.mjs";
-import { alerionPreview, mapDemo } from "../scripts/map-demo.mjs";
+import { alerionPreview, alerionReaderPreview, mapDemo } from "../scripts/map-demo.mjs";
+import { mapScaleDemo } from "../scripts/map-scale-demo.mjs";
 
 const modules = await Promise.all(["templates.js", "codex.js", "model.js", "retire.js"].map(
   (file) => readFile(new URL(`../src/${file}`, import.meta.url), "utf8"),
 ));
-const { WikiModel, WikiRetire, WikiTemplates } = runInNewContext(
-  `${modules.join("\n")}\n({ WikiModel, WikiRetire, WikiTemplates })`,
+const { WikiModel, WikiRetire, WikiTemplates, WikiCodex } = runInNewContext(
+  `${modules.join("\n")}\n({ WikiModel, WikiRetire, WikiTemplates, WikiCodex })`,
   { WIKI_ARTICLE_TEMPLATES: articleTemplates, crypto: globalThis.crypto, atob },
 );
 
 test("canonical and seeded types have optional starter fields and writing prompts", () => {
   const workspace = WikiModel.createWorkspace("Starter test");
   const seeded = WikiModel.validateWorkspace(alerionPreview);
-  assert.deepEqual(Array.from(workspace.types, (type) => type.name), ["Location", "Character", "Event", "Faction"]);
+  const core = ["Location", "Character", "Event", "Faction"];
+  const additions = ["Polity", "Institution or Order", "Geographic Feature", "Era", "Culture & Beliefs"];
+  assert.deepEqual(Array.from(workspace.types, (type) => type.name), [...core, ...additions]);
 
-  assert.deepEqual(Array.from(seeded.types.slice(0, 4), (type) => type.name), ["Location", "Character", "Event", "Faction"]);
-  for (const type of [...workspace.types, ...seeded.types.slice(0, 4)]) {
+  assert.deepEqual(Array.from(seeded.types.slice(0, 4), (type) => type.name), core);
+  assert.deepEqual(Array.from(seeded.types.slice(-5), (type) => type.name), additions);
+  for (const type of [...workspace.types, ...seeded.types.slice(0, 4), ...seeded.types.slice(-5)]) {
     const template = WikiTemplates.forType(type);
     assert.equal(template.name, type.name);
     assert.ok(type.fields.some(({ kind }) => kind === "reference"));
@@ -28,11 +32,20 @@ test("canonical and seeded types have optional starter fields and writing prompt
     assert.equal(new Set(Array.from(type.fields, (field) => field.name.toLowerCase())).size, type.fields.length);
   }
   assert.equal(WikiTemplates.forType({ id: "custom", name: "Language" }), undefined);
+
+  const olderTypes = [...seeded.types.slice(0, -5), { id: "my-polity", name: "Polity", fields: [] }];
+  assert.deepEqual(Array.from(WikiTemplates.missingTypes(olderTypes), (type) => type.name), additions.slice(1));
+  assert.equal(WikiTemplates.missingTypes(seeded.types).length, 0);
+  assert.deepEqual(Array.from(workspace.types.slice(-5), (type) => WikiCodex.categoryFor(type)),
+    ["faction", "groups", "geography", "history", "culture-beliefs"]);
+  const era = workspace.types.find(({ id }) => id === "era");
+  assert.equal(WikiCodex.categoryFor(era, { codexCategory: "event" }), "event");
+  assert.equal(WikiCodex.categoryFor({ id: "my-era", name: "Era" }), "");
 });
 
 test("retirement reports and clears only inbound links, reference fields, and matching pins", () => {
   const target = "sample-site-a";
-  const fixture = structuredClone(alerionPreview);
+  const fixture = structuredClone(mapDemo);
   const neighbor = fixture.articles.find(({ id }) => id === "sample-site-b");
   neighbor.links = [target, "sample-event"];
   neighbor.values["demo-position"] = target;
@@ -60,7 +73,7 @@ test("retirement reports and clears only inbound links, reference fields, and ma
 });
 
 test("reader projection keeps approved facts and strips editorial data and unpublished references", () => {
-  const fixture = structuredClone(alerionPreview);
+  const fixture = structuredClone(mapDemo);
   const a = fixture.articles.find(({ id }) => id === "sample-site-a");
   const b = fixture.articles.find(({ id }) => id === "sample-site-b");
   a.editorial = { status: "approved", source: "internal-source-test", notes: "internal-note-test" };
@@ -78,6 +91,67 @@ test("reader projection keeps approved facts and strips editorial data and unpub
     [a.id, "sample-region", "demo-beacon-harbor"]);
   assert.equal(WikiModel.validateWorkspace(reader).articles.length, fixture.articles.length - 2);
   assert.equal(fixture.articles.find(({ id }) => id === a.id).editorial.notes, "internal-note-test");
+});
+
+test("map areas and settlement types round-trip and private or retired area links are removed", () => {
+  const fixture = structuredClone(mapDemo);
+  const points = [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.1 }, { x: 0.2, y: 0.2 }];
+  fixture.map.pins[0].kind = "city";
+  fixture.map.areas = [
+    { articleId: "sample-region", layer: "regional", points },
+    { articleId: "sample-site-b", layer: "political", points },
+  ];
+  fixture.articles.find(({ id }) => id === "sample-site-b").editorial = { status: "draft" };
+  const workspace = WikiModel.validateWorkspace(fixture);
+  assert.deepEqual(JSON.parse(JSON.stringify(workspace.map)), fixture.map);
+  const reader = WikiModel.forReader(workspace);
+  assert.deepEqual(Array.from(reader.map.areas, ({ articleId }) => articleId), ["sample-region"]);
+  assert.equal(reader.map.pins[0].kind, "city");
+  assert.equal(WikiRetire.review(workspace, "sample-region").areaCount, 1);
+  const remaining = WikiModel.validateWorkspace(WikiRetire.remove(workspace, "sample-region"));
+  assert.deepEqual(Array.from(remaining.map.areas, ({ articleId }) => articleId), ["sample-site-b"]);
+  assert.equal(workspace.map.areas.length, 2);
+
+  for (const [change, error] of [
+    [{ articleId: "missing-area" }, /links to an unknown article/],
+    [{ layer: "invalid" }, /unknown layer/],
+    [{ points: points.slice(0, 2) }, /three points/],
+    [{ points: [...points.slice(0, 2), { x: 1.01, y: 0.2 }] }, /within the map image/],
+  ]) {
+    const bad = structuredClone(fixture);
+    Object.assign(bad.map.areas[0], change);
+    assert.throws(() => WikiModel.validateWorkspace(bad), error);
+  }
+  fixture.map.pins[0].kind = "invalid";
+  assert.throws(() => WikiModel.validateWorkspace(fixture), /unknown settlement type/);
+});
+
+test("the primary reader curates survey locations while retaining map tiers, areas, and linked examples", () => {
+  const author = WikiModel.validateWorkspace(alerionPreview);
+  const { articles, map } = WikiModel.forReader(alerionReaderPreview);
+  const image = Buffer.from(map.image.split(",")[1], "base64");
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [2400, 1500]);
+  assert.equal(map.pins.length, 15);
+  assert.deepEqual(new Set(Array.from(map.pins, ({ kind }) => kind)),
+    new Set(["capital", "city", "town", "village", "outpost"]));
+  assert.deepEqual(map.areas, author.map.areas);
+  assert.equal(map.areas.length, 7);
+  assert.deepEqual(new Set(Array.from(map.areas, ({ layer }) => layer)),
+    new Set(["regional", "political", "water", "feature"]));
+  assert.ok(map.areas.some(({ articleId }) => articleId === "sample-region"));
+  assert.ok(!map.pins.some(({ articleId }) => articleId === "sample-region"));
+
+  const readerIds = new Set(articles.map(({ id }) => id));
+  const surveyIds = new Set(articles.filter(({ id }) => id.startsWith("scale-site-")).map(({ id }) => id));
+  assert.equal(surveyIds.size, 12);
+  assert.deepEqual(surveyIds, new Set(map.pins.filter(({ articleId }) => articleId.startsWith("scale-site-"))
+    .map(({ articleId }) => articleId)));
+  for (const id of ["sample-site-a", "sample-site-b", "demo-beacon-harbor", "scale-site-001"]) {
+    assert.ok(map.pins.some(({ articleId }) => articleId === id));
+  }
+  assert.ok(author.articles.every(({ id }) => id.startsWith("scale-site-") || readerIds.has(id)));
+  assert.equal(author.map.pins.length, 123);
+  assert.equal(WikiModel.forReader(mapScaleDemo).map.pins.length, 120);
 });
 
 test("workspace validation rejects malformed and dangling link, reference, and pin IDs before publication", () => {

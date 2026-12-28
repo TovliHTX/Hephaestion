@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { articleTemplates } from "./article-templates.mjs";
-import { alerionPreview, mapDemo } from "./map-demo.mjs";
+import { alerionPreview, alerionReaderPreview, mapDemo } from "./map-demo.mjs";
+import { mapScaleDemo } from "./map-scale-demo.mjs";
 
 const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
@@ -60,9 +61,10 @@ function render(workspace, edition) {
 }
 
 const outputs = [
-  { file: new URL("../wiki.html", import.meta.url), name: "wiki.html", workspace: alerionPreview, edition: "reader" },
+  { file: new URL("../wiki.html", import.meta.url), name: "wiki.html", workspace: alerionReaderPreview, edition: "reader" },
   { file: new URL("../author.html", import.meta.url), name: "author.html", workspace: alerionPreview, edition: "author" },
   { file: new URL("map-demo.html", examples), name: "examples/map-demo.html", workspace: mapDemo, edition: "reader" },
+  { file: new URL("map-scale.html", examples), name: "examples/map-scale.html", workspace: mapScaleDemo, edition: "reader" },
 ];
 
 const check = process.argv.includes("--check");

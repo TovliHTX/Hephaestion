@@ -56,19 +56,86 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .codex-category-content:not([hidden]) > * {
-      animation: codex-content-reveal 180ms ease-out;
+    .codex-category-popout {
+      --codex-reveal-offset: -.625rem, 0;
+      transform-origin: top left;
+      animation: codex-content-reveal 280ms cubic-bezier(.2, .8, .2, 1);
+
+      @media (max-width: 720px) {
+        --codex-reveal-offset: 0, -.5rem;
+      }
     }
 
     @keyframes codex-content-reveal {
-      from { opacity: .88; transform: translateY(.16rem); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: .38; transform: translate(var(--codex-reveal-offset)) scale(.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .map-unfold {
+      animation: map-unfold 310ms cubic-bezier(.2, .8, .2, 1);
+    }
+
+    @keyframes map-unfold {
+      from { opacity: .55; clip-path: inset(0 0 78% 0); }
+      to { opacity: 1; clip-path: inset(0); }
+    }
+
+    [data-edition="reader"] .map-unfold {
+      --paper-open-duration: 540ms;
+      position: relative;
+      transform-origin: 50% 12%;
+      animation: map-paper-unfold var(--paper-open-duration) cubic-bezier(.24, .72, .32, 1);
+    }
+
+    [data-edition="reader"] .map-unfold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(90deg, transparent 46%, #21170eb3 49.7%, #fff8e8b3 50.25%, transparent 54%);
+      animation: map-paper-crease var(--paper-open-duration) ease-out;
+    }
+
+    @keyframes map-paper-unfold {
+      0% {
+        transform: perspective(1600px) rotateX(39deg) rotateY(-9deg) scale(.56, .76);
+        box-shadow: .15rem .9rem 1.25rem -.5rem #201a1670;
+      }
+      43% {
+        transform: perspective(1600px) rotateX(22deg) rotateY(4deg) scale(.84, .89);
+        box-shadow: .1rem .7rem 1rem -.48rem #201a1655;
+      }
+      76% {
+        transform: perspective(1600px) rotateX(5deg) rotateY(1deg) scale(.977, .975);
+        box-shadow: 0 .2rem .45rem -.15rem #201a1638;
+      }
+      100% { transform: none; box-shadow: none; }
+    }
+
+    @keyframes map-paper-crease {
+      0% { opacity: .85; }
+      45% { opacity: .48; }
+      78%, 100% { opacity: 0; }
     }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
   @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    [data-edition="reader"] #widget-codex > .codex-directory-link:hover:not(:focus-visible, :active) {
+      text-decoration: none;
+      color: transparent;
+      background-image: linear-gradient(100deg,
+        var(--muted) 39%, var(--amber-text) 48% 52%, var(--muted) 61%);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 0 .16em var(--amber-glow));
+      animation: search-sweep 2.7s linear infinite;
+    }
+
     :is(.codex-category-links > .widget-link, .home-glance-links a, .timeline-preview .widget-link):hover:not(:focus-visible, :active) {
       background-color: transparent;
       background-image: linear-gradient(100deg,

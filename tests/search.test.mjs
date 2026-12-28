@@ -4,7 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const source = await readFile(new URL("../src/search.js", import.meta.url), "utf8");
-const { rank } = runInNewContext(`${source}\nWikiSearch`);
+const { findMatches, rank, snippet } = runInNewContext(`${source}\nWikiSearch`);
 
 function entry(id, title, typeId, fields = {}) {
   return { id, title, typeId, aliases: [], summary: "", body: "", ...fields };
@@ -53,4 +53,27 @@ test("search handles missing queries and breaks equal ranks with title and ID", 
   assert.deepEqual(ids(articles, "   "), order);
   assert.deepEqual(ids(articles, "no such title"), []);
   assert.deepEqual(ids([], "sample"), []);
+});
+
+test("reader search can include alternate names after title matches", () => {
+  const articles = [
+    entry("exact-title", "South Gate", "location", { aliases: ["South Gate"] }),
+    entry("partial-title", "South Gate’s Harbor", "location"),
+    entry("alias", "Amber Tower", "location", { aliases: ["Upper South Gate"] }),
+    entry("faction", "Coast Watch", "faction", { aliases: ["South Gate"] }),
+    entry("body-only", "North Wharf", "location", { body: "Across from South Gate." }),
+    entry("summary-only", "Quay Hall", "location", { summary: "Beside South Gate." }),
+  ];
+  assert.deepEqual(Array.from(findMatches(articles, "south gate", "", { includeAliases: true }),
+    ({ article, alias }) => [article.id, alias]), [
+    ["exact-title", undefined], ["partial-title", undefined], ["alias", "Upper South Gate"], ["faction", "South Gate"],
+  ]);
+  assert.deepEqual(Array.from(findMatches(articles, "sou ga", "location", { includeAliases: true }),
+    ({ article }) => article.id), ["exact-title", "partial-title", "alias"]);
+});
+
+test("search snippets normalize whitespace and trim long excerpts without splitting code points", () => {
+  assert.equal(snippet("  The harbor.\n\t Beyond the banks. "), "The harbor. Beyond the banks.");
+  assert.equal(snippet("One short line. ".repeat(30)), `${"One short line. ".repeat(11)}One…`);
+  assert.equal(snippet("🌊".repeat(181)), `${"🌊".repeat(180)}…`);
 });

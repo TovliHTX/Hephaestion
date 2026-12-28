@@ -285,6 +285,18 @@
     .reader-directory-group > :not(summary) { margin: 0 .85rem .75rem; }
     .reader-directory-group li + li { margin-top: .3rem; }
 
+    .reader-search-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: .65rem 1rem;
+    }
+    .reader-search-tools label { flex: 0 1 16rem; min-width: 0; }
+    .reader-search-results { max-width: 58rem; }
+    .reader-search-results li { padding-block: .55rem; border-block-end: 1px solid var(--line); }
+    .reader-search-results li > a { font-weight: 650; }
+    .reader-search-results p { margin-block-start: .2rem; max-inline-size: 68ch; }
+
     #view { min-width: 0; }
     .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
     .panel > * + * { margin-top: 1rem; }

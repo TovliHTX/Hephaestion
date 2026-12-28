@@ -1,4 +1,4 @@
-export const articleTemplates = [
+const standardArticleTemplates = [
   {
     id: "location",
     name: "Location",
@@ -61,3 +61,90 @@ export const articleTemplates = [
     ],
   },
 ];
+
+export const loreArticleTemplates = [
+  {
+    id: "polity",
+    name: "Polity",
+    category: "faction",
+    fields: [
+      { id: "polity-kind", name: "Polity type", kind: "text" },
+      { id: "polity-government", name: "Form of government", kind: "text" },
+      { id: "polity-seat", name: "Seat of government", kind: "reference" },
+      { id: "polity-predecessor", name: "Predecessor polity", kind: "reference" },
+    ],
+    sections: [
+      { level: 2, title: "Territory and jurisdiction", prompt: "Describe what the polity governs and qualify disputed boundaries or claims." },
+      { level: 2, title: "Government", prompt: "Explain how authority is organized and exercised." },
+      { level: 3, title: "Institutions and offices", prompt: "Link the institutions or offices that exercise documented authority." },
+      { level: 2, title: "History", prompt: "Record founding, succession, and changes in territorial control with their documented dates." },
+    ],
+  },
+  {
+    id: "organization",
+    name: "Institution or Order",
+    category: "groups",
+    fields: [
+      { id: "organization-kind", name: "Organization type", kind: "text" },
+      { id: "organization-parent", name: "Parent polity or organization", kind: "reference" },
+      { id: "organization-seat", name: "Seat or headquarters", kind: "reference" },
+      { id: "organization-patron", name: "Patron or sponsor", kind: "reference" },
+    ],
+    sections: [
+      { level: 2, title: "Purpose and remit", prompt: "Describe the duties and responsibilities documented for this institution, order, guild, or council." },
+      { level: 2, title: "Structure and membership", prompt: "Explain who can join, serve, or exercise authority." },
+      { level: 3, title: "Offices and seats", prompt: "Identify documented offices, branches, or seats, using article links where available." },
+      { level: 2, title: "History and relationships", prompt: "Record changes to the group, including relevant affiliations and sponsors." },
+    ],
+  },
+  {
+    id: "geographic-feature",
+    name: "Geographic Feature",
+    category: "geography",
+    fields: [
+      { id: "geographic-feature-kind", name: "Feature type", kind: "text" },
+      { id: "geographic-feature-region", name: "Containing region", kind: "reference" },
+      { id: "geographic-feature-anchor", name: "Nearby landmark", kind: "reference" },
+    ],
+    sections: [
+      { level: 2, title: "Location and extent", prompt: "Use documented landmarks, map references, or source descriptions to locate the feature." },
+      { level: 2, title: "Physical characteristics", prompt: "Describe the terrain, water, or other features supported by the sources." },
+      { level: 3, title: "Routes and nearby places", prompt: "Name connected routes, settlements, or landmarks, where known." },
+      { level: 2, title: "Significance", optional: true, prompt: "Describe documented historical, practical, or cultural significance." },
+    ],
+  },
+  {
+    id: "era",
+    name: "Era",
+    category: "history",
+    fields: [
+      { id: "era-scope", name: "Historical scope", kind: "text" },
+      { id: "era-region", name: "Primary region", kind: "reference" },
+      { id: "era-polity", name: "Primary polity", kind: "reference" },
+    ],
+    sections: [
+      { level: 2, title: "Period and scope", prompt: "Explain what defines the era. Keep documented date wording and uncertainty in Chronology." },
+      { level: 2, title: "Major developments", prompt: "Describe the changes that characterize the period." },
+      { level: 3, title: "Key events", prompt: "Link individual events with their own dates and sources." },
+      { level: 2, title: "Transition and legacy", prompt: "Describe how the era ended and what carried forward, where documented." },
+    ],
+  },
+  {
+    id: "culture-beliefs",
+    name: "Culture & Beliefs",
+    category: "culture-beliefs",
+    fields: [
+      { id: "culture-beliefs-kind", name: "Entry type", kind: "text" },
+      { id: "culture-beliefs-community", name: "Associated community", kind: "reference" },
+      { id: "culture-beliefs-place", name: "Associated place", kind: "reference" },
+    ],
+    sections: [
+      { level: 2, title: "Overview", prompt: "Identify the documented belief, ritual, oral tradition, or cultural practice and its context." },
+      { level: 2, title: "Practices and observances", prompt: "Describe what participants do and what it means to them, where documented." },
+      { level: 3, title: "Practitioners and institutions", prompt: "Link the communities or institutions associated with this entry." },
+      { level: 2, title: "Origins and variants", optional: true, prompt: "Distinguish the origin of a recorded account from the events it describes. Preserve differing versions and uncertainty." },
+    ],
+  },
+];
+
+export const articleTemplates = [...standardArticleTemplates, ...loreArticleTemplates];

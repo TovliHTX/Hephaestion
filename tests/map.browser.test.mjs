@@ -49,8 +49,10 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
   const browser = await openBrowser();
   t.after(() => browser.close());
 
-  await t.test("homepages use one map link with decorative pins and no previews", async (t) => {
+  await t.test("homepages use one map link with decorative pins and unfold the full map", async (t) => {
     const page = await offlinePage(t, browser);
+    const frame = page.locator(".map-reader > .map-frame");
+    const unfold = () => frame.evaluate((element) => getComputedStyle(element).animationName);
     for (const url of [readerURL, authorURL, demoURL]) {
       await page.goto(url);
       const widget = page.getByRole("link", { name: "Map", exact: true });
@@ -70,7 +72,88 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
       await widget.click();
       await page.waitForURL((current) => current.hash === "#map");
       await page.getByRole("heading", { name: "Map", exact: true }).waitFor();
+      const motion = await frame.evaluate((element) => ({
+        name: getComputedStyle(element).animationName,
+        duration: getComputedStyle(element).animationDuration,
+        crease: getComputedStyle(element, "::after").animationName,
+        creaseHitTest: getComputedStyle(element, "::after").pointerEvents,
+      }));
+      if (url === authorURL) {
+        assert.equal(motion.name, "map-unfold");
+        assert.equal(motion.duration, "0.31s");
+        assert.equal(motion.crease, "none");
+      } else {
+        assert.deepEqual(motion, {
+          name: "map-paper-unfold", duration: "0.54s", crease: "map-paper-crease", creaseHitTest: "none",
+        });
+      }
+      assert.equal(await page.getByRole("region", { name: "Map viewport" }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
     }
+    await page.goBack();
+    await page.goForward();
+    assert.equal(await unfold(), "none", "Forward restores the map without replaying the widget entrance");
+
+    await page.reload();
+    assert.equal(await unfold(), "none", "A direct map URL has no entrance animation");
+  });
+
+  await t.test("the reader opens the map without folding motion when motion or forced colors are restricted", async (t) => {
+    for (const preference of [{ reducedMotion: "reduce" }, { forcedColors: "active" }]) {
+      const page = await offlinePage(t, browser, preference);
+      await page.goto(readerURL);
+      await page.getByRole("link", { name: "Map", exact: true }).click();
+      await page.waitForURL((url) => url.hash === "#map");
+      const frame = page.locator(".map-reader > .map-frame");
+      assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
+      assert.equal(await frame.evaluate((element) => getComputedStyle(element, "::after").content), "none");
+      assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
+    }
+  });
+
+  await t.test("a map below the fold waits to unfold until it enters the viewport", async (t) => {
+    const page = await offlinePage(t, browser, { viewport: { width: 320, height: 620 }, reducedMotion: "no-preference" });
+    await page.goto(readerURL);
+    await page.getByRole("link", { name: "Map", exact: true }).click();
+    await page.waitForURL((url) => url.hash === "#map");
+    const frame = page.locator(".map-reader > .map-frame");
+    assert.equal(await frame.evaluate((element) => element.getBoundingClientRect().top >= innerHeight), true);
+    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
+    assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
+    await frame.scrollIntoViewIfNeeded();
+    await frame.and(page.locator(".map-unfold")).waitFor();
+    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "map-paper-unfold");
+
+    await page.goBack();
+    await page.goForward();
+    await frame.scrollIntoViewIfNeeded();
+    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
+  });
+
+  await t.test("a settled reader map has the same pin groups after unfolding and direct entry", async (t) => {
+    const page = await offlinePage(t, browser, { viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+    const frame = page.locator(".map-reader > .map-frame");
+    const grouping = () => frame.evaluate(async (element) => {
+      await element.querySelector("img").decode();
+      const unfold = element.getAnimations().find((animation) => animation.animationName === "map-paper-unfold");
+      if (unfold) await unfold.finished;
+      await new Promise(requestAnimationFrame);
+      return {
+        clusters: [...element.querySelectorAll("[data-map-cluster]")].map((pin) => pin.getAttribute("aria-label")).sort(),
+        individuals: [...element.querySelectorAll("[data-map-pin]:not([hidden])")].map((pin) => pin.dataset.mapPinIndex).sort(),
+      };
+    });
+
+    await page.goto(readerURL);
+    await page.getByRole("link", { name: "Map", exact: true }).click();
+    await frame.and(page.locator(".map-unfold")).waitFor();
+    const unfoldingEntry = await grouping();
+
+    await page.reload();
+    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
+    const directEntry = await grouping();
+    assert.ok(directEntry.clusters.length > 1 && directEntry.individuals.length > 0);
+    assert.deepEqual(unfoldingEntry, directEntry);
   });
 
   await t.test("brief hover dismisses, dwell latches, and hovering another pin starts a new preview", async (t) => {
@@ -153,7 +236,10 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
   await t.test("map selection works by keyboard and touch on a narrow viewport", async (t) => {
     const viewport = { width: 360, height: 740 };
     const keyboard = await offlinePage(t, browser, { viewport, reducedMotion: "reduce" });
-    await keyboard.goto(new URL("#map", demoURL).href);
+    await keyboard.goto(demoURL);
+    await keyboard.getByRole("link", { name: "Map", exact: true }).press("Enter");
+    const frame = keyboard.locator(".map-reader > .map-frame");
+    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
     const keyboardPin = pin(keyboard, "sample-site-a");
     await pressTabTo(keyboard, keyboardPin);
     await cardNamed(keyboard, "pending", siteA);
@@ -181,16 +267,38 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     await assertNoHorizontalOverflow(touch);
   });
 
-  await t.test("the article renders its GIF as an autoplaying image with an infinite loop", async (t) => {
+  await t.test("reader GIFs autoplay with controls and start still with reduced motion", async (t) => {
     const page = await offlinePage(t, browser);
     await page.goto(new URL("#article/sample-site-b", demoURL).href);
-    const image = page.locator(".article-infobox img[src^='data:image/gif;']");
+    const figure = page.locator(".article-infobox .media-figure");
+    const image = figure.locator("img[src^='data:image/gif;']");
     await image.waitFor();
     assert.ok(await image.evaluate((element) => element.decode().then(() => element.naturalWidth)));
-    assert.equal(await page.getByRole("button", { name: /(?:play|stop) gif/i }).count(), 0);
-    const source = await image.getAttribute("src");
-    const bytes = Buffer.from(source.split(",", 2)[1], "base64");
+    const animation = await image.getAttribute("src");
+    const still = await figure.locator("source").getAttribute("srcset");
+    assert.notEqual(still, animation);
+    const waitForSource = (locator, source) => locator.evaluate((element, expected) =>
+      element.decode().then(() => element.currentSrc === expected), source);
+    assert.equal(await waitForSource(image, animation), true);
+    const bytes = Buffer.from(animation.split(",", 2)[1], "base64");
     const loopBlock = Buffer.from("\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00", "latin1");
     assert.ok(bytes.includes(loopBlock), "The native image must carry a zero-count GIF loop extension");
+
+    await figure.getByRole("button", { name: "Stop GIF" }).press("Space");
+    const play = figure.getByRole("button", { name: "Play GIF" });
+    assert.equal(await play.evaluate((element) => document.activeElement === element), true);
+    assert.equal(await waitForSource(image, still), true);
+    await play.press("Enter");
+    assert.equal(await waitForSource(image, animation), true);
+
+    const reduced = await offlinePage(t, browser, { reducedMotion: "reduce", viewport: { width: 320, height: 680 } });
+    await reduced.goto(new URL("#article/sample-site-b", demoURL).href);
+    const reducedFigure = reduced.locator(".article-infobox .media-figure");
+    const reducedImage = reducedFigure.locator("img");
+    await reducedImage.waitFor();
+    assert.equal(await waitForSource(reducedImage, still), true);
+    await reducedFigure.getByRole("button", { name: "Play GIF" }).press("Enter");
+    assert.equal(await waitForSource(reducedImage, animation), true);
+    await assertNoHorizontalOverflow(reduced);
   });
 });

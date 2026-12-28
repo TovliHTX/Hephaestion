@@ -1,6 +1,8 @@
-import { articleTemplates } from "./article-templates.mjs";
+import { articleTemplates, loreArticleTemplates } from "./article-templates.mjs";
+import { primaryMapFixture, readerMapFixture } from "./map-scale-fixture.mjs";
 import { showcasePeople } from "./showcase-people.mjs";
 import { showcasePlaces } from "./showcase-places.mjs";
+import { templateShowcase } from "./template-showcase.mjs";
 import { timelineDemo } from "./timeline-demo.mjs";
 
 // Small raster diagram drawn for this fixture. It depicts no setting geography.
@@ -159,15 +161,20 @@ export const mapDemo = {
   },
 };
 
-// Seed both checked-in Alerion editions from the same temporary fixtures.
-// To replace the samples without changing this demo, edit the workspace in
-// author.html, save an author copy, and publish a new reader copy.
-export const alerionPreview = {
-  ...mapDemo,
-  id: "alerion-working-preview",
-  title: "Continent of Alerion",
-  appearance: {
-    ...mapDemo.appearance,
-    introduction: "The map and sample articles in this preview are non-canon.",
-  },
-};
+function alerionFixture({ articles, map }) {
+  return {
+    ...mapDemo,
+    id: "alerion-working-preview",
+    title: "Continent of Alerion",
+    types: [...mapDemo.types, ...loreArticleTemplates.map(({ id, name, fields }) => ({ id, name, fields }))],
+    articles: [...templateShowcase, ...mapDemo.articles, ...articles],
+    map,
+    appearance: {
+      ...mapDemo.appearance,
+      introduction: "The map and sample articles in this preview are non-canon.",
+    },
+  };
+}
+
+export const alerionPreview = alerionFixture(primaryMapFixture);
+export const alerionReaderPreview = alerionFixture(readerMapFixture);

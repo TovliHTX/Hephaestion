@@ -1,3 +1,5 @@
+import { beaconHarborArt, nightSurveyArt } from "./pixel-art.mjs";
+
 const surveyDate = "c. 65–60 years ago";
 
 export const showcasePlaces = [
@@ -23,6 +25,7 @@ export const showcasePlaces = [
       "location-affiliation": "demo-beacon-circle",
     },
     featured: true,
+    media: [beaconHarborArt],
   },
   {
     id: "demo-night-survey",
@@ -48,6 +51,7 @@ export const showcasePlaces = [
     },
     featured: true,
     chronology: { label: surveyDate, start: 65, end: 60, approximate: true },
+    media: [nightSurveyArt],
   },
   {
     id: "demo-windglass-coast",

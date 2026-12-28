@@ -1,8 +1,14 @@
 const WikiArticleView = (() => {
   const targetId = (sectionId) => `article-section-${sectionId}`;
 
-  function heading({ id, level, title }, html) {
-    return `<h${level} id="${html(targetId(id))}" tabindex="-1">${html(title)}</h${level}>`;
+  function heading({ id, level, title }, html, sectionHref) {
+    const label = `<h${level} id="${html(targetId(id))}" tabindex="-1">${html(title)}</h${level}>`;
+    if (!sectionHref) return label;
+    return `<div class="article-section-heading">
+      ${label}
+      <a class="article-section-permalink" href="${html(sectionHref(id))}"
+        aria-label="Link to ${html(title)} section"><span aria-hidden="true">§</span></a>
+    </div>`;
   }
 
   function outlineList(sections, html, sectionHref) {
@@ -25,9 +31,9 @@ const WikiArticleView = (() => {
     return list(root.children);
   }
 
-  function renderOutline(sections, html, sectionHref) {
+  function renderOutline(sections, html, sectionHref, authoring) {
     return `<nav class="article-outline" aria-label="Article contents">
-      <a class="article-directory-link" href="#directory">World Codex</a>
+      ${authoring ? '<a class="article-directory-link" href="#directory">World Codex</a>' : ""}
       <details open>
         <summary>Contents</summary>
         ${outlineList(sections, html, sectionHref)}
@@ -35,7 +41,24 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, miniMap, miniTimeline, html, character) {
+  function renderBreadcrumb(type, article, html, directoryHref) {
+    const categories = [];
+    let id = WikiCodex.categoryFor(type, article);
+    while (id) {
+      const category = WikiCodex.categories.find((entry) => entry.id === id);
+      if (!category) break;
+      categories.unshift(category);
+      id = category.parentId;
+    }
+    return `<nav class="article-breadcrumb" aria-label="Article breadcrumb">
+      <ol>
+        <li><a href="${html(directoryHref(""))}">World Codex</a></li>
+        ${categories.map(({ id, label }) => `<li><a href="${html(directoryHref(id))}">${html(label)}</a></li>`).join("")}
+      </ol>
+    </nav>`;
+  }
+
+  function renderInfobox(summary, media, miniMap, miniTimeline, html, character, authoring) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
     const roles = ["role", "rank", "affiliation", "era", "home location", "age"];
     const priority = (fact) => {
@@ -46,7 +69,7 @@ const WikiArticleView = (() => {
     const facts = [{ name: "Article type", value: summary.type }, ...aliases, ...ordered];
     return `<aside class="article-infobox" aria-labelledby="article-infobox-title">
       <h2 id="article-infobox-title">At a glance</h2>
-      ${media ? WikiMedia.renderFigure(media, { html, compact: true }) : ""}
+      ${media ? WikiMedia.renderFigure(media, { html, compact: true, reader: !authoring }) : ""}
       <dl class="article-facts">${facts.map(({ name, value, articleId }) =>
         `<div><dt>${html(name)}</dt><dd>${articleId
           ? `<a href="#article/${html(articleId)}">${html(value)}</a>` : html(value)}</dd></div>`,
@@ -56,7 +79,7 @@ const WikiArticleView = (() => {
     </aside>`;
   }
 
-  function renderBody({ intro, sections }, html, titleFor) {
+  function renderBody({ intro, sections }, html, titleFor, sectionHref) {
     const prose = (text) => WikiArticle.inlineText(text, titleFor, html);
     if (!sections.length) {
       return intro.trim()
@@ -67,28 +90,28 @@ const WikiArticleView = (() => {
     return `<div class="article-body article-sectioned">
       ${intro.trim() ? `<div class="article-paragraphs">${prose(intro)}</div>` : ""}
       ${sections.map((section) => `<section class="article-section">
-        ${heading(section, html)}
+        ${heading(section, html, sectionHref)}
         ${section.body.trim() ? `<div class="article-paragraphs">${prose(section.body)}</div>` : ""}
       </section>`).join("")}
     </div>`;
   }
 
-  function renderRelations(relations, html, relatedLink) {
+  function renderRelations(relations, html, relatedLink, sectionHref) {
     if (!relations.length) return "";
     return `<div class="article-relations">${relations.map((group) =>
-      `<section class="article-section">${heading(group, html)}
+      `<section class="article-section">${heading(group, html, sectionHref)}
         <ul class="link-list">${group.articles.map((entry) => `<li>${relatedLink(entry)}</li>`).join("")}</ul></section>`,
     ).join("")}</div>`;
   }
 
-  function renderMedia(section, media, html) {
+  function renderMedia(section, media, html, sectionHref, authoring) {
     return `<section class="article-section article-media">
-      ${heading(section, html)}
-      ${media.map((attachment) => WikiMedia.renderFigure(attachment, { html, compact: false })).join("")}
+      ${heading(section, html, sectionHref)}
+      ${media.map((attachment) => WikiMedia.renderFigure(attachment, { html, reader: !authoring })).join("")}
     </section>`;
   }
 
-  function render(workspace, article, { html, relatedLink, sectionHref, pinIndex, authoring = false }) {
+  function render(workspace, article, { html, relatedLink, sectionHref, directoryHref, pinIndex, authoring = false }) {
     const summary = WikiArticle.summary(workspace, article);
     const byTitle = (a, b) => a.title.localeCompare(b.title);
     const articlesById = new Map(workspace.articles.map((entry) => [entry.id, entry]));
@@ -116,9 +139,11 @@ const WikiArticleView = (() => {
     const titleId = targetId("overview");
     const type = workspace.types.find(({ id }) => id === article.typeId);
     const character = WikiTemplates.forType(type)?.id === "character";
+    const permalink = authoring ? null : sectionHref;
 
     return `<article class="article-layout" aria-labelledby="${titleId}">
       <header class="article-heading">
+        ${!authoring && directoryHref ? renderBreadcrumb(type, article, html, directoryHref) : ""}
         <p class="eyebrow">${html(summary.type)}</p>
         <h1 id="${titleId}" tabindex="-1">${html(summary.title)}</h1>
         ${article.summary.trim() ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
@@ -127,13 +152,13 @@ const WikiArticleView = (() => {
           <button type="button" class="secondary" data-action="review-removal" data-id="${html(article.id)}">Review removal</button>
         </div>` : ""}
       </header>
-      ${renderOutline(outline, html, sectionHref)}
+      ${renderOutline(outline, html, sectionHref, authoring)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, miniMap, miniTimeline, html, character)}
+        ${renderInfobox(summary, featuredMedia, miniMap, miniTimeline, html, character, authoring)}
         <div class="article-prose">
-          ${renderBody(content, html, titleFor)}
-          ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}
-          ${renderRelations(relations, html, relatedLink)}
+          ${renderBody(content, html, titleFor, permalink)}
+          ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html, permalink, authoring) : ""}
+          ${renderRelations(relations, html, relatedLink, permalink)}
         </div>
       </div>
     </article>`;

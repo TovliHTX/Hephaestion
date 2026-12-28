@@ -3,6 +3,9 @@ const WikiModel = (() => {
   const MAX_NAME = 200;
   const MAX_MAP_BYTES = 3 * 1024 * 1024;
   const MAX_MAP_PINS = 150;
+  const MAX_MAP_AREAS = 150;
+  const MAP_PIN_KINDS = new Set(["capital", "city", "town", "village", "outpost"]);
+  const MAP_AREA_LAYERS = new Set(["regional", "political", "water", "feature"]);
   const MAX_ARTICLE_MEDIA = 4;
   const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
   const MAX_WORKSPACE_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -278,6 +281,14 @@ const WikiModel = (() => {
     return value;
   }
 
+  function mapPoint(value, label) {
+    const point = record(value, label);
+    return {
+      x: mapCoordinate(point.x, `${label} horizontal position`),
+      y: mapCoordinate(point.y, `${label} vertical position`),
+    };
+  }
+
   function normalizeMap(input, articlesById) {
     if (input === undefined || input === null) return null;
     const map = record(input, "Map");
@@ -288,13 +299,33 @@ const WikiModel = (() => {
       const pin = record(inputPin, label);
       const articleId = id(pin.articleId, `${label} article ID`);
       if (!articlesById.has(articleId)) throw new Error(`${label} links to an unknown article.`);
+      if (pin.kind !== undefined && !MAP_PIN_KINDS.has(pin.kind)) {
+        throw new Error(`${label} has an unknown settlement type.`);
+      }
       return {
-        articleId,
-        x: mapCoordinate(pin.x, `${label} horizontal position`),
-        y: mapCoordinate(pin.y, `${label} vertical position`),
+        articleId, ...mapPoint(pin, label),
+        ...(pin.kind === undefined ? {} : { kind: pin.kind }),
       };
     });
-    return { image, alt, pins };
+    if (map.areas === undefined) return { image, alt, pins };
+    const areas = Array.from(array(map.areas, "Map areas", MAX_MAP_AREAS), (inputArea, index) => {
+      const label = `Map area ${index + 1}`;
+      const area = record(inputArea, label);
+      const articleId = id(area.articleId, `${label} article ID`);
+      if (!articlesById.has(articleId)) throw new Error(`${label} links to an unknown article.`);
+      if (!MAP_AREA_LAYERS.has(area.layer)) throw new Error(`${label} has an unknown layer.`);
+      const points = Array.from(array(area.points, `${label} points`, 150),
+        (point, pointIndex) => mapPoint(point, `${label}, point ${pointIndex + 1}`));
+      const doubleArea = points.reduce((sum, point, pointIndex) => {
+        const next = points[(pointIndex + 1) % points.length];
+        return sum + point.x * next.y - next.x * point.y;
+      }, 0);
+      if (points.length < 3 || Math.abs(doubleArea) <= Number.EPSILON) {
+        throw new Error(`${label} must have at least three points enclosing an area.`);
+      }
+      return { articleId, layer: area.layer, points };
+    });
+    return { image, alt, pins, areas };
   }
 
   function validateWorkspace(input) {
@@ -369,6 +400,7 @@ const WikiModel = (() => {
         image: workspace.map.image,
         alt: workspace.map.alt,
         pins: workspace.map.pins.filter(({ articleId }) => publicIds.has(articleId)),
+        ...(workspace.map.areas ? { areas: workspace.map.areas.filter(({ articleId }) => publicIds.has(articleId)) } : {}),
       } : null,
       articles: approved.map((article) => ({
         id: article.id,

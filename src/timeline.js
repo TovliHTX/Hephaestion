@@ -122,8 +122,8 @@ const WikiTimeline = (() => {
     </section>`;
   }
 
-  function filters() {
-    return `<form class="timeline-filters" aria-label="Timeline filters" data-timeline-filters>
+  function filters(authoring) {
+    return `<form class="timeline-filters" aria-label="Timeline filters" data-timeline-filters${authoring ? "" : " novalidate"}>
       <div class="timeline-filter-fields">
         <div class="form-row">
           <label for="timeline-category">Category</label>
@@ -153,21 +153,29 @@ const WikiTimeline = (() => {
     </form>`;
   }
 
-  function group(title, id, entries, { html, relatedLink }, filterable = false) {
+  function group(title, id, entries, { html, relatedLink, authoring }, filterable = false) {
     if (!entries.length) return "";
 
     return `<section class="timeline-group" aria-labelledby="${id}">
       <h2 id="${id}">${title}</h2>
+      ${filterable && !authoring ? `<div class="timeline-order form-row">
+        <label for="timeline-order">Order dated entries</label>
+        <select id="timeline-order">
+          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest first</option>
+        </select>
+      </div>` : ""}
       ${filterable ? '<p class="muted" role="status" data-timeline-status></p>' : ""}
       <ol class="timeline-entries"${filterable ? " data-timeline-dated" : ""}>
         ${entries.map(({ article, category }) => {
           const { chronology } = article;
+          const showApproximate = chronology?.approximate && (authoring || chronology.start != null);
           const bounds = filterable
             ? ` data-category="${html(category)}" data-earliest="${chronology.start}" data-latest="${chronology.end ?? chronology.start}"`
             : "";
           return `<li${bounds}>
             <p class="timeline-date">${html(dateText(article.chronology))}
-              ${article.chronology?.approximate ? '<small>Approximate</small>' : ""}
+              ${showApproximate ? '<small>Approximate</small>' : ""}
             </p>
             <div class="timeline-entry">
               <h3>${relatedLink(article)}</h3>
@@ -185,7 +193,7 @@ const WikiTimeline = (() => {
     return `<section class="panel wiki-timeline" aria-labelledby="timeline-title">
       <h1 id="timeline-title">${BOOK_TITLE}</h1>
       <a class="widget-link" href="#directory?codex=history">Browse history in the World Codex</a>
-      ${dated.length ? filters() : ""}
+      ${dated.length ? filters(options.authoring) : ""}
       ${dated.length || unplaced.length
         ? `${group("Dated entries", "timeline-dated", dated, options, true)}
           ${group("Undated and unplaced entries", "timeline-unplaced", unplaced, options)}`
@@ -193,7 +201,7 @@ const WikiTimeline = (() => {
     </section>`;
   }
 
-  function mount(view, initialFilters) {
+  function mount(view, initialFilters, { onApply } = {}) {
     const form = view.querySelector("[data-timeline-filters]");
     if (!form) return null;
 
@@ -201,14 +209,29 @@ const WikiTimeline = (() => {
     const entries = [...dated.children];
     const error = form.querySelector("#timeline-filter-error");
     const status = view.querySelector("[data-timeline-status]");
+    const order = view.querySelector("#timeline-order");
+    const newestFirst = order ? [...entries].sort((left, right) =>
+      Number(left.dataset.earliest) - Number(right.dataset.earliest) ||
+      Number(left.dataset.latest) - Number(right.dataset.latest),
+    ) : null;
     const { category, minimum, maximum } = form.elements;
     const defaults = { category: "", minimum: "", maximum: "" };
     let appliedFilters;
 
     function clearError() {
       error.hidden = true;
-      maximum.removeAttribute("aria-invalid");
-      maximum.removeAttribute("aria-errormessage");
+      for (const bound of [minimum, maximum]) {
+        bound.removeAttribute("aria-invalid");
+        bound.removeAttribute("aria-errormessage");
+      }
+    }
+
+    function showError(bound, message) {
+      error.textContent = message;
+      error.hidden = false;
+      bound.setAttribute("aria-invalid", "true");
+      bound.setAttribute("aria-errormessage", error.id);
+      bound.focus();
     }
 
     function apply(filters) {
@@ -222,33 +245,52 @@ const WikiTimeline = (() => {
         if (matches) count += 1;
       }
       dated.hidden = count === 0;
+      if (order && filters.order !== (appliedFilters?.order ?? "oldest")) {
+        for (const entry of filters.order === "newest" ? newestFirst : entries) dated.append(entry);
+      }
       status.textContent = count
         ? `Showing ${count} dated ${count === 1 ? "entry" : "entries"}.`
-        : "No dated entries match these filters.";
+        : `No dated entries match these filters.${order ? " Widen the year range, choose another category, or reset filters." : ""}`;
       appliedFilters = filters;
+      onApply?.(appliedFilters);
     }
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       clearError();
+      if (order) {
+        for (const bound of [minimum, maximum]) {
+          const { badInput, rangeUnderflow, stepMismatch, rangeOverflow } = bound.validity;
+          if (badInput || rangeUnderflow || stepMismatch) {
+            showError(bound, "Enter a whole number of years of 0 or more, or leave this field blank.");
+            return;
+          }
+          if (rangeOverflow) {
+            showError(bound, "Enter a smaller number of years, or leave this field blank.");
+            return;
+          }
+        }
+      }
       const min = minimum.value === "" ? -Infinity : minimum.valueAsNumber;
       const max = maximum.value === "" ? Infinity : maximum.valueAsNumber;
       if (min > max) {
-        error.textContent = "Maximum years ago must be at least the minimum.";
-        error.hidden = false;
-        maximum.setAttribute("aria-invalid", "true");
-        maximum.setAttribute("aria-errormessage", error.id);
-        maximum.focus();
+        showError(maximum, "Maximum years ago must be at least the minimum.");
         return;
       }
-      apply({ category: category.value, minimum: minimum.value, maximum: maximum.value });
+      apply({ ...appliedFilters, category: category.value, minimum: minimum.value, maximum: maximum.value });
     });
     form.addEventListener("input", clearError);
     form.addEventListener("reset", () => {
       clearError();
-      apply(defaults);
+      apply({ ...appliedFilters, ...defaults });
     });
-    const openingFilters = initialFilters ?? defaults;
+    order?.addEventListener("change", () => apply({ ...appliedFilters, order: order.value }));
+
+    const openingFilters = { ...defaults, ...initialFilters };
+    if (order) {
+      openingFilters.order = initialFilters?.order === "newest" ? "newest" : "oldest";
+      order.value = openingFilters.order;
+    }
     category.value = openingFilters.category;
     minimum.value = openingFilters.minimum;
     maximum.value = openingFilters.maximum;

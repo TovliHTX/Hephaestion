@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { alerionPreview } from "../scripts/map-demo.mjs";
+import { alerionPreview, mapDemo } from "../scripts/map-demo.mjs";
 import { authorURL, openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
 
 async function openPage(t, options) {
@@ -45,24 +45,32 @@ test("reader groups and search work while authoring routes stay unavailable", as
   await page.goto(readerURL);
   await openCodexCategory(page, "Character");
   await heading(page, "World Codex");
-  const groups = page.locator(".reader-directory-group");
-  assert.deepEqual(await groups.locator("summary").allTextContents(), ["Character"]);
+  const groups = page.locator(".reader-directory-groups > .reader-directory-group");
+  const summaries = groups.locator(":scope > summary");
+  assert.deepEqual(await summaries.allTextContents(), ["Character"]);
   await groups.getByRole("link", { name: "Sample Character", exact: true }).waitFor();
 
   await page.getByRole("link", { name: "All categories", exact: true }).click();
-  assert.deepEqual(await groups.locator("summary").allTextContents(), [
-    "Character", "Location", "Event", "Faction", "Groups", "Races", "History", "Geography",
-    "Fauna and Monsters", "Professions",
+  assert.deepEqual(await summaries.allTextContents(), [
+    "Character", "Location", "Faction", "Races", "History", "Geography",
+    "Fauna and Monsters", "Professions", "Culture & Beliefs",
   ]);
   assert.equal(await page.locator(".reader-directory-group[open]").count(), 0);
   const history = groups.filter({ has: page.getByText("History", { exact: true }) });
-  await history.locator("summary").click();
+  await history.locator(":scope > summary").click();
   await history.getByRole("link", { name: "Sample Undated Tradition", exact: true }).waitFor();
-  assert.equal(await history.getByRole("link", { name: "Sample Event", exact: true }).count(), 0);
+  const events = history.locator('[data-codex-group="event"]');
+  const sampleEvent = events.getByRole("link", { name: "Sample Event", exact: true });
+  assert.equal(await sampleEvent.isVisible(), false);
+  await events.getByText("Events", { exact: true }).click();
+  await sampleEvent.click();
+  await heading(page, "Sample Event");
+  await page.goBack();
+  await sampleEvent.waitFor();
   const races = groups.filter({ has: page.getByText("Races", { exact: true }) });
   await races.locator("summary").click();
   await races.getByRole("link", { name: "Sample Race", exact: true }).waitFor();
-  await groups.locator("summary").filter({ hasText: "Faction" }).click();
+  await summaries.filter({ hasText: /^Faction$/ }).click();
   await groups.getByRole("link", { name: "Sample Faction", exact: true }).waitFor();
 
   const search = page.getByRole("searchbox");
@@ -82,7 +90,7 @@ test("reader groups and search work while authoring routes stay unavailable", as
   assert.deepEqual(failures, []);
 });
 
-test("reader search matches article titles only after publication", async (t) => {
+test("reader search matches article titles and alternate names after publication", async (t) => {
   const { page, failures } = await openPage(t);
   await page.goto(authorURL + "#directory");
   const fixture = structuredClone(alerionPreview);
@@ -110,7 +118,7 @@ test("reader search matches article titles only after publication", async (t) =>
   const links = page.locator(".reader-search-results a");
   await links.first().waitFor();
   assert.deepEqual(await links.evaluateAll((entries) => entries.map((link) => link.getAttribute("href"))),
-    ["#article/search-title", "#article/search-prefix"]);
+    ["#article/search-title", "#article/search-prefix", "#article/search-alias"]);
   await links.nth(1).click();
   await heading(page, "Sable Visit");
   await search.fill("Iona");
@@ -152,9 +160,9 @@ test("author removal can be canceled, then reflected in an editable save and rea
   await page.goto(published + "#map");
   await heading(page, "Map");
   const pins = page.locator("[data-map-pin]");
-  await pins.first().waitFor();
+  await pins.first().waitFor({ state: "attached" });
   assert.deepEqual(await pins.evaluateAll((markers) => markers.map((marker) => marker.dataset.mapPin)),
-    ["sample-site-b", "sample-region", "demo-beacon-harbor"]);
+    alerionPreview.map.pins.map(({ articleId }) => articleId).filter((id) => id !== "sample-site-a"));
   assert.equal(await page.locator("[data-author-only]").count(), 0);
   await page.goto(published + "#article/sample-site-b");
   await heading(page, "Sample Site B");
@@ -202,6 +210,54 @@ test("starter prompts are optional, preserve existing text, and work without fac
   assert.deepEqual(failures, []);
 });
 
+test("an older backup can add an Era template and publish it to History and The Book of Time", async (t) => {
+  const { page, failures } = await openPage(t);
+  await page.goto(authorURL + "#new");
+  const defaultNames = await page.getByLabel("Article type", { exact: true }).locator("option").allTextContents();
+  assert.deepEqual(defaultNames.slice(-5), ["Polity", "Institution or Order", "Geographic Feature", "Era", "Culture & Beliefs"]);
+
+  const backup = structuredClone(alerionPreview);
+  backup.title = "Older template backup";
+  backup.types = [...mapDemo.types];
+  backup.articles = mapDemo.articles;
+  backup.map = mapDemo.map;
+  backup.types.push({ id: "my-polity", name: "Polity", fields: [{ id: "custom-seat", name: "Custom seat", kind: "text" }] });
+  await page.locator("#import-file").setInputFiles({
+    name: "older.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await heading(page, backup.title);
+  await openCodexCategory(page, "History");
+  await page.getByRole("button", { name: "Article types", exact: true }).click();
+  const starter = page.getByLabel("Starter template", { exact: true });
+  assert.equal(await starter.getByRole("option", { name: "Polity", exact: true }).count(), 0);
+  await starter.selectOption("era");
+  await page.getByRole("button", { name: "Add template", exact: true }).click();
+  assert.equal(await starter.getByRole("option", { name: "Era", exact: true }).count(), 0);
+
+  await page.getByRole("button", { name: "New article", exact: true }).click();
+  await page.getByLabel("Article type", { exact: true }).selectOption("era");
+  await page.getByLabel("Title", { exact: true }).fill("Sample Lantern Era");
+  await page.getByLabel("Historical scope").fill("Test region");
+  await page.getByText("Section starters", { exact: true }).click();
+  await page.getByRole("button", { name: "Insert section starters" }).click();
+  assert.match(await page.getByLabel("Body", { exact: true }).inputValue(), /## Period and scope/);
+  await page.getByLabel("Date label").fill("c. 45–30 years ago");
+  await page.getByLabel("Start (years before present)").fill("45");
+  await page.getByLabel("End (years before present)").fill("30");
+  await page.getByLabel("Approximate date").check();
+  await page.getByLabel("Publication status").selectOption("approved");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await heading(page, "Sample Lantern Era");
+
+  const published = await snapshot(t, page, "Publish reader copy", "era-reader.html");
+  await page.goto(published + "#directory?codex=history");
+  await page.getByRole("link", { name: "Sample Lantern Era", exact: true }).waitFor();
+  await page.goto(published + "#timeline");
+  const entry = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Sample Lantern Era", exact: true }) });
+  await entry.getByText("c. 45–30 years ago", { exact: false }).waitFor();
+  assert.deepEqual(failures, []);
+});
+
 test("source-aware publishing excludes unpublished entries, links, pins, and private author fields", async (t) => {
   const { page, failures } = await openPage(t);
   await page.goto(authorURL + "#directory");
@@ -233,7 +289,7 @@ test("source-aware publishing excludes unpublished entries, links, pins, and pri
   assert.deepEqual(publicA.links, ["sample-faction"]);
   assert.equal(Object.hasOwn(publicA.values, "demo-related"), false);
   assert.deepEqual(payload.map.pins.map(({ articleId }) => articleId),
-    [a.id, "sample-region", "demo-beacon-harbor"]);
+    fixture.map.pins.map(({ articleId }) => articleId).filter((id) => ![b.id, restricted.id].includes(id)));
   assert.deepEqual(failures, []);
 });
 

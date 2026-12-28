@@ -29,7 +29,7 @@ test("Back restores the open Codex groups and the directory position", async (t)
   const locations = page.locator('[data-codex-group="location"]');
   const factions = page.locator('[data-codex-group="faction"]');
   await locations.locator("summary").click();
-  await factions.locator("summary").click();
+  await factions.locator(":scope > summary").click();
   const faction = factions.getByRole("link", { name: "Sample Faction", exact: true });
   const top = await openEntryAtScroll(page, faction, "Sample Faction");
 
@@ -75,10 +75,69 @@ test("Codex cards link through their whole body and the region outline has one O
   assert.equal(await character.getAttribute("aria-expanded"), "true");
   assert.equal(await card.evaluate((link) => link === document.activeElement), true);
 
-  const glance = page.getByRole("region", { name: "At a glance" });
-  await glance.getByRole("link", { name: "Sample Survey Region", exact: true }).click();
+  await page.getByRole("button", { name: "Geography", exact: true }).click();
+  await page.getByRole("link", { name: "Browse Geography", exact: true }).click();
+  await page.getByRole("link", { name: "Sample Survey Region", exact: true }).click();
   const outline = page.getByRole("navigation", { name: "Article contents" });
   assert.equal(await outline.getByRole("link", { name: "Overview", exact: true }).count(), 1);
   await outline.getByRole("link", { name: "Top of article", exact: true }).waitFor();
+  assert.deepEqual(failures, []);
+});
+
+test("the local Codex filter finds affiliated entries and restores the filter and focus on Back", async (t) => {
+  const { page, failures } = await openReader(t, "#directory?codex=faction");
+  const directory = page.locator(".reader-directory");
+  const filter = directory.getByRole("textbox", { name: "Filter this directory", exact: true });
+  const status = directory.getByRole("status");
+  const faction = directory.locator('[data-codex-group="faction"]');
+  const subgroup = faction.locator('[data-codex-group="faction/demo-ebbwater-compact"]');
+  const office = subgroup.getByRole("link", { name: "Inlet Charting Office", exact: true });
+  assert.equal(await faction.getAttribute("open"), "");
+  assert.equal(await subgroup.getAttribute("open"), null);
+
+  await filter.fill("inlet charting");
+  await status.getByText(/^1 of \d+ articles matches$/).waitFor();
+  await office.waitFor();
+  assert.equal(await faction.getByRole("link", { name: "Sample Faction", exact: true }).count(), 0);
+  assert.equal(new URL(page.url()).hash, "#directory?codex=faction");
+  await office.press("Enter");
+  await page.getByRole("heading", { name: "Inlet Charting Office", exact: true }).waitFor();
+  await page.goBack();
+  await office.waitFor();
+  assert.equal(await filter.inputValue(), "inlet charting");
+  assert.equal(await office.evaluate((link) => link === document.activeElement), true);
+
+  await filter.fill("nothing matches this title");
+  await status.getByText(/^0 of \d+ articles match$/).waitFor();
+  await faction.waitFor({ state: "hidden" });
+  await directory.getByRole("button", { name: "Clear filter", exact: true }).click();
+  assert.equal(await filter.inputValue(), "");
+  assert.equal(await filter.evaluate((input) => input === document.activeElement), true);
+  assert.equal(await faction.getAttribute("open"), "");
+  assert.equal(await subgroup.getAttribute("open"), null);
+  assert.deepEqual(failures, []);
+});
+
+test("reader breadcrumbs follow Codex ancestry and section links keep their route on a narrow screen", async (t) => {
+  const { page, failures } = await openReader(t, "#article/demo-inlet-charting-office?pin=0");
+  const trail = page.getByRole("navigation", { name: "Article breadcrumb", exact: true });
+  assert.deepEqual(await trail.getByRole("link").allTextContents(), ["World Codex", "Faction", "Groups"]);
+  assert.equal(await trail.getByRole("link", { name: "Groups", exact: true }).getAttribute("href"), "#directory?codex=groups");
+  const toc = page.getByRole("navigation", { name: "Article contents", exact: true });
+  const sectionLink = toc.getByRole("link", { name: "Structure and membership", exact: true });
+  const section = page.getByRole("heading", { name: "Structure and membership", exact: true });
+  await sectionLink.press("Enter");
+  await page.waitForURL(/section=body-structure-and-membership&pin=0$/);
+  assert.equal(await section.evaluate((heading) => heading === document.activeElement), true);
+  assert.equal(await sectionLink.getAttribute("aria-current"), "location");
+
+  const permalink = page.getByRole("link", { name: "Link to Offices and seats section", exact: true });
+  const href = await permalink.getAttribute("href");
+  assert.equal(href, "#article/demo-inlet-charting-office?section=body-offices-and-seats&pin=0");
+  await page.goto(readerURL + href);
+  const offices = page.getByRole("heading", { name: "Offices and seats", exact: true });
+  await offices.waitFor();
+  assert.equal(await offices.evaluate((heading) => heading === document.activeElement), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(failures, []);
 });

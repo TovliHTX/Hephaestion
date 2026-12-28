@@ -54,7 +54,7 @@ test("the offline reader can browse, follow an inline link, explore the map, and
 
   // Date filters affect the dated rows and leave entries without dates available to read.
   await home.click();
-  await button("Event").click();
+  await button("History").click();
   await link("View timeline").click();
   await heading("The Book of Time");
   await page.getByLabel("Category", { exact: true }).selectOption({ label: "Event" });

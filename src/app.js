@@ -32,7 +32,7 @@
   let readTimelineFilters = null;
   let preferredTheme;
   const viewHistory = new Map();
-  const returnLinks = ".timeline-preview a, .wiki-timeline a, .codex-feature-link";
+  const returnLinks = ".timeline-preview a, .wiki-timeline a, .codex-feature-link, .codex-directory-link, .reader-search-results a, [data-edition=reader] [data-map-result-pin]";
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -128,14 +128,28 @@
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
+  function linksTo(href) {
+    return [...view.querySelectorAll(returnLinks)].filter((link) => link.getAttribute("href") === href);
+  }
+
   function rememberView(trigger = document.activeElement) {
     const { route } = currentRoute();
     const state = { hash: activeHash, left: window.scrollX, top: window.scrollY };
     if (!route) {
       state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+      state.homeFactionGroups = [...view.querySelectorAll("[data-home-faction-group][open]")]
+        .map((group) => group.dataset.homeFactionGroup);
     } else if (route === "directory" && !authoring) {
       state.openGroups = [...view.querySelectorAll("[data-codex-group][open]")]
         .map((group) => group.dataset.codexGroup);
+      const filter = view.querySelector("#reader-codex-filter");
+      if (filter?.value.trim()) {
+        state.directoryFilter = {
+          value: filter.value,
+          unfilteredOpenGroups: [...view.querySelectorAll("[data-codex-unfiltered-open]")]
+            .map((group) => group.dataset.codexGroup),
+        };
+      }
     } else if (route === "timeline") {
       state.timelineFilters = readTimelineFilters?.();
     } else if (route === "map" && mapReader) {
@@ -143,14 +157,17 @@
     } else if (route !== "article" || !view.querySelector(".article-mini-timeline")) {
       return;
     }
-    if (trigger?.matches(returnLinks)) state.focusHref = trigger.getAttribute("href");
+    if (trigger?.matches(returnLinks)) {
+      state.focusHref = trigger.getAttribute("href");
+      state.focusLinkIndex = linksTo(state.focusHref).indexOf(trigger);
+    }
     viewHistory.set(activeHistoryIndex, state);
   }
 
   function restoreViewPosition(state, focus) {
     if (focus) {
-      const link = state.focusHref && [...view.querySelectorAll(returnLinks)]
-        .find((item) => item.getAttribute("href") === state.focusHref);
+      const candidates = state.focusHref ? linksTo(state.focusHref) : [];
+      const link = candidates[state.focusLinkIndex] ?? candidates[0];
       (link || view).focus({ preventScroll: true });
     }
     window.scrollTo(state.left, state.top);
@@ -190,6 +207,9 @@
       return;
     }
     renderView(focus);
+    if (trigger?.matches(".map-widget-link")) {
+      mapReader?.unfold();
+    }
   }
 
   function handleHistoryChange() {
@@ -247,7 +267,8 @@
   function articlesInCodex(category) {
     if (!category) return workspace.articles;
     const types = new Map(workspace.types.map((type) => [type.id, type]));
-    return workspace.articles.filter((article) => WikiCodex.categoryFor(types.get(article.typeId), article) === category.id);
+    const categories = new Set([category.id, ...WikiCodex.childrenOf(category.id).map(({ id }) => id)]);
+    return workspace.articles.filter((article) => categories.has(WikiCodex.categoryFor(types.get(article.typeId), article)));
   }
 
   function renderDirectory() {
@@ -276,7 +297,7 @@
     if (route === "map" && mapReader) {
       mapReader.restoreFilters(viewState?.mapFilters);
       mapReader.select(mapLocation, pinIndex, focus);
-      if (viewState) restoreViewPosition(viewState, false);
+      if (viewState) restoreViewPosition(viewState, focus && Boolean(viewState.focusHref));
       return;
     }
 
@@ -299,15 +320,20 @@
     else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
     else if (route === "directory") {
       if (authoring) renderBrowse(codexCategory);
-      else renderReaderDirectory(id, query, codexCategory, viewState?.openGroups);
+      else renderReaderDirectory(id, query, codexCategory, viewState?.openGroups, viewState?.directoryFilter);
     } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
     else if (route === "timeline") {
-      view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
-      readTimelineFilters = WikiTimeline.mount(view, viewState?.timelineFilters);
+      const savedFilters = authoring ? undefined : history.state?.timelineFilters;
+      view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink, authoring });
+      readTimelineFilters = WikiTimeline.mount(view, viewState?.timelineFilters ?? savedFilters, {
+        onApply: authoring ? undefined : (timelineFilters) => {
+          history.replaceState({ ...history.state, timelineFilters }, "");
+        },
+      });
     } else if (authoring && route === "map-edit") renderMapEditor();
     else if (authoring && route === "registry") WikiRegistry.mount(view);
     else if (route) renderMissing();
-    else renderOverview(viewState?.homeCategory);
+    else renderOverview(viewState?.homeCategory, viewState?.homeFactionGroups);
 
     if (authoring && typeFilter && articleList) renderDirectory();
     focusArticleSection(renderedArticle ? section : "", focus, route === "map" ? undefined : viewState);
@@ -315,7 +341,7 @@
       mapReader = WikiMap.mountReader(view, workspace, { html });
       mapReader?.restoreFilters(viewState?.mapFilters);
       mapReader?.select(mapLocation, pinIndex, focus);
-      if (viewState) restoreViewPosition(viewState, false);
+      if (viewState) restoreViewPosition(viewState, focus && Boolean(viewState.focusHref));
     }
   }
 
@@ -347,9 +373,9 @@
     }
   }
 
-  function renderOverview(activeCategory) {
+  function renderOverview(activeCategory, openFactionGroups) {
     view.innerHTML = WikiHome.render(workspace, { html });
-    WikiHome.mount(view, workspace, { html, activeCategory });
+    WikiHome.mount(view, workspace, { html, activeCategory, openFactionGroups });
   }
 
   function renderMapEditor() {
@@ -363,7 +389,11 @@
 
   function codexCategoryNotice(category) {
     if (!category) return "";
-    return `<p><strong>${html(category.label)}</strong> · <a href="#directory">All categories</a></p>`;
+    const parent = WikiCodex.categories.find(({ id }) => id === category.parentId);
+    return `<p><strong>${html(category.label)}</strong>
+      ${parent ? ` · <a href="${html(directoryHash("", "", parent.id))}">Back to ${html(parent.label)}</a>` : ""}
+      · <a href="#directory">All categories</a>
+      ${category.id === "history" ? ' · <a href="#timeline">The Book of Time</a>' : ""}</p>`;
   }
 
   function renderBrowse(category) {
@@ -377,18 +407,51 @@
     </section>`;
   }
 
-  function renderReaderDirectory(typeId, query, category, openGroups) {
+  function renderReaderSearch(typeId, searchTerm, category) {
+    const selectedType = workspaceType(typeId);
+    const articles = articlesInCodex(category);
+    const types = new Set(articles.map((article) => article.typeId));
+    const options = workspace.types
+      .filter((type) => types.has(type.id) || type === selectedType)
+      .sort((left, right) => left.name.localeCompare(right.name))
+      .map(({ id, name }) => option(id, name, typeId)).join("");
+    const results = WikiSearch.findMatches(articles, searchTerm, selectedType?.id, { includeAliases: true });
+    const list = results.map(({ article, alias }) => {
+      const text = WikiSearch.snippet(WikiArticle.summary(workspace, article).text);
+      return `<li>${relatedLink(article)}
+        ${alias ? `<p class="muted">Alternate name: ${html(alias)}</p>` : ""}
+        ${text ? `<p>${html(text)}</p>` : ""}</li>`;
+    }).join("");
+    const count = results.length === 0 ? "No matches" : `${results.length} ${results.length === 1 ? "match" : "matches"}`;
+    const empty = selectedType
+      ? `<p>No ${html(selectedType.name)} articles match this search.
+          <a href="${html(directoryHash("", searchTerm, category?.id))}">Show all types</a></p>`
+      : "<p>Try a shorter title or an alternate name.</p>";
+    view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
+      <h1 id="reader-directory-title">Search results</h1>
+      ${codexCategoryNotice(category)}
+      <div class="reader-search-tools">
+        <label for="reader-search-type">Article type
+          <select id="reader-search-type" aria-describedby="reader-search-count">
+            ${option("", "All types", selectedType?.id ?? "")}${options}
+          </select>
+        </label>
+        <a class="button secondary" href="${html(directoryHash("", "", category?.id))}">Clear search</a>
+      </div>
+      <p id="reader-search-count" class="muted">${count} for “${html(searchTerm)}”</p>
+      ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : empty}
+    </section>`;
+    const filter = view.querySelector("#reader-search-type");
+    filter.addEventListener("change", () => {
+      navigate(directoryHash(filter.value, searchTerm, category?.id), false, false);
+      view.querySelector("#reader-search-type").focus({ preventScroll: true });
+    });
+  }
+
+  function renderReaderDirectory(typeId, query, category, openGroups, initialFilter) {
     const searchTerm = query.trim();
     if (searchTerm) {
-      const results = WikiSearch.rank(articlesInCodex(category), searchTerm, typeId);
-      const list = results.map((article) => `<li>${relatedLink(article)}</li>`).join("");
-      const count = results.length === 0 ? "No matches" : `${results.length} ${results.length === 1 ? "match" : "matches"}`;
-      view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
-        <h1 id="reader-directory-title">Search results</h1>
-        ${codexCategoryNotice(category)}
-        <p class="muted">${count} for “${html(searchTerm)}”</p>
-        ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : ""}
-      </section>`;
+      renderReaderSearch(typeId, searchTerm, category);
       return;
     }
 
@@ -400,26 +463,107 @@
       grouped.get(categoryId).push(article);
     }
 
-    const categories = category ? [category] : [...WikiCodex.categories];
+    const categories = category ? [category] : [...WikiCodex.topLevelCategories];
     if (!category && grouped.has("")) categories.push({ id: "", label: "Uncategorized" });
     const selectedType = types.get(typeId);
     const restoredGroups = openGroups ? new Set(openGroups) : null;
-    const groups = categories.map(({ id, label }) => {
-      const entries = grouped.get(id) ?? [];
-      const open = restoredGroups ? restoredGroups.has(id) : category || (selectedType && (
-        WikiCodex.categoryFor(selectedType) === id || entries.some((article) => article.typeId === selectedType.id)
-      ));
-      const list = entries.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
+    const affiliations = WikiCodex.factionGroups(workspace, types);
+    const affiliated = new Set([...affiliations.values()].flatMap(({ groups }) => groups.map(({ id }) => id)));
+    const hasSelectedType = (id) => selectedType && (
+      WikiCodex.categoryFor(selectedType) === id || grouped.get(id)?.some((article) => article.typeId === selectedType.id)
+    );
+    function renderFactionSubgroup(faction) {
+      const affiliation = affiliations.get(faction.id);
+      if (!affiliation) return "";
+      const key = `faction/${faction.id}`;
+      const open = restoredGroups?.has(key) ?? (selectedType && affiliation.groups.some((group) => group.typeId === selectedType.id));
+      return `<details class="reader-directory-group faction-directory-subgroup" data-codex-group="${html(key)}"${open ? " open" : ""}>
+        <summary>Groups affiliated with ${html(faction.title)}</summary>
+        <ul>${sortByTitle(affiliation.groups).map((group) =>
+          `<li data-codex-entry><a class="codex-directory-link" href="${articleHash(group.id)}">${html(group.title)}</a></li>`,
+        ).join("")}</ul>
+      </details>`;
+    }
+    function renderGroup({ id, label }) {
+      const entries = (grouped.get(id) ?? []).filter((article) =>
+        id !== "groups" || category?.id === "groups" || !affiliated.has(article.id),
+      );
+      const children = WikiCodex.childrenOf(id);
+      const open = restoredGroups ? restoredGroups.has(id)
+        : category?.id === id || hasSelectedType(id) || children.some((child) => hasSelectedType(child.id));
+      const list = entries.map((article) => `<li data-codex-entry><a class="codex-directory-link"
+        href="${articleHash(article.id)}">${html(article.title)}</a>
+        ${id === "faction" ? renderFactionSubgroup(article) : ""}</li>`).join("");
       return `<details class="reader-directory-group" data-codex-group="${html(id)}"${open ? " open" : ""}>
         <summary>${html(label)}</summary>
-        ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
+        ${list ? `<ul>${list}</ul>` : children.length ? "" : '<p class="muted">No articles in this category yet.</p>'}
+        ${children.map(renderGroup).join("")}
       </details>`;
-    }).join("");
+    }
     view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
       <h1 id="reader-directory-title">World Codex</h1>
       ${codexCategoryNotice(category)}
-      <div class="reader-directory-groups">${groups}</div>
+      <div class="reader-codex-filter">
+        <label for="reader-codex-filter">Filter this directory
+          <input id="reader-codex-filter" type="text" autocomplete="off" aria-controls="reader-codex-entries">
+        </label>
+        <button class="secondary" type="button" data-clear-codex-filter>Clear filter</button>
+      </div>
+      <p class="muted reader-codex-count" data-codex-count role="status"></p>
+      <div id="reader-codex-entries" class="reader-directory-groups">${categories.map(renderGroup).join("")}</div>
     </section>`;
+    mountReaderDirectoryFilter(initialFilter, restoredGroups);
+  }
+
+  function mountReaderDirectoryFilter(initialFilter, restoredGroups) {
+    const filter = view.querySelector("#reader-codex-filter");
+    const clear = view.querySelector("[data-clear-codex-filter]");
+    const count = view.querySelector("[data-codex-count]");
+    const groups = [...view.querySelectorAll("[data-codex-group]")];
+    const normalize = (value) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+    const entries = [...view.querySelectorAll("[data-codex-entry]")].reverse().map((item) => ({
+      item,
+      title: normalize(item.querySelector(":scope > a").textContent),
+    }));
+    let filtering = Boolean(initialFilter);
+    if (initialFilter) {
+      filter.value = initialFilter.value;
+      const unfiltered = new Set(initialFilter.unfilteredOpenGroups);
+      for (const group of groups) {
+        group.toggleAttribute("data-codex-unfiltered-open", unfiltered.has(group.dataset.codexGroup));
+      }
+    }
+
+    function applyFilter(openGroups) {
+      const term = normalize(filter.value);
+      if (term && !filtering) {
+        for (const group of groups) group.toggleAttribute("data-codex-unfiltered-open", group.open);
+      }
+      let matches = 0;
+      for (const { item, title } of entries) {
+        const matched = title.includes(term);
+        if (matched) matches += 1;
+        item.hidden = !matched && !item.querySelector("[data-codex-entry]:not([hidden])");
+      }
+      for (const group of groups) {
+        group.hidden = Boolean(term) && !group.querySelector("[data-codex-entry]:not([hidden])");
+        if (term) group.open = !group.hidden && (!openGroups || openGroups.has(group.dataset.codexGroup));
+        else if (filtering) group.open = group.hasAttribute("data-codex-unfiltered-open");
+      }
+      filtering = Boolean(term);
+      clear.disabled = !filter.value;
+      count.textContent = term
+        ? `${matches} of ${entries.length} articles ${matches === 1 ? "matches" : "match"}`
+        : `${entries.length} ${entries.length === 1 ? "article" : "articles"}`;
+    }
+
+    filter.addEventListener("input", () => applyFilter());
+    clear.addEventListener("click", () => {
+      filter.value = "";
+      applyFilter();
+      filter.focus();
+    });
+    applyFilter(initialFilter && restoredGroups);
   }
 
   function renderMissing() {
@@ -440,11 +584,13 @@
       authoring,
       pinIndex,
       sectionHref: (id) => articleHash(article.id, id, pinIndex),
+      directoryHref: (id) => directoryHash("", "", id),
     });
+    if (!authoring) WikiMedia.mountReader(view);
   }
 
   function renderRemovalReview(articleId, pinIndex) {
-    const { target, inbound, pinCount } = WikiRetire.review(workspace, articleId);
+    const { target, inbound, pinCount, areaCount } = WikiRetire.review(workspace, articleId);
     const items = [...inbound].sort((a, b) => a.article.title.localeCompare(b.article.title)).map(({ article, linked, inlineLinked, fields }) => {
       const references = fields.map((field) => html(field.name)).join(", ");
       return `<li>
@@ -463,6 +609,7 @@
       <h2>Articles affected</h2>
       ${items ? `<ul class="link-list">${items}</ul>` : '<p class="muted">No other articles link to this entry.</p>'}
       <p>${pinCount} linked map ${pinCount === 1 ? "pin" : "pins"} will be removed.</p>
+      ${areaCount ? `<p>${areaCount} linked map ${areaCount === 1 ? "area" : "areas"} will be removed.</p>` : ""}
       <p class="muted">Save an author copy or publish a reader copy to carry this change forward.</p>
       <div class="actions">
         <button type="button" class="danger" data-action="confirm-removal" data-id="${html(articleId)}">Remove article</button>
@@ -673,6 +820,7 @@
   }
 
   function renderTypes() {
+    const availableTemplates = WikiTemplates.missingTypes(workspace.types);
     const rows = workspace.types.map((type) => {
       const count = workspace.articles.filter((article) => article.typeId === type.id).length;
       return `<li class="field-row"><div><strong>${html(type.name)}</strong>
@@ -684,6 +832,13 @@
       <h1 id="types-title">Article types</h1><p>Use types to give related articles a common set of optional fields.</p>
       <ul class="entry-list">${rows}</ul>
       <div class="actions"><button type="button" data-action="new-type">New article type</button></div>
+      ${availableTemplates.length ? `<div class="form-row">
+        <label for="type-template">Starter template</label>
+        <div class="actions">
+          <select id="type-template">${availableTemplates.map(({ id, name }) => option(id, name)).join("")}</select>
+          <button type="button" class="secondary" data-action="add-type-template">Add template</button>
+        </div>
+      </div>` : ""}
     </section>`;
   }
 
@@ -872,6 +1027,19 @@
       case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
+      case "add-type-template": {
+        if (currentRoute().route !== "types") return;
+        const templateId = view.querySelector("#type-template").value;
+        const type = WikiTemplates.missingTypes(workspace.types).find(({ id }) => id === templateId);
+        if (!type) return;
+        try {
+          commitChange({ ...workspace, types: [...workspace.types, type] }, "#types",
+            `${type.name} added. Save an author copy to keep your changes.`);
+        } catch (error) {
+          announce(error.message);
+        }
+        break;
+      }
       case "edit-type": navigate(`#type/${id}`); break;
       case "save-html": downloadWorkspace("author"); break;
       case "publish-reader": downloadWorkspace("reader"); break;
@@ -976,7 +1144,8 @@
   if (typeof ResizeObserver === "function") new ResizeObserver(updateHeaderHeight).observe(siteHeader);
 
   try {
-    history.replaceState({ wikiIndex: activeHistoryIndex }, "");
+    const readerHistory = authoring ? {} : history.state;
+    history.replaceState({ ...readerHistory, wikiIndex: activeHistoryIndex }, "");
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     const embedded = WikiOffline.readEmbedded();
     const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
