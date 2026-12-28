@@ -30,6 +30,29 @@ wiki to keep the image and pins in the offline copy.
 [Open the map demo](examples/map-demo.html) to try two pins with sample
 articles. It is a separate workspace with its own sample content.
 
+Click the homepage map widget to open the full map. Hover over a pin there
+for a brief lore card drawn from the linked article’s
+summary and facts. Move away before the progress bar fills to dismiss the
+preview. Once the bar fills, close it with **×** or click elsewhere on the
+map. Click the pin or the card’s article link to open the entry.
+
+## Article layout
+
+Use `## Heading` in the article body for a major section and
+`### Subheading` for a subsection. You can use up to six hash marks for
+deeper levels. These headings appear in the left-hand article outline.
+The infobox uses the populated fields from the article's type, including
+references to other articles.
+
+### Article images
+
+In **Edit article**, add up to four local PNG, JPEG, WebP, or GIF files.
+Each file can be up to 2 MB, with a 10 MB total for article media in the
+workspace. Add a description and an optional caption. The first attachment
+appears in the infobox, and additional attachments appear under **Media**.
+GIFs play when a reader chooses **Play GIF**. Downloading the wiki embeds
+the files for offline reading.
+
 ## Homepage appearance
 
 The homepage reads the optional `appearance` object in the workspace JSON. To

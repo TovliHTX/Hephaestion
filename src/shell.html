@@ -6,6 +6,8 @@
   <title>Hephastion</title>
   <!-- WIKI_DATA -->
   <!-- WIKI_MAP_STYLES -->
+  <!-- WIKI_ARTICLE_STYLES -->
+  <!-- WIKI_MEDIA_STYLES -->
   <style>
     :root {
       color-scheme: light;
@@ -390,8 +392,14 @@
           to { background-position: 0% 50%; }
         }
         #search:hover:placeholder-shown::placeholder { color: transparent; }
-        #search:hover:placeholder-shown + .search-hint {
-          display: block;
+        #search:hover:placeholder-shown + .search-hint { display: block; }
+        .map-widget-link:hover #widget-map {
+          inline-size: fit-content;
+          max-inline-size: 100%;
+          text-decoration: none;
+        }
+        #search:hover:placeholder-shown + .search-hint,
+        .map-widget-link:hover #widget-map {
           color: transparent;
           background-image: linear-gradient(100deg,
             var(--muted) 39%, var(--amber-text) 48% 52%, var(--muted) 61%);

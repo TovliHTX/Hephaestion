@@ -3,6 +3,9 @@ const WikiModel = (() => {
   const MAX_NAME = 200;
   const MAX_MAP_BYTES = 3 * 1024 * 1024;
   const MAX_MAP_PINS = 150;
+  const MAX_ARTICLE_MEDIA = 4;
+  const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
+  const MAX_WORKSPACE_MEDIA_BYTES = 10 * 1024 * 1024;
   const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
 
   function createId() {
@@ -131,6 +134,7 @@ const WikiModel = (() => {
       aliases: [...new Set(aliases)],
       links: [...new Set(links)],
       values,
+      media: normalizeArticleMedia(article.media, label),
     };
   }
 
@@ -158,28 +162,48 @@ const WikiModel = (() => {
     return { introduction, theme: appearance.theme, background: appearance.background };
   }
 
-  function mapImage(value) {
-    const maximumLength = Math.ceil(MAX_MAP_BYTES / 3) * 4 + 32;
-    if (typeof value !== "string") throw new Error("Use a PNG, JPEG, or WebP map image.");
-    if (value.length > maximumLength) throw new Error("Map images must be 3 MB or smaller.");
-    const format = /^data:image\/(png|jpeg|webp);base64,/.exec(value);
+  function rasterImage(value, label, maxBytes, allowGif) {
+    const invalid = () => new Error(`${label} must be an embedded PNG, JPEG, WebP${allowGif ? ", or GIF" : ""} image.`);
+    const tooLarge = () => new Error(`${label} must be ${maxBytes / (1024 * 1024)} MB or smaller.`);
+    const maximumLength = Math.ceil(maxBytes / 3) * 4 + 32;
+    if (typeof value !== "string") throw invalid();
+    if (value.length > maximumLength) throw tooLarge();
+    const format = /^data:image\/(png|jpeg|webp|gif);base64,/.exec(value);
     const encoded = format && value.slice(format[0].length);
-    if (!encoded || encoded.length < 16 || encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded)) {
-      throw new Error("Use a PNG, JPEG, or WebP map image.");
+    if (!encoded || (!allowGif && format[1] === "gif") || encoded.length < 16 ||
+        encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded)) {
+      throw invalid();
     }
-    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
-    if (encoded.length / 4 * 3 - padding > MAX_MAP_BYTES) {
-      throw new Error("Map images must be 3 MB or smaller.");
-    }
+    if (rasterBytes(value) > maxBytes) throw tooLarge();
 
     const header = atob(encoded.slice(0, 16));
     const matchesFormat = {
       png: header.startsWith("\x89PNG\r\n\x1a\n"),
       jpeg: header.startsWith("\xff\xd8\xff"),
       webp: header.startsWith("RIFF") && header.slice(8, 12) === "WEBP",
+      gif: header.startsWith("GIF87a") || header.startsWith("GIF89a"),
     };
-    if (!matchesFormat[format[1]]) throw new Error("The map image format and data do not match.");
+    if (!matchesFormat[format[1]]) throw new Error(`${label} format and data do not match.`);
     return value;
+  }
+
+  function rasterBytes(image) {
+    const encodedLength = image.length - image.indexOf(",") - 1;
+    const padding = image.endsWith("==") ? 2 : image.endsWith("=") ? 1 : 0;
+    return encodedLength / 4 * 3 - padding;
+  }
+
+  function normalizeArticleMedia(input, label) {
+    if (input === undefined) return [];
+    return Array.from(array(input, `${label} media`, MAX_ARTICLE_MEDIA), (item, index) => {
+      const mediaLabel = `${label} image ${index + 1}`;
+      const asset = record(item, mediaLabel);
+      return {
+        image: rasterImage(asset.image, mediaLabel, MAX_MEDIA_BYTES, true),
+        alt: string(asset.alt, `${mediaLabel} description`, 500).trim(),
+        caption: string(asset.caption, `${mediaLabel} caption`, 500).trim(),
+      };
+    });
   }
 
   function mapCoordinate(value, label) {
@@ -192,7 +216,7 @@ const WikiModel = (() => {
   function normalizeMap(input, articlesById) {
     if (input === undefined || input === null) return null;
     const map = record(input, "Map");
-    const image = mapImage(map.image);
+    const image = rasterImage(map.image, "Map image", MAX_MAP_BYTES, false);
     const alt = string(map.alt, "Map description", 500).trim();
     const pins = Array.from(array(map.pins, "Map pins", MAX_MAP_PINS), (inputPin, index) => {
       const label = `Map pin ${index + 1}`;
@@ -230,7 +254,12 @@ const WikiModel = (() => {
     );
     const articlesById = indexById(articles, "Articles");
 
+    let mediaBytes = 0;
     for (const article of articles) {
+      for (const asset of article.media) mediaBytes += rasterBytes(asset.image);
+      if (mediaBytes > MAX_WORKSPACE_MEDIA_BYTES) {
+        throw new Error("Article media exceeds the workspace limit of 10 MB.");
+      }
       for (const targetId of outgoingForType(typesById.get(article.typeId), article)) {
         if (!articlesById.has(targetId)) {
           throw new Error(`"${article.title}" refers to unknown article "${targetId}".`);
@@ -258,5 +287,8 @@ const WikiModel = (() => {
     return workspace.articles.filter(article => outgoingForType(typesById.get(article.typeId), article).includes(articleId));
   }
 
-  return { MAX_MAP_BYTES, MAX_MAP_PINS, createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
+  return {
+    MAX_MAP_BYTES, MAX_MAP_PINS, MAX_ARTICLE_MEDIA, MAX_MEDIA_BYTES, createId, createWorkspace,
+    validateWorkspace, getOutgoing, getBacklinks,
+  };
 })();

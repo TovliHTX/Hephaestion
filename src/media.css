@@ -1,0 +1,77 @@
+.media-figure {
+  display: grid;
+  gap: .45rem;
+  justify-items: start;
+  margin: 0;
+  min-width: 0;
+}
+
+.media-image,
+.media-thumbnail {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: .2rem;
+}
+
+.media-image { max-height: 34rem; }
+.media-figure--compact .media-image { max-height: 18rem; }
+.media-thumbnail { max-height: 8rem; }
+
+.media-figure figcaption {
+  color: var(--muted);
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+}
+
+.media-thumbnail--animated,
+.media-animation-idle,
+.media-editor-thumb {
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  background: var(--tint);
+}
+
+.media-thumbnail--animated {
+  padding: .35rem .55rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.media-animated { width: 100%; min-width: 0; }
+
+.media-animation-idle {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+  padding: .7rem .85rem;
+}
+
+.media-animation-live { display: grid; gap: .55rem; justify-items: start; }
+.media-animation-live > div { min-width: 0; max-width: 100%; }
+
+.media-editor,
+.media-editor-list,
+.media-editor-fields { display: grid; gap: .65rem; min-width: 0; }
+.media-editor input[type="file"] { max-width: 100%; }
+
+.media-editor-item {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, 6rem) minmax(0, 1fr);
+  gap: .7rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.media-editor-thumb {
+  display: grid;
+  align-self: start;
+  min-height: 2.75rem;
+  place-items: center;
+  padding: .2rem;
+  color: var(--muted);
+}
+
+.media-editor-fields > button { justify-self: start; }

@@ -11,6 +11,7 @@
   const articleList = document.getElementById("article-list");
   const directory = document.getElementById("article-directory");
   const toolbar = workspaceShell.querySelector(".toolbar");
+  const siteHeader = document.querySelector(".site-header");
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
@@ -22,6 +23,8 @@
   let activeHistoryIndex = history.state?.wikiIndex ?? 0;
   let restoringHistory = false;
   let importing = false;
+  let renderedArticle = null;
+  let disposeMapPreviews = null;
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -34,8 +37,9 @@
     notice.hidden = !message;
   }
 
-  function articleHash(id) {
-    return `#article/${id}`;
+  function articleHash(id, section) {
+    const parameters = section ? `?section=${encodeURIComponent(section)}` : "";
+    return `#article/${id}${parameters}`;
   }
 
   function directoryHash(typeId, query) {
@@ -47,8 +51,8 @@
   function currentRoute() {
     const [path, parameters] = activeHash.slice(1).split("?", 2);
     const [route, id] = path.split("/");
-    const query = new URLSearchParams(parameters).get("q") ?? "";
-    return { route, id, query };
+    const params = new URLSearchParams(parameters);
+    return { route, id, query: params.get("q") ?? "", section: params.get("section") ?? "" };
   }
 
   function option(value, label, selected) {
@@ -175,11 +179,21 @@
   }
 
   function renderView(focus) {
+    const { route, id, query, section } = currentRoute();
+    const article = (route === "article" || route === "edit")
+      ? workspace.articles.find((entry) => entry.id === id)
+      : null;
+    if (route === "article" && article && article === renderedArticle) {
+      focusArticleSection(section, focus);
+      return;
+    }
+
     setEditorChanged(false);
-    const { route, id, query } = currentRoute();
-    const article = workspace.articles.find((entry) => entry.id === id);
+    disposeMapPreviews?.();
+    disposeMapPreviews = null;
+    renderedArticle = route === "article" ? article ?? null : null;
     const type = workspaceType(id);
-    directory.hidden = !route || route === "map" || route === "map-edit";
+    directory.hidden = !route || route === "map" || route === "map-edit" || Boolean(renderedArticle);
     toolbar.hidden = !route;
     setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
@@ -194,8 +208,32 @@
     else if (route) renderMissing();
     else renderOverview();
 
+    if (route === "map") disposeMapPreviews = WikiMap.mountPreviews(view, workspace, { html });
     renderDirectory();
-    if (focus) {
+    focusArticleSection(renderedArticle ? section : "", focus);
+  }
+
+  function updateHeaderHeight() {
+    const height = Math.ceil(siteHeader.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--wiki-header-height", `${height}px`);
+    return height;
+  }
+
+  function focusArticleSection(section, focus) {
+    const heading = section ? document.getElementById(`article-section-${section}`) : null;
+    const target = heading && view.contains(heading) ? heading : null;
+    for (const link of view.querySelectorAll("[data-article-section]")) {
+      if (target && link.dataset.articleSection === section) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    if (target) {
+      target.focus({ preventScroll: true });
+      const top = window.scrollY + target.getBoundingClientRect().top - updateHeaderHeight() - 16;
+      window.scrollTo(0, Math.max(0, top));
+    } else if (focus) {
       window.scrollTo(0, 0);
       view.focus({ preventScroll: true });
     }
@@ -235,41 +273,12 @@
       <span class="muted"> · ${html(workspaceType(article.typeId).name)}</span>`;
   }
 
-  function renderLinks(title, articles, id) {
-    return `<section aria-labelledby="${id}">
-      <h2 id="${id}">${title}</h2>
-      ${articles.length ? `<ul class="link-list">${sortByTitle(articles).map(
-        (article) => `<li>${relatedLink(article)}</li>`,
-      ).join("")}</ul>` : '<p class="muted">None yet</p>'}
-    </section>`;
-  }
-
   function renderArticle(article) {
-    const type = workspaceType(article.typeId);
-    const outgoing = articlesById(WikiModel.getOutgoing(workspace, article));
-    const backlinks = WikiModel.getBacklinks(workspace, article.id);
-    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
-    const facts = type.fields.filter((field) => article.values[field.id]).map((field) => {
-      const value = article.values[field.id];
-      const target = field.kind === "reference" ? workspace.articles.find((entry) => entry.id === value) : null;
-      return `<dt>${html(field.name)}</dt><dd>${target ? relatedLink(target) : html(value)}</dd>`;
-    }).join("");
-    view.innerHTML = `<article class="panel">
-      <p class="eyebrow">${html(type.name)}</p>
-      <h1>${html(article.title)}</h1>
-      ${article.summary ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
-      ${article.aliases.length ? `<p class="muted">Also known as ${article.aliases.map(html).join(", ")}</p>` : ""}
-      <div class="actions">
-        <button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button>
-        ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
-      </div>
-      ${facts ? `<dl class="article-facts">${facts}</dl>` : ""}
-      ${article.body ? `<div class="article-body">${html(article.body)}</div>` : '<p class="muted">This article has no body text yet.</p>'}
-      <div class="article-relations">
-        ${renderLinks("Links from this article", outgoing, "outgoing-links")}
-        ${renderLinks("Referenced by", backlinks, "incoming-links")}
-      </div>
-    </article>`;
+    view.innerHTML = WikiArticleView.render(workspace, article, {
+      html,
+      relatedLink,
+      sectionHref: (id) => articleHash(article.id, id),
+    });
   }
 
   function articlesById(ids) {
@@ -333,7 +342,9 @@
           <textarea id="article-aliases" name="aliases" rows="2" aria-describedby="alias-hint">\n${html(article?.aliases.join("\n") ?? "")}</textarea>
           <p id="alias-hint" class="muted">Enter one alternate name per line.</p></div>
         <div class="form-row"><label for="article-body">Body</label>
-          <textarea id="article-body" name="body" rows="9">\n${html(article?.body ?? "")}</textarea></div>
+          <p id="body-heading-hint" class="muted">Start a line with <code>## Heading</code> or <code>### Subheading</code>. For deeper sections, use up to six <code>#</code> characters.</p>
+          <textarea id="article-body" name="body" rows="9" aria-describedby="body-heading-hint">\n${html(article?.body ?? "")}</textarea></div>
+        <div data-article-media-editor></div>
         <div id="article-fields"></div>
         <div class="form-row">
           <label for="article-link-add">Link to another article</label>
@@ -352,6 +363,9 @@
     </section>`;
 
     const form = view.querySelector("#article-editor");
+    WikiMedia.mountEditor(form.querySelector("[data-article-media-editor]"), article?.media ?? [], {
+      onChange: () => setEditorChanged(true),
+    });
     const drafts = new Map([[typeId, article?.values ?? {}]]);
     let currentTypeId = typeId;
     updateArticleFields(form, typeId, drafts.get(typeId));
@@ -442,6 +456,7 @@
       aliases: [...new Set(form.elements.aliases.value.split("\n").map((alias) => alias.trim()).filter(Boolean))],
       links: [...form.querySelectorAll("[data-target]")].map((link) => link.dataset.target),
       values: readFields(form),
+      media: WikiMedia.getEditorMedia(form.querySelector("[data-article-media-editor]")),
     };
     const articles = form.dataset.id ? workspace.articles.map((item) => item.id === id ? article : item)
       : [...workspace.articles, article];
@@ -571,7 +586,8 @@
 
   view.addEventListener("input", (event) => {
     const formId = event.target.form?.id;
-    if ((formId === "article-editor" || formId === "type-editor") && !event.target.hasAttribute("data-link-picker")) {
+    if ((formId === "article-editor" || formId === "type-editor") &&
+      !event.target.hasAttribute("data-link-picker") && !event.target.closest("[data-article-media-editor]")) {
       setEditorChanged(true);
     }
   });
@@ -613,8 +629,13 @@
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
+  updateHeaderHeight();
+  if (typeof ResizeObserver === "function") new ResizeObserver(updateHeaderHeight).observe(siteHeader);
+  WikiMedia.bindPlayback(view);
+
   try {
     history.replaceState({ wikiIndex: activeHistoryIndex }, "");
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     const embedded = WikiOffline.readEmbedded();
     const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
       : WikiModel.validateWorkspace(embedded);

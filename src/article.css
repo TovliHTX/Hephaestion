@@ -1,0 +1,183 @@
+.article-layout {
+  --article-gutter: clamp(1rem, 3vw, 2.75rem);
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  grid-template-areas: "outline title" "outline reading";
+  align-items: start;
+  column-gap: var(--article-gutter);
+}
+
+.article-layout :where(a, p, dd, dt, li) { overflow-wrap: anywhere; }
+
+.article-heading, .article-reading-grid {
+  min-width: 0;
+  padding-inline: var(--article-gutter);
+  background: var(--surface);
+}
+
+.article-heading {
+  grid-area: title;
+  padding-block: var(--article-gutter) 1.25rem;
+}
+
+.article-heading .eyebrow { margin-bottom: .4rem; }
+.article-heading h1 { padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
+
+.article-heading .article-summary {
+  max-width: 72ch;
+  margin-block: .85rem;
+  font-size: 1.08rem;
+  white-space: pre-wrap;
+}
+
+.article-heading .actions { margin-top: .85rem; }
+
+.article-outline {
+  grid-area: outline;
+  position: sticky;
+  top: calc(var(--wiki-header-height, 5rem) + 1rem);
+  max-height: calc(100dvh - var(--wiki-header-height, 5rem) - 2rem);
+  overflow: auto;
+  padding: .3rem .8rem .6rem .25rem;
+  border-inline-end: 1px solid var(--line);
+  font-size: .9rem;
+}
+
+.article-outline .article-directory-link {
+  display: inline-block;
+  margin-bottom: .75rem;
+}
+
+.article-outline summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.article-outline ul {
+  margin: .25rem 0 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.article-outline li ul {
+  margin-block: .05rem .15rem;
+  padding-inline-start: .65rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+.article-outline li > a {
+  display: block;
+  padding: .22rem .3rem;
+  border-radius: .2rem;
+}
+
+.article-outline a[aria-current] {
+  background: var(--tint);
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+.article-reading-grid {
+  grid-area: reading;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+  grid-template-areas: "prose info";
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding-block: 0 var(--article-gutter);
+}
+
+.article-prose {
+  grid-area: prose;
+  min-width: 0;
+  max-width: 75ch;
+}
+
+.article-prose :is(.article-body, .article-paragraphs) {
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.article-prose .article-sectioned { white-space: normal; }
+.article-section + .article-section, .article-paragraphs + .article-section { margin-top: 1.3rem; }
+.article-section:has(h2) { margin-block-start: 1.65rem; }
+.article-section:first-child { margin-block-start: 0; }
+
+.article-section h2 {
+  margin-bottom: .45rem;
+  padding-bottom: .25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.article-section :is(h3, h4, h5, h6) {
+  margin: 0 0 .4rem;
+  font: 650 1.05rem/1.45 var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.article-section h3 { font-size: 1.15rem; }
+.article-media { margin-top: 1.75rem; }
+.article-relations { margin-top: 1.75rem; }
+.article-relations .link-list { margin-block: .5rem 0; }
+
+.article-infobox {
+  grid-area: info;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  overflow-wrap: anywhere;
+}
+
+.article-infobox h2 {
+  padding: .62rem .75rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+  font-size: 1.2rem;
+}
+
+.article-infobox .article-facts {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: .88rem;
+}
+
+.article-infobox .article-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .65rem;
+  padding: .5rem .75rem;
+}
+
+.article-infobox .article-facts > div + div { border-top: 1px solid var(--line); }
+.article-infobox dd { margin: 0; white-space: pre-wrap; }
+
+@media (max-width: 930px) {
+  .article-reading-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "info" "prose";
+  }
+  .article-infobox { width: min(100%, 25rem); }
+}
+
+@media (max-width: 720px) {
+  .article-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "outline" "reading";
+  }
+  .article-outline {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: .75rem var(--article-gutter) 1.15rem;
+    border: 0;
+    background: var(--surface);
+  }
+  .article-outline details > ul {
+    max-height: min(17rem, 45dvh);
+    overflow-y: auto;
+  }
+}

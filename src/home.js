@@ -17,6 +17,7 @@ const WikiHome = (() => {
       const preview = excerpt(featured);
       recentContent = `<article class="article-summary-card">
         <h3>${relatedLink(featured)}</h3>
+        ${WikiMedia.renderThumbnail(featured.media?.[0], { html })}
         ${preview ? `<p>${html(preview)}</p>` : ""}
       </article>`;
       if (recent.length) {
@@ -43,7 +44,7 @@ const WikiHome = (() => {
           <h2 id="widget-latest">Recently added</h2>
           ${recentContent}
         </section>
-        ${WikiMap.renderWidget(workspace, { html, relatedLink })}
+        ${WikiMap.renderWidget(workspace, { html })}
       </div>
     </div>`;
   }

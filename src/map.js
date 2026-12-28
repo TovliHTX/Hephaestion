@@ -16,11 +16,11 @@ const WikiMap = (() => {
     return `--map-x:${x * 100}%;--map-y:${y * 100}%`;
   }
 
-  function renderImage(map, workspace, html, interactive) {
+  function renderImage(map, workspace, html, mode) {
     const pins = locatedPins(map, workspace.articles).map(({ article, index, x, y }) => {
       const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
       const style = markerStyle(x, y);
-      return interactive
+      return mode === "reader"
         ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
             href="#article/${html(article.id)}" aria-label="Open ${html(article.title)}">${number}</a>`
         : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
@@ -30,7 +30,7 @@ const WikiMap = (() => {
       <div class="map-stage">
         <img class="map-image" src="${html(map.image)}" alt="${html(map.alt || `Map of ${workspace.title}`)}">
         ${pins}
-        ${interactive ? "" : '<span class="map-placement" data-map-placement aria-hidden="true" hidden></span>'}
+        ${mode === "editor" ? '<span class="map-placement" data-map-placement aria-hidden="true" hidden></span>' : ""}
       </div>
     </div>`;
   }
@@ -44,16 +44,14 @@ const WikiMap = (() => {
     </ol>`;
   }
 
-  function renderWidget(workspace, { html, relatedLink }) {
+  function renderWidget(workspace, { html }) {
     const map = workspace.map;
-    return `<section class="panel home-widget" aria-labelledby="widget-map">
+    return `<a class="panel home-widget map-widget-link" href="#map" aria-labelledby="widget-map">
       <h2 id="widget-map">Map</h2>
       ${map
-        ? `${renderImage(map, workspace, html, true)}
-          <a class="widget-link" href="#map">Open full map</a>
-          ${locationList(map, workspace, relatedLink)}`
+        ? renderImage(map, workspace, html, "preview")
         : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">Space for a future setting map.</p>'}
-    </section>`;
+    </a>`;
   }
 
   function renderPage(workspace, { html, relatedLink }) {
@@ -61,11 +59,230 @@ const WikiMap = (() => {
     return `<section class="panel map-panel" aria-labelledby="map-page-title">
       <h1 id="map-page-title">Map</h1>
       ${map
-        ? `${renderImage(map, workspace, html, true)}
+        ? `${renderImage(map, workspace, html, "reader")}
           <h2>Locations</h2>
           ${locationList(map, workspace, relatedLink)}`
         : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">This workspace does not have a map yet.</p>'}
     </section>`;
+  }
+
+  function previewText(value, limit) {
+    const text = String(value ?? "").trim().replace(/\s+/g, " ");
+    const shortened = Array.from(text).slice(0, limit).join("");
+    return shortened.length < text.length ? `${shortened.trimEnd()}…` : shortened;
+  }
+
+  function renderPreviewCard(summary, articleId, html) {
+    const facts = summary.facts.filter(({ value }) => String(value ?? "").trim()).slice(0, 3);
+    return `<div class="map-lore-content">
+      ${summary.type ? `<p class="eyebrow">${html(summary.type)}</p>` : ""}
+      <h3 id="map-lore-title">${html(summary.title)}</h3>
+      ${summary.text ? `<p class="map-lore-summary">${html(previewText(summary.text, 225))}</p>` : ""}
+      ${facts.length ? `<dl class="map-lore-facts">${facts.map(({ name, value }) =>
+        `<dt>${html(previewText(name, 36))}</dt><dd>${html(previewText(value, 80))}</dd>`,
+      ).join("")}</dl>` : ""}
+      <a class="map-lore-read" href="#article/${html(articleId)}">Read article</a>
+    </div>
+    <button class="map-lore-close secondary" type="button" data-map-lore-close
+      aria-label="Close map preview">×</button>
+    <div class="map-lore-progress" data-map-lore-progress aria-hidden="true"><span></span></div>`;
+  }
+
+  function mountPreviews(view, workspace, { html }) {
+    if (!view.querySelector("[data-map-pin]")) return () => {};
+    const dwell = 1500;
+    const crossingGrace = 155;
+    const articles = new Map(workspace.articles.map((article) => [article.id, article]));
+    let active = null;
+    let resizeFrame = 0;
+    let restoringFocus = false;
+
+    function contains(state, target) {
+      return target instanceof Node && (state.pin.contains(target) || state.card.contains(target));
+    }
+
+    function dismiss(restoreFocus = false) {
+      if (!active) return;
+      const { pin, card, latchTimer, leaveTimer } = active;
+      const shouldRestore = restoreFocus && card.contains(document.activeElement);
+      active = null;
+      clearTimeout(latchTimer);
+      clearTimeout(leaveTimer);
+      card.remove();
+      pin.removeAttribute("aria-expanded");
+      pin.removeAttribute("aria-controls");
+      if (shouldRestore && pin.isConnected) {
+        restoringFocus = true;
+        pin.focus({ preventScroll: true });
+        restoringFocus = false;
+      }
+    }
+
+    function positionCard() {
+      if (!active) return;
+      const { card, frame, pin, stage } = active;
+      const viewport = document.documentElement;
+      const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const bounds = (frame.closest(".home-widget, .map-panel") ?? frame).getBoundingClientRect();
+      const pinRect = pin.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const gap = 6;
+      const left = Math.max(bounds.left + gap, gap);
+      const right = Math.min(bounds.right - gap, viewport.clientWidth - gap);
+      const top = Math.max(bounds.top + gap, sticky + gap);
+      const bottom = Math.min(bounds.bottom - gap, viewport.clientHeight - gap);
+      card.hidden = right <= left || bottom <= top;
+      if (card.hidden) return;
+
+      card.style.maxWidth = `${right - left}px`;
+      card.style.maxHeight = `${bottom - top}px`;
+      const width = card.offsetWidth;
+      const roomRight = right - pinRect.right - gap;
+      const roomLeft = pinRect.left - left - gap;
+      const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+      let x;
+      let y;
+
+      if (roomRight >= width || roomLeft >= width) {
+        x = roomRight >= width ? pinRect.right + gap : pinRect.left - gap - width;
+        y = clamp(pinRect.top, top, bottom - card.offsetHeight);
+      } else {
+        const above = pinRect.top - gap - top;
+        const below = bottom - pinRect.bottom - gap;
+        const placeBelow = below >= card.offsetHeight || below >= above;
+        const room = placeBelow ? below : above;
+        if (room >= 72) card.style.maxHeight = `${room}px`;
+        x = clamp(pinRect.left + (pinRect.width - width) / 2, left, right - width);
+        const height = card.offsetHeight;
+        y = clamp(placeBelow ? pinRect.bottom + gap : pinRect.top - gap - height, top, bottom - height);
+      }
+
+      card.style.left = `${x - stageRect.left}px`;
+      card.style.top = `${y - stageRect.top}px`;
+    }
+
+    function queuePosition() {
+      if (!active || resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        positionCard();
+      });
+    }
+
+    function show(pin) {
+      if (active?.pin === pin || active?.card.dataset.state === "latched") return;
+      const article = articles.get(pin.dataset.mapPin);
+      if (!article) return;
+      const frame = pin.closest(".map-frame");
+      const stage = pin.closest(".map-stage");
+      if (!frame || !stage) return;
+      dismiss();
+
+      const card = document.createElement("section");
+      card.id = "map-lore-preview";
+      card.className = "map-lore-card";
+      card.dataset.mapLoreCard = "";
+      card.dataset.state = "pending";
+      card.setAttribute("aria-labelledby", "map-lore-title");
+      card.style.setProperty("--map-lore-dwell", `${dwell}ms`);
+      card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), article.id, html);
+      pin.insertAdjacentElement("afterend", card);
+      pin.setAttribute("aria-controls", card.id);
+      pin.setAttribute("aria-expanded", "true");
+
+      const state = { pin, card, frame, stage, pointerInside: false, latchTimer: 0, leaveTimer: 0 };
+      active = state;
+      positionCard();
+      state.latchTimer = setTimeout(() => {
+        if (active !== state) return;
+        if (!state.pointerInside && !contains(state, document.activeElement)) {
+          dismiss();
+          return;
+        }
+        card.dataset.state = "latched";
+        card.querySelector("[data-map-lore-progress]").hidden = true;
+      }, dwell);
+    }
+
+    function scheduleDismiss(state) {
+      if (state.card.dataset.state === "latched" || state.leaveTimer) return;
+      state.leaveTimer = setTimeout(() => {
+        state.leaveTimer = 0;
+        if (active === state && !state.pointerInside && !contains(state, document.activeElement)) dismiss();
+      }, crossingGrace);
+    }
+
+    function enterPreview(state) {
+      clearTimeout(state.leaveTimer);
+      state.leaveTimer = 0;
+    }
+
+    function pointerOver(event) {
+      if (event.pointerType === "touch") return;
+      const pin = event.target.closest("[data-map-pin]");
+      if (pin) show(pin);
+      if (!active || !contains(active, event.target)) return;
+      active.pointerInside = true;
+      enterPreview(active);
+    }
+
+    function pointerOut(event) {
+      if (event.pointerType === "touch" || !active || !contains(active, event.target)
+        || contains(active, event.relatedTarget)) return;
+      active.pointerInside = false;
+      scheduleDismiss(active);
+    }
+
+    function focusIn(event) {
+      const pin = event.target.closest("[data-map-pin]");
+      if (pin && !restoringFocus) show(pin);
+      if (active && contains(active, event.target)) enterPreview(active);
+    }
+
+    function focusOut(event) {
+      if (active && contains(active, event.target) && !contains(active, event.relatedTarget)) {
+        scheduleDismiss(active);
+      }
+    }
+
+    function click(event) {
+      if (!active) return;
+      if (event.target.closest("[data-map-lore-close]")) {
+        dismiss(true);
+      } else if (active.frame.contains(event.target) && !contains(active, event.target)) {
+        dismiss();
+      }
+    }
+
+    function keydown(event) {
+      if (event.key !== "Escape" || !active) return;
+      if (contains(active, event.target)) event.preventDefault();
+      dismiss(true);
+    }
+
+    view.addEventListener("pointerover", pointerOver);
+    view.addEventListener("pointerout", pointerOut);
+    view.addEventListener("focusin", focusIn);
+    view.addEventListener("focusout", focusOut);
+    view.addEventListener("click", click);
+    view.addEventListener("load", queuePosition, true);
+    document.addEventListener("keydown", keydown);
+    window.addEventListener("resize", queuePosition);
+    window.addEventListener("scroll", queuePosition, { passive: true });
+
+    return () => {
+      dismiss();
+      cancelAnimationFrame(resizeFrame);
+      view.removeEventListener("pointerover", pointerOver);
+      view.removeEventListener("pointerout", pointerOut);
+      view.removeEventListener("focusin", focusIn);
+      view.removeEventListener("focusout", focusOut);
+      view.removeEventListener("click", click);
+      view.removeEventListener("load", queuePosition, true);
+      document.removeEventListener("keydown", keydown);
+      window.removeEventListener("resize", queuePosition);
+      window.removeEventListener("scroll", queuePosition);
+    };
   }
 
   function readImage(file) {
@@ -193,7 +410,7 @@ const WikiMap = (() => {
     function renderPreview() {
       const pins = locatedPins(draft, workspace.articles);
       preview.innerHTML = draft.image
-        ? renderImage(draft, workspace, html, false)
+        ? renderImage(draft, workspace, html, "editor")
         : '<div class="map-placeholder" aria-hidden="true"></div>';
       pinList.innerHTML = pins.map(({ article, index, x, y }) =>
         `<li value="${index + 1}">
@@ -321,5 +538,5 @@ const WikiMap = (() => {
     renderPreview();
   }
 
-  return { renderWidget, renderPage, mountEditor };
+  return { renderWidget, renderPage, mountPreviews, mountEditor };
 })();
