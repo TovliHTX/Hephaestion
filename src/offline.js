@@ -53,7 +53,8 @@ const WikiOffline = (() => {
     }
     const data = page.querySelector(DATA_SELECTOR);
     if (!data) throw new Error("This wiki file is missing its workspace data.");
-    data.textContent = JSON.stringify(workspace)
+    const snapshot = edition === "reader" ? WikiModel.forReader(workspace) : workspace;
+    data.textContent = JSON.stringify(snapshot)
       .replace(/</g, "\\u003c")
       .replace(/\u2028/g, "\\u2028")
       .replace(/\u2029/g, "\\u2029");

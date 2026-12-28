@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rmdir, unlink } from "node:fs/promises";
+import { mkdtemp, readFile, rmdir, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -38,7 +38,7 @@ async function snapshot(t, page, label, fileName) {
 test("reader groups and search work while authoring routes stay unavailable", async (t) => {
   const { page, failures } = await openPage(t);
   await page.goto(readerURL + "#directory");
-  await heading(page, "Article directory");
+  await heading(page, "World Codex");
   const groups = page.locator(".reader-directory-group");
   assert.deepEqual(await groups.locator("summary").allTextContents(), ["Location", "Character", "Event", "Faction"]);
   assert.equal(await page.locator(".reader-directory-group[open]").count(), 0);
@@ -47,13 +47,13 @@ test("reader groups and search work while authoring routes stay unavailable", as
 
   const search = page.getByRole("searchbox");
   await search.fill("Sample Event");
-  await heading(page, "Article directory");
+  await heading(page, "World Codex");
   await search.press("Enter");
   await heading(page, "Search results");
   await page.locator(".reader-search-results").getByRole("link", { name: /Sample Event/ }).waitFor();
   assert.equal(await groups.count(), 0);
 
-  for (const route of ["new", "edit/sample-site-a", "types", "type/demo-place", "map-edit", "retire/sample-site-a"]) {
+  for (const route of ["new", "edit/sample-site-a", "types", "type/demo-place", "map-edit", "retire/sample-site-a", "registry"]) {
     await page.goto(readerURL + "#" + route);
     await heading(page, "Page unavailable");
     assert.equal(await page.locator("main form, [data-author-only], #import-file").count(), 0);
@@ -155,6 +155,7 @@ test("starter prompts are optional, preserve existing text, and work without fac
   await page.getByText("Record the experiences that shaped this character.", { exact: true }).waitFor();
   assert.match(await body.inputValue(), /## Geography/);
   await type.selectOption({ label: "Location" });
+  await page.getByLabel("Publication status").selectOption("approved");
   await page.getByRole("button", { name: "Apply changes" }).click();
   await heading(page, "Sparse location");
   const outline = page.getByRole("navigation", { name: "Article contents" });
@@ -167,6 +168,71 @@ test("starter prompts are optional, preserve existing text, and work without fac
   assert.equal(await page.locator(".article-infobox dt").count(), 1);
   assert.equal(await page.locator(".media-figure").count(), 0);
   assert.equal(await page.getByText("Section starters", { exact: true }).count(), 0);
+  assert.deepEqual(failures, []);
+});
+
+test("source-aware publishing excludes unpublished entries, links, pins, and private author fields", async (t) => {
+  const { page, failures } = await openPage(t);
+  await page.goto(authorURL + "#directory");
+  const fixture = structuredClone(alerionPreview);
+  const a = fixture.articles.find(({ id }) => id === "sample-site-a");
+  const b = fixture.articles.find(({ id }) => id === "sample-site-b");
+  a.editorial = { status: "approved", source: "source-private-sentinel-A", notes: "note-private-sentinel-A" };
+  a.links = [b.id, "sample-faction"];
+  b.title = "draft-title-sentinel-B";
+  b.editorial = { status: "draft", notes: "note-private-sentinel-B" };
+  const restricted = fixture.articles.find(({ id }) => id === "sample-character");
+  restricted.title = "restricted-title-sentinel-C";
+  restricted.editorial = { status: "restricted" };
+  await page.locator("#import-file").setInputFiles({
+    name: "editorial.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture)),
+  });
+  await heading(page, "Continent of Alerion");
+  await page.getByRole("link", { name: "Browse all articles" }).click();
+
+  const published = await snapshot(t, page, "Publish reader copy", "redacted-reader.html");
+  const output = await readFile(new URL(published), "utf8");
+  for (const marker of [a.editorial.source, a.editorial.notes, b.title, b.editorial.notes, restricted.title]) {
+    assert.ok(!output.includes(marker), `Published HTML contained private value ${marker}`);
+  }
+  await page.goto(published);
+  const payload = JSON.parse(await page.locator("#wiki-data").textContent());
+  const publicA = payload.articles.find(({ id }) => id === a.id);
+  assert.equal(Object.hasOwn(publicA, "editorial"), false);
+  assert.deepEqual(publicA.links, ["sample-faction"]);
+  assert.equal(Object.hasOwn(publicA.values, "demo-related"), false);
+  assert.deepEqual(payload.map.pins.map(({ articleId }) => articleId), [a.id]);
+  assert.deepEqual(failures, []);
+});
+
+test("registry preview preserves distinct source IDs and leaves the author workspace unchanged", async (t) => {
+  const { page, failures } = await openPage(t);
+  await page.goto(authorURL + "#directory");
+  await page.getByRole("button", { name: "Preview registry JSON" }).click();
+  await heading(page, "Character registry preview");
+  await page.getByLabel("Character registry JSON").setInputFiles({
+    name: "example-registry.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      schema_version: "1.0",
+      registry: "Synthetic example",
+      characters: [
+        { id: "REG-001", name: "Sample Name", epithet: "The Cartographer", secret_note: "private-preview-sentinel" },
+        { id: "REG-002", name: "Sample Name", epithet: "The Herald", relationships: { aide: "A candidate" } },
+      ],
+    })),
+  });
+  const preview = page.getByRole("table", { name: "Character registry preview" });
+  await preview.getByText("REG-001", { exact: true }).waitFor();
+  await preview.getByText("REG-002", { exact: true }).waitFor();
+  assert.equal(await preview.getByText("Repeated name", { exact: false }).count(), 2);
+  assert.ok(!(await page.locator(".registry-preview").textContent()).includes("private-preview-sentinel"));
+
+  const editable = await snapshot(t, page, "Save author copy", "registry-unmodified.html");
+  await page.goto(editable);
+  const saved = JSON.parse(await page.locator("#wiki-data").textContent());
+  assert.equal(saved.articles.length, alerionPreview.articles.length);
+  assert.ok(saved.articles.every(({ id }) => !id.startsWith("REG-")));
   assert.deepEqual(failures, []);
 });
 

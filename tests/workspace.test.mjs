@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { articleTemplates } from "../scripts/article-templates.mjs";
 import { alerionPreview } from "../scripts/map-demo.mjs";
 
-const modules = await Promise.all(["templates.js", "model.js", "retire.js"].map(
+const modules = await Promise.all(["templates.js", "codex.js", "model.js", "retire.js"].map(
   (file) => readFile(new URL(`../src/${file}`, import.meta.url), "utf8"),
 ));
 const { WikiModel, WikiRetire, WikiTemplates } = runInNewContext(
@@ -55,4 +55,35 @@ test("retirement reports and clears only inbound links, reference fields, and ma
   assert.deepEqual(Array.from(copy.map.pins, ({ articleId }) => articleId), [neighbor.id]);
   assert.equal(JSON.stringify(original), savedBeforeRemoval);
   assert.equal(WikiRetire.review(copy, target), null);
+});
+
+test("reader projection keeps approved facts and strips editorial data and unpublished references", () => {
+  const fixture = structuredClone(alerionPreview);
+  const a = fixture.articles.find(({ id }) => id === "sample-site-a");
+  const b = fixture.articles.find(({ id }) => id === "sample-site-b");
+  a.editorial = { status: "approved", source: "internal-source-test", notes: "internal-note-test" };
+  a.links = [b.id, "sample-faction"];
+  b.editorial = { status: "draft", source: "draft-source-test", notes: "" };
+  fixture.articles.find(({ id }) => id === "sample-character").editorial = { status: "restricted" };
+  const reader = WikiModel.forReader(fixture);
+  const entry = reader.articles.find(({ id }) => id === a.id);
+  assert.equal(reader.articles.some(({ id }) => [b.id, "sample-character"].includes(id)), false);
+  assert.equal(Object.hasOwn(entry, "editorial"), false);
+  assert.equal(entry.values["demo-related"], undefined);
+  assert.equal(entry.values["demo-position"], a.values["demo-position"]);
+  assert.deepEqual(Array.from(entry.links), ["sample-faction"]);
+  assert.deepEqual(Array.from(reader.map.pins, ({ articleId }) => articleId), [a.id]);
+  assert.equal(WikiModel.validateWorkspace(reader).articles.length, fixture.articles.length - 2);
+  assert.equal(fixture.articles.find(({ id }) => id === a.id).editorial.notes, "internal-note-test");
+});
+
+test("chronology keeps source wording and rejects reversed bounds", () => {
+  const fixture = structuredClone(alerionPreview);
+  const event = fixture.articles.find(({ id }) => id === "sample-event");
+  const unplaced = fixture.articles.find(({ id }) => id === "sample-undated");
+  assert.deepEqual(JSON.parse(JSON.stringify(WikiModel.validateWorkspace(fixture)
+    .articles.find(({ id }) => id === event.id).chronology)), event.chronology);
+  assert.equal(WikiModel.validateWorkspace(fixture).articles.find(({ id }) => id === unplaced.id).chronology.start, null);
+  event.chronology = { start: 100, end: 120, label: "", approximate: false };
+  assert.throws(() => WikiModel.validateWorkspace(fixture), /earlier or equal start/);
 });

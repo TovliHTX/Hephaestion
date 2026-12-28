@@ -27,7 +27,7 @@ const WikiArticleView = (() => {
 
   function renderOutline(sections, html, sectionHref) {
     return `<nav class="article-outline" aria-label="Article contents">
-      <a class="article-directory-link" href="#directory">Article directory</a>
+      <a class="article-directory-link" href="#directory">World Codex</a>
       <details open>
         <summary>Contents</summary>
         ${outlineList(sections, html, sectionHref)}
@@ -35,9 +35,15 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, miniMap, html) {
+  function renderInfobox(summary, media, miniMap, html, character) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
-    const facts = [{ name: "Article type", value: summary.type }, ...aliases, ...summary.facts];
+    const roles = ["role", "rank", "affiliation", "era", "home location", "age"];
+    const priority = (fact) => {
+      const index = roles.indexOf(fact.name.toLowerCase());
+      return index === -1 ? roles.length : index;
+    };
+    const ordered = character ? [...summary.facts].sort((a, b) => priority(a) - priority(b)) : summary.facts;
+    const facts = [{ name: "Article type", value: summary.type }, ...aliases, ...ordered];
     return `<aside class="article-infobox" aria-labelledby="article-infobox-title">
       <h2 id="article-infobox-title">At a glance</h2>
       ${media ? WikiMedia.renderFigure(media, { html, compact: true }) : ""}
@@ -101,6 +107,8 @@ const WikiArticleView = (() => {
     ];
     const miniMap = WikiMap.renderMiniature(workspace, article, { html, type: summary.type, pinIndex });
     const titleId = targetId("overview");
+    const type = workspace.types.find(({ id }) => id === article.typeId);
+    const character = WikiTemplates.forType(type)?.id === "character";
 
     return `<article class="article-layout" aria-labelledby="${titleId}">
       <header class="article-heading">
@@ -114,7 +122,7 @@ const WikiArticleView = (() => {
       </header>
       ${renderOutline(outline, html, sectionHref)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, miniMap, html)}
+        ${renderInfobox(summary, featuredMedia, miniMap, html, character)}
         <div class="article-prose">
           ${renderBody(content, html)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}

@@ -135,7 +135,59 @@ const WikiModel = (() => {
       links: [...new Set(links)],
       values,
       media: normalizeArticleMedia(article.media, label),
+      editorial: normalizeEditorial(article.editorial, label),
+      codexCategory: normalizeCategory(article.codexCategory, label),
+      featured: optionalBoolean(article.featured, `${label} featured status`),
+      chronology: normalizeChronology(article.chronology, label),
     };
+  }
+
+  function optionalBoolean(value, label) {
+    if (value === undefined) return false;
+    if (typeof value !== "boolean") throw new Error(`${label} must be true or false.`);
+    return value;
+  }
+
+  function normalizeEditorial(input, label) {
+    if (input === undefined) return { status: "approved", source: "", notes: "" };
+    const entry = record(input, `${label} editorial data`);
+    if (!["approved", "draft", "restricted"].includes(entry.status)) {
+      throw new Error(`${label} has an unsupported review status.`);
+    }
+    return {
+      status: entry.status,
+      source: string(entry.source ?? "", `${label} source`, 2000).trim(),
+      notes: string(entry.notes ?? "", `${label} private notes`, 20000),
+    };
+  }
+
+  function normalizeCategory(value, label) {
+    if (value === undefined || value === "") return "";
+    if (!WikiCodex.categories.some(({ id }) => id === value)) {
+      throw new Error(`${label} has an unknown World Codex category.`);
+    }
+    return value;
+  }
+
+  function chronologyYear(value, label) {
+    if (value === undefined || value === null) return null;
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`${label} must be a nonnegative whole number of years ago.`);
+    }
+    return value;
+  }
+
+  function normalizeChronology(input, articleLabel) {
+    if (input === undefined || input === null) return null;
+    const entry = record(input, `${articleLabel} chronology`);
+    const label = string(entry.label ?? "", `${articleLabel} date wording`, 500).trim();
+    const start = chronologyYear(entry.start, `${articleLabel} start year`);
+    const end = chronologyYear(entry.end, `${articleLabel} end year`);
+    const approximate = optionalBoolean(entry.approximate, `${articleLabel} approximate date`);
+    if (end !== null && (start === null || end > start)) {
+      throw new Error(`${articleLabel} must have an earlier or equal start before its end.`);
+    }
+    return !label && start === null ? null : { label, start, end, approximate };
   }
 
   function outgoingForType(type, article) {
@@ -287,8 +339,45 @@ const WikiModel = (() => {
     return workspace.articles.filter(article => outgoingForType(typesById.get(article.typeId), article).includes(articleId));
   }
 
+  function forReader(input) {
+    const workspace = validateWorkspace(input);
+    const approved = workspace.articles.filter((article) => article.editorial.status === "approved");
+    const publicIds = new Set(approved.map(({ id }) => id));
+    const referenceFields = new Map(workspace.types.map((type) => [
+      type.id, new Set(type.fields.filter(({ kind }) => kind === "reference").map(({ id }) => id)),
+    ]));
+    return {
+      schemaVersion: workspace.schemaVersion,
+      id: workspace.id,
+      title: workspace.title,
+      appearance: workspace.appearance,
+      types: workspace.types,
+      map: workspace.map ? {
+        image: workspace.map.image,
+        alt: workspace.map.alt,
+        pins: workspace.map.pins.filter(({ articleId }) => publicIds.has(articleId)),
+      } : null,
+      articles: approved.map((article) => ({
+        id: article.id,
+        typeId: article.typeId,
+        title: article.title,
+        summary: article.summary,
+        body: article.body,
+        aliases: article.aliases,
+        links: article.links.filter((id) => publicIds.has(id)),
+        values: Object.fromEntries(Object.entries(article.values).filter(([id, value]) =>
+          !referenceFields.get(article.typeId).has(id) || value === "" || publicIds.has(value),
+        )),
+        media: article.media,
+        codexCategory: article.codexCategory,
+        featured: article.featured,
+        chronology: article.chronology,
+      })),
+    };
+  }
+
   return {
     MAX_MAP_BYTES, MAX_MAP_PINS, MAX_ARTICLE_MEDIA, MAX_MEDIA_BYTES, createId, createWorkspace,
-    validateWorkspace, getOutgoing, getBacklinks,
+    validateWorkspace, getOutgoing, getBacklinks, forReader,
   };
 })();

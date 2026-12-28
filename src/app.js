@@ -46,10 +46,12 @@
     return `#article/${id}${params.size ? `?${params}` : ""}`;
   }
 
-  function directoryHash(typeId, query) {
+  function directoryHash(typeId, query, codexCategory) {
     const type = typeId ? `/${typeId}` : "";
-    const parameters = query ? `?${new URLSearchParams({ q: query })}` : "";
-    return `#directory${type}${parameters}`;
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (codexCategory) params.set("codex", codexCategory);
+    return `#directory${type}${params.size ? `?${params}` : ""}`;
   }
 
   function currentRoute() {
@@ -58,6 +60,7 @@
     const params = new URLSearchParams(parameters);
     return {
       route, id, query: params.get("q") ?? "", section: params.get("section") ?? "",
+      codexCategory: WikiCodex.categories.find(({ id: categoryId }) => categoryId === params.get("codex")),
       mapLocation: params.get("location"), pinIndex: params.get("pin"),
     };
   }
@@ -167,8 +170,16 @@
       + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
   }
 
+  function articlesInCodex(category) {
+    if (!category) return workspace.articles;
+    const types = new Map(workspace.types.map((type) => [type.id, type]));
+    return workspace.articles.filter((article) => WikiCodex.categoryFor(types.get(article.typeId), article) === category.id);
+  }
+
   function renderDirectory() {
-    const results = WikiSearch.rank(workspace.articles, search.value, typeFilter.value);
+    const route = currentRoute();
+    const articles = articlesInCodex(route.route === "directory" ? route.codexCategory : undefined);
+    const results = WikiSearch.rank(articles, search.value, typeFilter.value);
     const list = results.map((article) => {
       const current = [articleHash(article.id), `#edit/${article.id}`].includes(activeHash);
       return `<li><a class="entry-link" href="${articleHash(article.id)}"${current ? ' aria-current="page"' : ""}>
@@ -180,7 +191,7 @@
   }
 
   function renderView(focus) {
-    const { route, id, query, section, mapLocation, pinIndex } = currentRoute();
+    const { route, id, query, section, codexCategory, mapLocation, pinIndex } = currentRoute();
     const article = (route === "article" || (authoring && (route === "edit" || route === "retire")))
       ? workspace.articles.find((entry) => entry.id === id)
       : null;
@@ -199,7 +210,7 @@
     renderedArticle = route === "article" ? article ?? null : null;
     renderedArticlePin = renderedArticle ? pinIndex : null;
     const type = workspaceType(id);
-    if (directory) directory.hidden = !authoring || !route || route === "map" || route === "map-edit" || Boolean(renderedArticle);
+    if (directory) directory.hidden = !authoring || !route || ["map", "map-edit", "timeline", "registry"].includes(route) || Boolean(renderedArticle);
     if (toolbar) toolbar.hidden = !authoring || !route;
     if (authoring && typeFilter) setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
@@ -210,10 +221,12 @@
     else if (authoring && route === "types") renderTypes();
     else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
     else if (route === "directory") {
-      if (authoring) renderBrowse();
-      else renderReaderDirectory(id, query);
+      if (authoring) renderBrowse(codexCategory);
+      else renderReaderDirectory(id, query, codexCategory);
     } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
+    else if (route === "timeline") view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
     else if (authoring && route === "map-edit") renderMapEditor();
+    else if (authoring && route === "registry") WikiRegistry.mount(view);
     else if (route) renderMissing();
     else renderOverview();
 
@@ -253,6 +266,7 @@
 
   function renderOverview() {
     view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+    WikiHome.mount(view, workspace, { html, relatedLink });
   }
 
   function renderMapEditor() {
@@ -264,23 +278,31 @@
     });
   }
 
-  function renderBrowse() {
+  function codexCategoryNotice(category) {
+    if (!category) return "";
+    return `<p><strong>${html(category.label)}</strong> · <a href="#directory">All categories</a></p>`;
+  }
+
+  function renderBrowse(category) {
     const query = search.value.trim();
     view.innerHTML = `<section class="panel" aria-labelledby="browse-title">
       <h1 id="browse-title">${query ? "Search results" : "Browse articles"}</h1>
+      ${codexCategoryNotice(category)}
       <p class="muted">${query
         ? `Showing matches for “${html(query)}” in the article directory.`
         : "Select an article from the directory, or search from the bar above."}</p>
     </section>`;
   }
 
-  function renderReaderDirectory(typeId, query) {
+  function renderReaderDirectory(typeId, query, category) {
     const searchTerm = query.trim();
+    const articles = articlesInCodex(category);
     if (searchTerm) {
-      const results = WikiSearch.rank(workspace.articles, searchTerm, typeId);
+      const results = WikiSearch.rank(articles, searchTerm, typeId);
       const list = results.map((article) => `<li>${relatedLink(article)}</li>`).join("");
       view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
         <h1 id="reader-directory-title">Search results</h1>
+        ${codexCategoryNotice(category)}
         <p class="muted">Matches for “${html(searchTerm)}”</p>
         ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : '<p class="muted">No matching articles.</p>'}
       </section>`;
@@ -288,20 +310,22 @@
     }
 
     const grouped = new Map(workspace.types.map((type) => [type.id, []]));
-    for (const article of sortByTitle(workspace.articles)) {
+    for (const article of sortByTitle(articles)) {
       grouped.get(article.typeId).push(article);
     }
     const groups = workspace.types.map((type) => {
-      const articles = grouped.get(type.id);
-      const list = articles.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
-      return `<details class="reader-directory-group"${type.id === typeId ? " open" : ""}>
+      const entries = grouped.get(type.id);
+      if (category && !entries.length) return "";
+      const list = entries.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
+      return `<details class="reader-directory-group"${category || type.id === typeId ? " open" : ""}>
         <summary>${html(type.name)}</summary>
         ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
       </details>`;
     }).join("");
     view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
-      <h1 id="reader-directory-title">Article directory</h1>
-      <div class="reader-directory-groups">${groups}</div>
+      <h1 id="reader-directory-title">World Codex</h1>
+      ${codexCategoryNotice(category)}
+      ${groups ? `<div class="reader-directory-groups">${groups}</div>` : '<p class="muted">No articles in this category yet.</p>'}
     </section>`;
   }
 
@@ -394,7 +418,9 @@
 
   function updateInsertStartersButton(form) {
     const insertButton = form.querySelector('[data-action="insert-section-starters"]');
-    if (insertButton) insertButton.disabled = Boolean(form.elements.body.value.trim());
+    if (insertButton) {
+      insertButton.disabled = Boolean(form.elements.body.value.trim()) || !sectionStarters(form).some((section) => !section.optional);
+    }
   }
 
   function renderSectionStarters(form) {
@@ -407,12 +433,13 @@
     }
 
     const isOpen = host.querySelector("details")?.open;
-    const items = sections.map(({ title, prompt }) => `<li><strong>${html(title)}</strong> <span class="muted">${html(prompt)}</span></li>`).join("");
+    const items = sections.map(({ title, prompt, optional }) => `<li><strong>${html(title)}</strong>
+      ${optional ? '<small class="muted">(optional)</small>' : ""} <span class="muted">${html(prompt)}</span></li>`).join("");
     host.innerHTML = `<details${isOpen ? " open" : ""}>
       <summary>Section starters</summary>
       <ul class="link-list">${items}</ul>
       <button type="button" class="secondary" data-action="insert-section-starters" aria-describedby="section-starters-hint">Insert section starters</button>
-      <p id="section-starters-hint" class="muted">Available for an empty body. Inserts headings for you to fill in.</p>
+      <p id="section-starters-hint" class="muted">Inserts standard headings into an empty body. Add optional headings where they fit.</p>
     </details>`;
     updateInsertStartersButton(form);
   }
@@ -420,7 +447,7 @@
   function insertSectionStarters(form) {
     const body = form.elements.body;
     if (body.value.trim()) return;
-    const sections = sectionStarters(form);
+    const sections = sectionStarters(form).filter((section) => !section.optional);
     if (!sections.length) return;
     body.value = `${sections.map(({ level, title }) => `${"#".repeat(level)} ${title}`).join("\n\n")}\n`;
     updateInsertStartersButton(form);
@@ -433,6 +460,60 @@
       <span>${html(article.title)} <small class="muted">${html(workspaceType(article.typeId).name)}</small></span>
       <button type="button" class="secondary" data-action="remove-link" aria-label="Remove link to ${html(article.title)}">Remove</button>
     </li>`;
+  }
+
+  function renderArticleMetadata(article) {
+    const status = article?.editorial?.status ?? (article ? "approved" : "draft");
+    const category = article?.codexCategory ?? "";
+    const chronology = article?.chronology;
+    return `<fieldset class="form-row"><legend>Editorial</legend>
+      <div class="form-row">
+        <label for="article-publication-status">Publication status</label>
+        <select id="article-publication-status" name="publicationStatus" aria-describedby="article-status-hint">
+          ${option("draft", "Draft", status)}${option("approved", "Approved", status)}${option("restricted", "Restricted", status)}
+        </select>
+        <p class="muted" id="article-status-hint">Only approved articles are included in reader copies.</p>
+      </div>
+      <div class="form-row"><label for="article-source">Source</label>
+        <input id="article-source" name="editorialSource" maxlength="2000" value="${html(article?.editorial?.source ?? "")}"></div>
+      <div class="form-row"><label for="article-private-notes">Private notes</label>
+        <textarea id="article-private-notes" name="editorialNotes" rows="3" maxlength="20000">\n${html(article?.editorial?.notes ?? "")}</textarea></div>
+    </fieldset>
+    <fieldset class="form-row"><legend>World Codex</legend>
+      <div class="form-row"><label for="article-codex-category">Codex category</label>
+        <select id="article-codex-category" name="codexCategory">
+          ${option("", "Automatic by article type", category)}
+          ${WikiCodex.categories.map(({ id, label }) => option(id, label, category)).join("")}
+        </select></div>
+      <label><input type="checkbox" name="featured"${article?.featured ? " checked" : ""}> Feature on homepage</label>
+    </fieldset>
+    <fieldset class="form-row" data-article-chronology hidden><legend>Chronology</legend>
+      <p class="muted" id="chronology-hint">Use whole years before present. Larger numbers are older. A date label can stand alone.</p>
+      <div class="form-row"><label for="article-chronology-label">Date label</label>
+        <input id="article-chronology-label" name="chronologyLabel" maxlength="500" value="${html(chronology?.label ?? "")}"></div>
+      <div class="form-row"><label for="article-chronology-start">Start (years before present)</label>
+        <input id="article-chronology-start" name="chronologyStart" type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" value="${html(chronology?.start ?? "")}" aria-describedby="chronology-hint"></div>
+      <div class="form-row"><label for="article-chronology-end">End (years before present)</label>
+        <input id="article-chronology-end" name="chronologyEnd" type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" value="${html(chronology?.end ?? "")}" aria-describedby="chronology-hint"></div>
+      <label><input type="checkbox" name="chronologyApproximate"${chronology?.approximate ? " checked" : ""}> Approximate date</label>
+    </fieldset>`;
+  }
+
+  function readChronology(form) {
+    const { chronologyLabel, chronologyStart, chronologyEnd, chronologyApproximate } = form.elements;
+    const label = chronologyLabel.value.trim();
+    const start = chronologyStart.value === "" ? null : chronologyStart.valueAsNumber;
+    const end = chronologyEnd.value === "" ? null : chronologyEnd.valueAsNumber;
+    if (!label && start === null && end === null) return null;
+    return { label, start, end, approximate: chronologyApproximate.checked };
+  }
+
+  function updateChronologyVisibility(form) {
+    const type = workspaceType(form.elements.typeId.value);
+    const naturalCategory = WikiCodex.categoryFor(type);
+    const category = form.elements.codexCategory.value;
+    const datedCategory = [naturalCategory, category].some((id) => id === "event" || id === "history");
+    form.querySelector("[data-article-chronology]").hidden = !datedCategory && !readChronology(form);
   }
 
   function renderArticleEditor(article) {
@@ -459,6 +540,7 @@
         <div data-section-starters></div>
         <div data-article-media-editor></div>
         <div id="article-fields"></div>
+        ${renderArticleMetadata(article)}
         <div class="form-row">
           <label for="article-link-add">Link to another article</label>
           <div class="actions">
@@ -483,12 +565,15 @@
     let currentTypeId = typeId;
     updateArticleFields(form, typeId, drafts.get(typeId));
     renderSectionStarters(form);
+    updateChronologyVisibility(form);
     form.elements.body.addEventListener("input", () => updateInsertStartersButton(form));
+    form.elements.codexCategory.addEventListener("change", () => updateChronologyVisibility(form));
     form.elements.typeId.addEventListener("change", () => {
       drafts.set(currentTypeId, readFields(form));
       currentTypeId = form.elements.typeId.value;
       updateArticleFields(form, currentTypeId, drafts.get(currentTypeId) ?? {});
       renderSectionStarters(form);
+      updateChronologyVisibility(form);
     });
   }
 
@@ -573,6 +658,14 @@
       links: [...form.querySelectorAll("[data-target]")].map((link) => link.dataset.target),
       values: readFields(form),
       media: WikiMedia.getEditorMedia(form.querySelector("[data-article-media-editor]")),
+      editorial: {
+        status: form.elements.publicationStatus.value,
+        source: form.elements.editorialSource.value,
+        notes: form.elements.editorialNotes.value,
+      },
+      codexCategory: form.elements.codexCategory.value,
+      featured: form.elements.featured.checked,
+      chronology: readChronology(form),
     };
     const articles = form.dataset.id ? workspace.articles.map((item) => item.id === id ? article : item)
       : [...workspace.articles, article];
@@ -680,6 +773,7 @@
         break;
       }
       case "edit-map": navigate("#map-edit"); break;
+      case "preview-registry": navigate("#registry"); break;
       case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
@@ -755,8 +849,9 @@
     view.addEventListener("input", trackEditorInput);
     importFile?.addEventListener("change", importBackup);
     typeFilter?.addEventListener("change", () => {
-      if (currentRoute().route === "directory") {
-        navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
+      const { route, codexCategory } = currentRoute();
+      if (route === "directory") {
+        navigate(directoryHash(typeFilter.value, search.value.trim(), codexCategory?.id), false, false);
       } else {
         renderDirectory();
       }
@@ -764,7 +859,8 @@
     search.addEventListener("input", () => {
       if (!workspace || !typeFilter) return;
       renderDirectory();
-      if (currentRoute().route === "directory") renderBrowse();
+      const { route, codexCategory } = currentRoute();
+      if (route === "directory") renderBrowse(codexCategory);
     });
   }
   window.addEventListener("hashchange", handleHistoryChange);

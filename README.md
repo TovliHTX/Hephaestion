@@ -3,10 +3,11 @@
 An offline, browser-based wiki for the Continent of Alerion.
 
 Open [wiki.html](wiki.html) directly in a browser. This is the reader edition,
-with a sample map and placeholder articles. Choose **Browse all articles**
-and expand a type to see its articles. Press Enter in the header search
-field to search. Exact titles and aliases appear before matches in article
-text. Select the setting title to return home.
+with a sample map and placeholder articles. Choose a **World Codex**
+category to see featured entries for it, or **Browse all articles** to see
+the directory. Press Enter in the header search field. Exact titles and
+aliases appear before matches in article text. Select the setting title to
+return home.
 
 ## Authoring and publishing
 
@@ -19,10 +20,23 @@ session. Keep that snapshot or export JSON for backup. **Publish reader
 copy** downloads a separate HTML file for reading and sharing. Both editions
 work offline.
 
+New articles start as drafts. Change the **Publication status** to Approved
+to include an article in a reader copy. Reader copies exclude Draft and
+Restricted entries, links and map pins targeting those entries, and all
+editorial sources and private notes. Older articles without editorial
+metadata retain their existing reader visibility. Each article can also
+have a World Codex category and a **Feature on homepage** flag for that
+category. The standalone Featured Articles widget uses placeholders.
+
 Use **Review removal** on an article before retiring it. The review lists
 the articles, reference fields, and map pins that would be affected.
 Confirming removes those references from the open workspace. Existing saved
 copies stay available.
+
+**Preview registry JSON** opens a local character file for review without
+adding any articles. The preview preserves source IDs and flags duplicate
+names, missing IDs, additional field names, and text relationships that
+need review.
 
 ## Map and pins
 
@@ -52,9 +66,16 @@ deeper levels. These headings appear in the left-hand article outline.
 The infobox uses the populated fields from the article's type, including
 references to other articles.
 
+Location and event entries can be browsed through the Codex. Choose
+**View timeline** from Event or History to read dated and undated entries.
+In the author copy, keep the source's wording in **Date label**. Add
+numeric years before present only when known. The older start sorts before
+the later end, and entries with no sortable start appear separately.
+
 The four standard types include optional fields and a **Section starters**
 guide in the author editor. Insert those headings into an empty body, or
-write your own outline. Existing text stays in place.
+write your own outline. Character prompts include optional Current Status
+and Legacy sections. Existing text stays in place.
 
 ### Article images
 

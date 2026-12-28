@@ -1,0 +1,37 @@
+.wiki-timeline .timeline-group { margin-block-start: 1.65rem; }
+
+.timeline-entries {
+  margin: .65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-entries li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: .85rem;
+  padding-block: .85rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.timeline-date {
+  color: var(--accent-dark);
+  font-weight: 650;
+  white-space: pre-wrap;
+}
+
+.timeline-date small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.timeline-entry p { margin-block-start: .4rem; }
+
+@media (max-width: 540px) {
+  .timeline-entries li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+  }
+}

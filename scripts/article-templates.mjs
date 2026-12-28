@@ -18,13 +18,17 @@ export const articleTemplates = [
     name: "Character",
     fields: [
       { id: "character-role", name: "Role", kind: "text" },
+      { id: "character-rank", name: "Rank", kind: "text" },
       { id: "character-affiliation", name: "Affiliation", kind: "reference" },
+      { id: "character-era", name: "Era", kind: "text" },
       { id: "character-home", name: "Home location", kind: "reference" },
     ],
     sections: [
       { level: 2, title: "Background", prompt: "Record the experiences that shaped this character." },
-      { level: 2, title: "Current role", prompt: "Describe what the character does or wants at the point covered by this entry." },
+      { level: 2, title: "Career", prompt: "Record the roles, appointments, and activities supported by the sources." },
       { level: 3, title: "Relationships", prompt: "Note the people or groups that influence the character’s choices." },
+      { level: 2, title: "Current Status", optional: true, prompt: "For a current figure, note their confirmed activity and situation." },
+      { level: 2, title: "Legacy", optional: true, prompt: "For a historical figure, describe their lasting influence where it is documented." },
     ],
   },
   {

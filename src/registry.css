@@ -1,0 +1,59 @@
+.registry-preview label {
+  display: block;
+  font-weight: 650;
+}
+
+.registry-preview input[type="file"] {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: .35rem;
+}
+
+.registry-preview [role="status"]:empty {
+  display: none;
+}
+
+.registry-results {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.registry-results table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.registry-results :is(th, td) {
+  padding: .55rem .45rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.registry-results th {
+  background: var(--tint);
+}
+
+.registry-results small {
+  display: block;
+  color: var(--muted);
+}
+
+.registry-results details {
+  margin-block-start: 1rem;
+}
+
+.registry-results summary {
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .registry-results table {
+    font-size: .85rem;
+  }
+
+  .registry-results :is(th, td) {
+    padding: .45rem .25rem;
+  }
+}
