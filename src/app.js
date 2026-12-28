@@ -29,8 +29,10 @@
   let renderedArticle = null;
   let renderedArticlePin = null;
   let mapReader = null;
+  let readTimelineFilters = null;
   let preferredTheme;
-  const codexHistory = new Map();
+  const viewHistory = new Map();
+  const returnLinks = ".timeline-preview a, .wiki-timeline a, .codex-feature-link";
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -126,25 +128,34 @@
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
-  function rememberCodexView() {
+  function rememberView(trigger = document.activeElement) {
     const { route } = currentRoute();
-    if (route && (authoring || route !== "directory")) return;
-
     const state = { hash: activeHash, left: window.scrollX, top: window.scrollY };
-    if (route === "directory") {
+    if (!route) {
+      state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+    } else if (route === "directory" && !authoring) {
       state.openGroups = [...view.querySelectorAll("[data-codex-group][open]")]
         .map((group) => group.dataset.codexGroup);
-    } else {
-      state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+    } else if (route === "timeline") {
+      state.timelineFilters = readTimelineFilters?.();
+    } else if (route === "map" && mapReader) {
+      state.mapFilters = mapReader.readFilters();
+    } else if (route !== "article" || !view.querySelector(".article-mini-timeline")) {
+      return;
     }
-    codexHistory.set(activeHistoryIndex, state);
+    if (trigger?.matches(returnLinks)) state.focusHref = trigger.getAttribute("href");
+    viewHistory.set(activeHistoryIndex, state);
   }
 
-  function restoreCodexScroll(state, focus) {
-    if (focus) view.focus({ preventScroll: true });
+  function restoreViewPosition(state, focus) {
+    if (focus) {
+      const link = state.focusHref && [...view.querySelectorAll(returnLinks)]
+        .find((item) => item.getAttribute("href") === state.focusHref);
+      (link || view).focus({ preventScroll: true });
+    }
     window.scrollTo(state.left, state.top);
 
-    // Home thumbnails can add height after the first layout, which may clamp the scroll position.
+    // Images can add height after the first layout, which may clamp the scroll position.
     const { scrollX, scrollY } = window;
     if (Math.abs(scrollX - state.left) <= 1 && Math.abs(scrollY - state.top) <= 1) return;
     const pending = [...view.querySelectorAll("img")].filter((image) => !image.complete);
@@ -160,20 +171,20 @@
 
   function writeRoute(hash, replace) {
     if (!replace) {
-      for (const index of codexHistory.keys()) {
-        if (index > activeHistoryIndex) codexHistory.delete(index);
+      for (const index of viewHistory.keys()) {
+        if (index > activeHistoryIndex) viewHistory.delete(index);
       }
       activeHistoryIndex += 1;
     }
-    codexHistory.delete(activeHistoryIndex);
+    viewHistory.delete(activeHistoryIndex);
     history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
     activeHash = location.hash;
   }
 
-  function navigate(hash, replace = false, focus = true) {
+  function navigate(hash, replace = false, focus = true, trigger) {
     if (hash !== activeHash) {
       if (!canLeaveEditor()) return;
-      rememberCodexView();
+      rememberView(trigger);
       writeRoute(hash, replace);
     } else if (hasEditorChanges) {
       return;
@@ -201,20 +212,20 @@
       }
       return;
     }
-    rememberCodexView();
+    rememberView();
     activeHash = location.hash;
     activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
     if (historyIndex === undefined) {
-      codexHistory.delete(activeHistoryIndex);
+      viewHistory.delete(activeHistoryIndex);
       history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     }
-    const state = codexHistory.get(activeHistoryIndex);
+    const state = viewHistory.get(activeHistoryIndex);
     if (workspace) renderView(true, state?.hash === activeHash ? state : undefined);
   }
 
   function showWorkspace(next, keepRoute = false) {
     workspace = next;
-    codexHistory.clear();
+    viewHistory.clear();
     hasUndownloadedChanges = false;
     applyTheme();
     document.documentElement.dataset.background = workspace.appearance.background;
@@ -253,23 +264,26 @@
       ? "No matching articles." : "No articles yet."}</li>`;
   }
 
-  function renderView(focus, codexState) {
+  function renderView(focus, viewState) {
     const { route, id, query, section, codexCategory, mapLocation, pinIndex } = currentRoute();
     const article = (route === "article" || (authoring && (route === "edit" || route === "retire")))
       ? workspace.articles.find((entry) => entry.id === id)
       : null;
     if (route === "article" && article && article === renderedArticle && pinIndex === renderedArticlePin) {
-      focusArticleSection(section, focus);
+      focusArticleSection(section, focus, viewState);
       return;
     }
     if (route === "map" && mapReader) {
+      mapReader.restoreFilters(viewState?.mapFilters);
       mapReader.select(mapLocation, pinIndex, focus);
+      if (viewState) restoreViewPosition(viewState, false);
       return;
     }
 
     setEditorChanged(false);
     mapReader?.dispose();
     mapReader = null;
+    readTimelineFilters = null;
     renderedArticle = route === "article" ? article ?? null : null;
     renderedArticlePin = renderedArticle ? pinIndex : null;
     const type = workspaceType(id);
@@ -285,22 +299,23 @@
     else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
     else if (route === "directory") {
       if (authoring) renderBrowse(codexCategory);
-      else renderReaderDirectory(id, query, codexCategory, codexState?.openGroups);
+      else renderReaderDirectory(id, query, codexCategory, viewState?.openGroups);
     } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
     else if (route === "timeline") {
       view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
-      WikiTimeline.mount(view);
+      readTimelineFilters = WikiTimeline.mount(view, viewState?.timelineFilters);
     } else if (authoring && route === "map-edit") renderMapEditor();
     else if (authoring && route === "registry") WikiRegistry.mount(view);
     else if (route) renderMissing();
-    else renderOverview(codexState?.homeCategory);
+    else renderOverview(viewState?.homeCategory);
 
     if (authoring && typeFilter && articleList) renderDirectory();
-    if (codexState) restoreCodexScroll(codexState, focus);
-    else focusArticleSection(renderedArticle ? section : "", focus);
+    focusArticleSection(renderedArticle ? section : "", focus, route === "map" ? undefined : viewState);
     if (route === "map") {
       mapReader = WikiMap.mountReader(view, workspace, { html });
+      mapReader?.restoreFilters(viewState?.mapFilters);
       mapReader?.select(mapLocation, pinIndex, focus);
+      if (viewState) restoreViewPosition(viewState, false);
     }
   }
 
@@ -310,7 +325,7 @@
     return height;
   }
 
-  function focusArticleSection(section, focus) {
+  function focusArticleSection(section, focus, viewState) {
     const heading = section ? document.getElementById(`article-section-${section}`) : null;
     const target = heading && view.contains(heading) ? heading : null;
     for (const link of view.querySelectorAll("[data-article-section]")) {
@@ -320,7 +335,9 @@
         link.removeAttribute("aria-current");
       }
     }
-    if (target) {
+    if (viewState) {
+      restoreViewPosition(viewState, focus);
+    } else if (target) {
       target.focus({ preventScroll: true });
       const top = window.scrollY + target.getBoundingClientRect().top - updateHeaderHeight() - 16;
       window.scrollTo(0, Math.max(0, top));
@@ -331,8 +348,8 @@
   }
 
   function renderOverview(activeCategory) {
-    view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
-    WikiHome.mount(view, workspace, { html, relatedLink, activeCategory });
+    view.innerHTML = WikiHome.render(workspace, { html });
+    WikiHome.mount(view, workspace, { html, activeCategory });
   }
 
   function renderMapEditor() {
@@ -818,7 +835,7 @@
     if (link && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       const hash = link.getAttribute("href");
-      navigate(hash === "#" ? "" : hash);
+      navigate(hash === "#" ? "" : hash, false, true, link);
     }
   });
 

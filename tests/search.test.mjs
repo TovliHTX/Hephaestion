@@ -14,7 +14,7 @@ function ids(articles, query, typeId) {
   return Array.from(rank(articles, query, typeId), ({ id }) => id);
 }
 
-test("search ranks exact titles, aliases, partial names, summaries, and body across types", () => {
+test("search returns exact and partial titles only, with the exact title first", () => {
   const articles = [
     entry("body", "A Sample Chronicle", "event", { body: "The gathering happened near Sample Harbor." }),
     entry("summary", "A Sample Lieutenant", "character", { summary: "A representative at Sample Harbor." }),
@@ -25,11 +25,11 @@ test("search ranks exact titles, aliases, partial names, summaries, and body acr
     entry("unrelated", "Other Example", "event"),
   ];
   assert.deepEqual(ids(articles, "  SAMPLE\t HARBOR  "), [
-    "title-exact", "alias-exact", "alias-phrase", "title-phrase", "summary", "body",
+    "title-exact", "title-phrase",
   ]);
 });
 
-test("search matches adjacent title and alias word prefixes and respects the type filter", () => {
+test("search matches adjacent title word prefixes and respects the type filter", () => {
   const articles = [
     entry("title", "Sample Harbor", "location"),
     entry("alias", "Example District", "location", { aliases: ["Northern Sample Harbor"] }),
@@ -37,18 +37,18 @@ test("search matches adjacent title and alias word prefixes and respects the typ
     entry("summary", "A Neutral Example", "character", { summary: "The draft calls it Sam Har." }),
     entry("out-of-order", "Harbor Sample", "location"),
   ];
-  assert.deepEqual(ids(articles, "sam har"), ["alias", "title", "other-type", "summary"]);
-  assert.deepEqual(ids(articles, "sam har", "location"), ["alias", "title"]);
+  assert.deepEqual(ids(articles, "sam har"), ["title", "other-type"]);
+  assert.deepEqual(ids(articles, "sam har", "location"), ["title"]);
 });
 
 test("search handles missing queries and breaks equal ranks with title and ID", () => {
   const articles = [
-    entry("last", "Zeta Example", "location", { body: "Sample marker" }),
-    entry("b", "Same Title", "character", { body: "Sample marker" }),
-    entry("a", "Same Title", "faction", { body: "Sample marker" }),
+    entry("last", "Zeta Example", "location"),
+    entry("b", "Same Title", "character"),
+    entry("a", "Same Title", "faction"),
   ];
   const order = ["a", "b", "last"];
-  assert.deepEqual(ids(articles, "sample marker"), order);
+  assert.deepEqual(ids(articles, "same"), ["a", "b"]);
   assert.deepEqual(ids(articles), order);
   assert.deepEqual(ids(articles, "   "), order);
   assert.deepEqual(ids(articles, "no such title"), []);

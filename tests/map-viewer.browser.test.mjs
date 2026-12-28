@@ -195,6 +195,39 @@ test("small touch view can swipe a zoomed map with reduced motion and no page ov
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
 
+test("Back from a location article restores the map search, category, and marker layers", async (t) => {
+  const page = await openMap(t);
+  const search = page.getByRole("searchbox", { name: "Search map pins" });
+  const category = page.getByRole("combobox", { name: "Pin category" });
+  const locations = page.getByRole("checkbox", { name: "Locations", exact: true });
+  const matches = page.getByRole("list", { name: "Matching pins" });
+  const details = page.getByRole("complementary", { name: "Location details" });
+  const site = "Sample Site A";
+  const region = "Sample Survey Region";
+
+  await page.locator('[data-map-pin="sample-site-a"]').click();
+  await search.fill(site);
+  await matches.getByRole("link", { name: site, exact: true }).waitFor();
+  await details.getByRole("link", { name: site, exact: true }).click();
+  await page.getByRole("heading", { name: site, exact: true }).waitFor();
+  await page.goBack();
+  await matches.getByRole("link", { name: site, exact: true }).waitFor();
+  assert.equal(await search.inputValue(), site);
+  await details.getByRole("link", { name: site, exact: true }).waitFor();
+
+  await search.fill("");
+  await locations.uncheck();
+  await category.selectOption("geography");
+  await matches.getByRole("link", { name: region, exact: true }).click();
+  await details.getByRole("link", { name: region, exact: true }).click();
+  await page.getByRole("heading", { name: region, exact: true }).waitFor();
+  await page.goBack();
+  await details.getByRole("link", { name: region, exact: true }).waitFor();
+  assert.equal(await locations.isChecked(), false);
+  assert.equal(await category.inputValue(), "geography");
+  await matches.getByRole("link", { name: region, exact: true }).waitFor();
+});
+
 test("a map preview keeps its focused marker visible on a small keyboard viewport", async (t) => {
   const page = await openMap(t, { viewport: { width: 320, height: 620 }, reducedMotion: "reduce" });
   const pin = page.locator('[data-map-pin="sample-site-b"]');

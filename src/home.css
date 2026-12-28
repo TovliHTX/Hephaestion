@@ -64,17 +64,38 @@
 }
 
 .codex-article-grid .article-summary-card {
+  display: block;
   min-width: 0;
   margin: 0;
   padding: .8rem;
   border: 1px solid var(--line);
   border-radius: .35rem;
   background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.codex-article-grid .codex-feature-link:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--tint);
 }
 
 .codex-article-grid .article-summary-card h4 {
   margin: 0;
+  color: var(--accent-dark);
   font-size: .95rem;
+}
+
+.codex-feature-link h4::after {
+  content: "";
+  display: inline-block;
+  width: .42em;
+  height: .42em;
+  margin-inline-start: .5em;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  vertical-align: .1em;
+  transform: rotate(45deg);
 }
 
 .codex-article-grid .article-summary-card > * + * { margin-top: .5rem; }

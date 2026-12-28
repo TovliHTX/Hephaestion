@@ -35,7 +35,7 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, miniMap, html, character) {
+  function renderInfobox(summary, media, miniMap, miniTimeline, html, character) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
     const roles = ["role", "rank", "affiliation", "era", "home location", "age"];
     const priority = (fact) => {
@@ -52,6 +52,7 @@ const WikiArticleView = (() => {
           ? `<a href="#article/${html(articleId)}">${html(value)}</a>` : html(value)}</dd></div>`,
       ).join("")}</dl>
       ${miniMap}
+      ${miniTimeline}
     </aside>`;
   }
 
@@ -102,13 +103,16 @@ const WikiArticleView = (() => {
     ].filter((group) => group.articles.length);
     const [featuredMedia, ...otherMedia] = article.media ?? [];
     const mediaSection = { id: "media", level: 2, title: "Media" };
+    const overviewTitle = content.sections.some(({ title }) => title.toLowerCase() === "overview")
+      ? "Top of article" : "Overview";
     const outline = [
-      { id: "overview", level: 2, title: "Overview" },
+      { id: "overview", level: 2, title: overviewTitle },
       ...content.sections,
       ...(otherMedia.length ? [mediaSection] : []),
       ...relations,
     ];
     const miniMap = WikiMap.renderMiniature(workspace, article, { html, type: summary.type, pinIndex });
+    const miniTimeline = WikiTimeline.renderMiniature(workspace, article, { html });
     const titleId = targetId("overview");
     const type = workspace.types.find(({ id }) => id === article.typeId);
     const character = WikiTemplates.forType(type)?.id === "character";
@@ -125,7 +129,7 @@ const WikiArticleView = (() => {
       </header>
       ${renderOutline(outline, html, sectionHref)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, miniMap, html, character)}
+        ${renderInfobox(summary, featuredMedia, miniMap, miniTimeline, html, character)}
         <div class="article-prose">
           ${renderBody(content, html, titleFor)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}

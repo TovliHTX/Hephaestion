@@ -13,17 +13,19 @@ const WikiHome = (() => {
       .slice(0, 3);
   }
 
-  function renderCategory(workspace, types, category, { html, relatedLink }) {
+  function renderCategory(workspace, types, category, { html }) {
     const articles = categoryArticles(workspace, types, category.id);
     const title = html(category.label);
 
     const entries = articles.map((article) => {
       const preview = excerpt(WikiArticle.summary(workspace, article).text);
-      return `<article class="article-summary-card">
-        <h4>${relatedLink(article)}</h4>
+      const titleId = `codex-feature-title-${html(article.id)}`;
+      return `<a class="article-summary-card codex-feature-link" href="#article/${html(article.id)}" aria-labelledby="${titleId}">
+        <h4><span id="${titleId}">${html(article.title)}</span>
+          <span class="muted"> · ${html(types.get(article.typeId).name)}</span></h4>
         ${WikiMedia.renderThumbnail(article.media?.[0], { html })}
         ${preview ? `<p>${html(preview)}</p>` : ""}
-      </article>`;
+      </a>`;
     }).join("");
 
     return `<h3 id="codex-category-title">${title}</h3>
@@ -71,6 +73,7 @@ const WikiHome = (() => {
         </section>
         ${WikiMap.renderWidget(workspace, { html })}
       </div>
+      ${WikiTimeline.renderWidget(workspace, { html })}
       ${WikiGlance.render(workspace, { html })}
     </div>`;
   }

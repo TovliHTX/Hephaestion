@@ -7,8 +7,8 @@ with a sample map and placeholder articles. Choose a **World Codex**
 category to see its featured entries and a link to its full listing. Browser
 Back restores the open Codex categories and their scroll position.
 **At a glance** links to approved Geography, Faction, and Character articles.
-Press Enter in the header search field. Exact titles and aliases appear before
-matches in article text. Select the setting title to return home.
+Press Enter in the header search field to find articles by full or partial
+title. Exact titles appear first. Select the setting title to return home.
 Use the header's **Light / Dark** switch to change the reading theme.
 Hephastion remembers the choice when the browser allows local file storage.
 
@@ -82,9 +82,12 @@ current title. Use `[[article:ID|label]]` to supply your own link text. The ID
 is the part of the destination address after `#article/` and before any
 `?` parameters. Links to unpublished entries are removed from reader copies.
 
-Choose **View timeline** from Event or History. Filter dated entries by
-category or an inclusive range in years ago. Undated and unplaced entries stay
-available alongside the filtered results.
+The homepage **World history** widget shows milestones from oldest to newest.
+Event articles show the current event alongside nearby milestones. Select
+a pin to open its article. **Full timeline** opens the complete history,
+where you can filter dated entries by category or an inclusive range in
+years ago. Undated and unplaced entries have their own section. Back returns
+to the timeline with its applied filters and your previous position.
 In the author copy, keep the source's wording in **Date label**. Add
 numeric years before present only when known. The older start sorts before
 the later end, and entries with no sortable start appear separately.

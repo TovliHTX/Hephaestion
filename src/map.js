@@ -575,6 +575,23 @@ const WikiMap = (() => {
       queuePosition();
     }
 
+    function readFilters() {
+      if (!search) return null;
+      return {
+        query: search.value,
+        category: categoryFilter.value,
+        layers: layers.filter((layer) => layer.checked).map((layer) => layer.value),
+      };
+    }
+
+    function restoreFilters(filters) {
+      if (!filters || !search) return;
+      search.value = filters.query;
+      categoryFilter.value = filters.category;
+      for (const layer of layers) layer.checked = filters.layers.includes(layer.value);
+      applyFilters();
+    }
+
     function applyFilters() {
       const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const shownLayers = new Set(layers.filter((layer) => layer.checked).map((layer) => layer.value));
@@ -813,7 +830,7 @@ const WikiMap = (() => {
       window.removeEventListener("scroll", queuePosition);
     }
 
-    return { select, dispose };
+    return { select, dispose, readFilters, restoreFilters };
   }
 
   function readImage(file) {

@@ -1,14 +1,30 @@
 const WikiTimeline = (() => {
+  function eventCategory(type, article) {
+    if ((article.editorial?.status ?? "approved") !== "approved") return null;
+    const category = WikiCodex.categoryFor(type, article);
+    const belongsOnTimeline = Boolean(article.chronology) || category === "event" || category === "history" ||
+      /^(event|history)$/i.test(type?.name ?? "");
+    return belongsOnTimeline ? category : null;
+  }
+
   function eventEntries(workspace) {
     const types = new Map(workspace.types.map((type) => [type.id, type]));
-    return workspace.articles.flatMap((article) => {
-      if ((article.editorial?.status ?? "approved") !== "approved") return [];
-      const type = types.get(article.typeId);
-      const category = WikiCodex.categoryFor(type, article);
-      const belongsOnTimeline = Boolean(article.chronology) || category === "event" || category === "history" ||
-        /^(event|history)$/i.test(type?.name ?? "");
-      return belongsOnTimeline ? [{ article, category }] : [];
+    const dated = [];
+    const unplaced = [];
+    for (const article of workspace.articles) {
+      const category = eventCategory(types.get(article.typeId), article);
+      if (category === null) continue;
+      (article.chronology?.start == null ? unplaced : dated).push({ article, category });
+    }
+    const byTitle = ({ article: a }, { article: b }) =>
+      a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+    dated.sort((left, right) => {
+      const a = left.article.chronology;
+      const b = right.article.chronology;
+      return b.start - a.start || (b.end ?? b.start) - (a.end ?? a.start) || byTitle(left, right);
     });
+    unplaced.sort(byTitle);
+    return { dated, unplaced };
   }
 
   function dateText(date) {
@@ -17,6 +33,64 @@ const WikiTimeline = (() => {
     if (date.end != null && date.end !== date.start) return `${date.start}–${date.end} years ago`;
     if (date.start === 0) return "Present";
     return `${date.start} ${date.start === 1 ? "year" : "years"} ago`;
+  }
+
+  function milestones(dated, limit) {
+    if (dated.length <= limit) return dated;
+    return Array.from({ length: limit }, (_, index) =>
+      dated[Math.round(index * (dated.length - 1) / (limit - 1))],
+    );
+  }
+
+  function markers(entries, currentId, html) {
+    if (!entries.length) return '<p class="muted">No dated events yet.</p>';
+    return `<ol class="timeline-markers" aria-label="Dated milestones, oldest to newest"
+      style="--milestones:${entries.length}">
+      ${entries.map(({ article }) => {
+        const current = article.id === currentId;
+        const caption = `<span class="timeline-marker-title">${html(article.title)}</span>
+          <span class="timeline-marker-date">${html(dateText(article.chronology))}</span>`;
+        return `<li>${current
+          ? `<div class="timeline-marker" aria-current="page">${caption}<span class="timeline-current">This event</span></div>`
+          : `<a class="timeline-marker" href="#article/${html(article.id)}">${caption}</a>`}</li>`;
+      }).join("")}
+    </ol>`;
+  }
+
+  function renderWidget(workspace, { html }) {
+    const { dated, unplaced } = eventEntries(workspace);
+    return `<section class="panel timeline-preview timeline-home" aria-labelledby="home-timeline-title">
+      <div class="timeline-preview-header">
+        <h2 id="home-timeline-title">World history</h2>
+        <a class="widget-link" href="#timeline">Full timeline</a>
+      </div>
+      ${markers(milestones(dated, 5), null, html)}
+      ${unplaced.length ? `<div class="timeline-unplaced-preview">
+        <h3>Undated and unplaced</h3>
+        <ul class="link-list">${unplaced.slice(0, 3).map(({ article }) =>
+          `<li><a href="#article/${html(article.id)}">${html(article.title)}</a></li>`,
+        ).join("")}</ul>
+      </div>` : ""}
+    </section>`;
+  }
+
+  function renderMiniature(workspace, article, { html }) {
+    const type = workspace.types.find(({ id }) => id === article.typeId);
+    if (eventCategory(type, article) === null) return "";
+
+    const { dated } = eventEntries(workspace);
+    const index = dated.findIndex((entry) => entry.article.id === article.id);
+    const start = Math.max(0, Math.min(index - 1, dated.length - 3));
+    const nearby = index < 0 ? milestones(dated, 3) : dated.slice(start, start + 3);
+    return `<section class="timeline-preview article-mini-timeline" aria-labelledby="article-timeline-title">
+      <h3 id="article-timeline-title">In world history</h3>
+      ${markers(nearby, article.id, html)}
+      ${index < 0 ? `<div class="timeline-unplaced-preview" aria-current="page">
+        <strong>This event is unplaced</strong>
+        <p class="muted">${html(dateText(article.chronology))}</p>
+      </div>` : ""}
+      <a class="widget-link" href="#timeline">Full timeline</a>
+    </section>`;
   }
 
   function filters() {
@@ -77,19 +151,7 @@ const WikiTimeline = (() => {
   }
 
   function render(workspace, options) {
-    const dated = [];
-    const unplaced = [];
-    for (const entry of eventEntries(workspace)) {
-      (entry.article.chronology?.start == null ? unplaced : dated).push(entry);
-    }
-    const byTitle = ({ article: a }, { article: b }) =>
-      a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
-    dated.sort((left, right) => {
-      const a = left.article.chronology;
-      const b = right.article.chronology;
-      return b.start - a.start || (b.end ?? b.start) - (a.end ?? a.start) || byTitle(left, right);
-    });
-    unplaced.sort(byTitle);
+    const { dated, unplaced } = eventEntries(workspace);
 
     return `<section class="panel wiki-timeline" aria-labelledby="timeline-title">
       <h1 id="timeline-title">Timeline</h1>
@@ -102,15 +164,17 @@ const WikiTimeline = (() => {
     </section>`;
   }
 
-  function mount(view) {
+  function mount(view, initialFilters) {
     const form = view.querySelector("[data-timeline-filters]");
-    if (!form) return;
+    if (!form) return null;
 
     const dated = view.querySelector("[data-timeline-dated]");
     const entries = [...dated.children];
     const error = form.querySelector("#timeline-filter-error");
     const status = view.querySelector("[data-timeline-status]");
     const { category, minimum, maximum } = form.elements;
+    const defaults = { category: "", minimum: "", maximum: "" };
+    let appliedFilters;
 
     function clearError() {
       error.hidden = true;
@@ -118,10 +182,12 @@ const WikiTimeline = (() => {
       maximum.removeAttribute("aria-errormessage");
     }
 
-    function apply(selectedCategory, min, max) {
+    function apply(filters) {
+      const min = filters.minimum === "" ? -Infinity : Number(filters.minimum);
+      const max = filters.maximum === "" ? Infinity : Number(filters.maximum);
       let count = 0;
       for (const entry of entries) {
-        const matches = (!selectedCategory || selectedCategory === entry.dataset.category) &&
+        const matches = (!filters.category || filters.category === entry.dataset.category) &&
           Number(entry.dataset.earliest) >= min && Number(entry.dataset.latest) <= max;
         entry.hidden = !matches;
         if (matches) count += 1;
@@ -130,6 +196,7 @@ const WikiTimeline = (() => {
       status.textContent = count
         ? `Showing ${count} dated ${count === 1 ? "entry" : "entries"}.`
         : "No dated entries match these filters.";
+      appliedFilters = filters;
     }
 
     form.addEventListener("submit", (event) => {
@@ -145,15 +212,20 @@ const WikiTimeline = (() => {
         maximum.focus();
         return;
       }
-      apply(category.value, min, max);
+      apply({ category: category.value, minimum: minimum.value, maximum: maximum.value });
     });
     form.addEventListener("input", clearError);
     form.addEventListener("reset", () => {
       clearError();
-      apply("", -Infinity, Infinity);
+      apply(defaults);
     });
-    apply("", -Infinity, Infinity);
+    const openingFilters = initialFilters ?? defaults;
+    category.value = openingFilters.category;
+    minimum.value = openingFilters.minimum;
+    maximum.value = openingFilters.maximum;
+    apply(openingFilters);
+    return () => appliedFilters;
   }
 
-  return { render, mount };
+  return { render, mount, renderWidget, renderMiniature };
 })();

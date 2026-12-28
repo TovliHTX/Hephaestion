@@ -82,7 +82,7 @@ test("reader groups and search work while authoring routes stay unavailable", as
   assert.deepEqual(failures, []);
 });
 
-test("reader search ranks exact titles and aliases ahead of other references across types", async (t) => {
+test("reader search matches article titles only after publication", async (t) => {
   const { page, failures } = await openPage(t);
   await page.goto(authorURL + "#directory");
   const fixture = structuredClone(alerionPreview);
@@ -109,12 +109,20 @@ test("reader search ranks exact titles and aliases ahead of other references acr
   await heading(page, "Search results");
   const links = page.locator(".reader-search-results a");
   await links.first().waitFor();
-  assert.deepEqual(await links.evaluateAll((entries) => entries.map((link) => link.getAttribute("href"))), [
-    "#article/search-title", "#article/search-alias", "#article/search-prefix",
-    "#article/search-summary", "#article/search-body",
-  ]);
+  assert.deepEqual(await links.evaluateAll((entries) => entries.map((link) => link.getAttribute("href"))),
+    ["#article/search-title", "#article/search-prefix"]);
   await links.nth(1).click();
-  await heading(page, "Archive Broker");
+  await heading(page, "Sable Visit");
+  await search.fill("Iona");
+  await search.press("Enter");
+  await heading(page, "Search results");
+  await page.getByText("1 match for “Iona”", { exact: true }).waitFor();
+  assert.deepEqual(await links.allTextContents(), ["Iona Vale"]);
+  await links.first().click();
+  await heading(page, "Iona Vale");
+  await page.goBack();
+  await page.getByText("1 match for “Iona”", { exact: true }).waitFor();
+  assert.equal(await search.inputValue(), "Iona");
   assert.deepEqual(failures, []);
 });
 

@@ -681,17 +681,38 @@
 }
 
 .codex-article-grid .article-summary-card {
+  display: block;
   min-width: 0;
   margin: 0;
   padding: .8rem;
   border: 1px solid var(--line);
   border-radius: .35rem;
   background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.codex-article-grid .codex-feature-link:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--tint);
 }
 
 .codex-article-grid .article-summary-card h4 {
   margin: 0;
+  color: var(--accent-dark);
   font-size: .95rem;
+}
+
+.codex-feature-link h4::after {
+  content: "";
+  display: inline-block;
+  width: .42em;
+  height: .42em;
+  margin-inline-start: .5em;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  vertical-align: .1em;
+  transform: rotate(45deg);
 }
 
 .codex-article-grid .article-summary-card > * + * { margin-top: .5rem; }
@@ -793,6 +814,108 @@
 }
 
 .timeline-entry p { margin-block-start: .4rem; }
+
+.timeline-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .55rem 1rem;
+}
+
+.timeline-markers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-markers li { min-width: 0; }
+
+.timeline-marker {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .12rem;
+  min-height: 2.75rem;
+  padding: .55rem .75rem .55rem .95rem;
+  border-radius: .25rem;
+  color: var(--ink);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.timeline-marker::before {
+  position: absolute;
+  inset-block-start: .83rem;
+  inset-inline-start: -.39rem;
+  width: .68rem;
+  height: .68rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+.timeline-marker-title { color: var(--accent-dark); font-weight: 650; }
+.timeline-marker-date, .timeline-current { color: var(--muted); font-size: .82rem; }
+
+a.timeline-marker:is(:hover, :focus-visible),
+.timeline-marker[aria-current="page"] { background: var(--tint); }
+
+a.timeline-marker:is(:hover, :focus-visible)::before,
+.timeline-marker[aria-current="page"]::before { background: var(--accent); }
+
+.timeline-current { font-weight: 650; }
+
+.timeline-unplaced-preview {
+  padding-block-start: .7rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.timeline-unplaced-preview ul { margin-block: .3rem 0; }
+
+.article-mini-timeline {
+  padding: .75rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.article-mini-timeline > * + * { margin-block-start: .65rem; }
+.article-mini-timeline .timeline-marker-title { font-size: .89rem; }
+.article-mini-timeline .widget-link { display: inline-block; font-size: .88rem; }
+.article-mini-timeline .timeline-unplaced-preview { font-size: .88rem; }
+
+.article-mini-timeline .timeline-markers {
+  margin-inline-start: .35rem;
+  border-inline-start: 2px solid var(--line);
+}
+
+@media (min-width: 721px) {
+  .timeline-home .timeline-markers {
+    display: grid;
+    grid-template-columns: repeat(var(--milestones), minmax(0, 1fr));
+    padding-block-start: .3rem;
+  }
+
+  .timeline-home .timeline-markers li { border-block-start: 2px solid var(--line); }
+  .timeline-home .timeline-marker { padding-block-start: .8rem; }
+  .timeline-home .timeline-marker::before {
+    inset-block-start: -.41rem;
+    inset-inline-start: .95rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .timeline-home .timeline-markers {
+    margin-inline-start: .35rem;
+    border-inline-start: 2px solid var(--line);
+  }
+}
+
+@media (forced-colors: active) {
+  a.timeline-marker .timeline-marker-title { text-decoration: underline; }
+  .timeline-marker[aria-current="page"] { border: 1px solid currentColor; }
+}
 
 @media (max-width: 540px) {
   .timeline-filter-fields { grid-template-columns: minmax(0, 1fr); }
@@ -941,6 +1064,8 @@
     .article-outline a,
     .reader-directory a,
     .timeline-entry h3 > a,
+    .timeline-preview .widget-link,
+    .timeline-unplaced-preview a,
     .codex-category-links > .widget-link,
     .wiki-timeline > .widget-link
   ) {
@@ -999,7 +1124,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
   @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-    :is(.codex-category-links > .widget-link, .home-glance-links a):hover:not(:focus-visible, :active) {
+    :is(.codex-category-links > .widget-link, .home-glance-links a, .timeline-preview .widget-link):hover:not(:focus-visible, :active) {
       background-color: transparent;
       background-image: linear-gradient(100deg,
         var(--accent-dark) 39%, var(--amber-text) 48% 52%, var(--accent-dark) 61%);
@@ -2338,7 +2463,7 @@ const WikiArticleView = (() => {
     </nav>`;
   }
 
-  function renderInfobox(summary, media, miniMap, html, character) {
+  function renderInfobox(summary, media, miniMap, miniTimeline, html, character) {
     const aliases = summary.aliases.length ? [{ name: "Also known as", value: summary.aliases.join(", ") }] : [];
     const roles = ["role", "rank", "affiliation", "era", "home location", "age"];
     const priority = (fact) => {
@@ -2355,6 +2480,7 @@ const WikiArticleView = (() => {
           ? `<a href="#article/${html(articleId)}">${html(value)}</a>` : html(value)}</dd></div>`,
       ).join("")}</dl>
       ${miniMap}
+      ${miniTimeline}
     </aside>`;
   }
 
@@ -2405,13 +2531,16 @@ const WikiArticleView = (() => {
     ].filter((group) => group.articles.length);
     const [featuredMedia, ...otherMedia] = article.media ?? [];
     const mediaSection = { id: "media", level: 2, title: "Media" };
+    const overviewTitle = content.sections.some(({ title }) => title.toLowerCase() === "overview")
+      ? "Top of article" : "Overview";
     const outline = [
-      { id: "overview", level: 2, title: "Overview" },
+      { id: "overview", level: 2, title: overviewTitle },
       ...content.sections,
       ...(otherMedia.length ? [mediaSection] : []),
       ...relations,
     ];
     const miniMap = WikiMap.renderMiniature(workspace, article, { html, type: summary.type, pinIndex });
+    const miniTimeline = WikiTimeline.renderMiniature(workspace, article, { html });
     const titleId = targetId("overview");
     const type = workspace.types.find(({ id }) => id === article.typeId);
     const character = WikiTemplates.forType(type)?.id === "character";
@@ -2428,7 +2557,7 @@ const WikiArticleView = (() => {
       </header>
       ${renderOutline(outline, html, sectionHref)}
       <div class="article-reading-grid">
-        ${renderInfobox(summary, featuredMedia, miniMap, html, character)}
+        ${renderInfobox(summary, featuredMedia, miniMap, miniTimeline, html, character)}
         <div class="article-prose">
           ${renderBody(content, html, titleFor)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}
@@ -3118,6 +3247,23 @@ const WikiMap = (() => {
       queuePosition();
     }
 
+    function readFilters() {
+      if (!search) return null;
+      return {
+        query: search.value,
+        category: categoryFilter.value,
+        layers: layers.filter((layer) => layer.checked).map((layer) => layer.value),
+      };
+    }
+
+    function restoreFilters(filters) {
+      if (!filters || !search) return;
+      search.value = filters.query;
+      categoryFilter.value = filters.category;
+      for (const layer of layers) layer.checked = filters.layers.includes(layer.value);
+      applyFilters();
+    }
+
     function applyFilters() {
       const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const shownLayers = new Set(layers.filter((layer) => layer.checked).map((layer) => layer.value));
@@ -3356,7 +3502,7 @@ const WikiMap = (() => {
       window.removeEventListener("scroll", queuePosition);
     }
 
-    return { select, dispose };
+    return { select, dispose, readFilters, restoreFilters };
   }
 
   function readImage(file) {
@@ -3668,17 +3814,19 @@ const WikiHome = (() => {
       .slice(0, 3);
   }
 
-  function renderCategory(workspace, types, category, { html, relatedLink }) {
+  function renderCategory(workspace, types, category, { html }) {
     const articles = categoryArticles(workspace, types, category.id);
     const title = html(category.label);
 
     const entries = articles.map((article) => {
       const preview = excerpt(WikiArticle.summary(workspace, article).text);
-      return `<article class="article-summary-card">
-        <h4>${relatedLink(article)}</h4>
+      const titleId = `codex-feature-title-${html(article.id)}`;
+      return `<a class="article-summary-card codex-feature-link" href="#article/${html(article.id)}" aria-labelledby="${titleId}">
+        <h4><span id="${titleId}">${html(article.title)}</span>
+          <span class="muted"> · ${html(types.get(article.typeId).name)}</span></h4>
         ${WikiMedia.renderThumbnail(article.media?.[0], { html })}
         ${preview ? `<p>${html(preview)}</p>` : ""}
-      </article>`;
+      </a>`;
     }).join("");
 
     return `<h3 id="codex-category-title">${title}</h3>
@@ -3726,6 +3874,7 @@ const WikiHome = (() => {
         </section>
         ${WikiMap.renderWidget(workspace, { html })}
       </div>
+      ${WikiTimeline.renderWidget(workspace, { html })}
       ${WikiGlance.render(workspace, { html })}
     </div>`;
   }
@@ -3767,16 +3916,32 @@ const WikiHome = (() => {
 
 
 const WikiTimeline = (() => {
+  function eventCategory(type, article) {
+    if ((article.editorial?.status ?? "approved") !== "approved") return null;
+    const category = WikiCodex.categoryFor(type, article);
+    const belongsOnTimeline = Boolean(article.chronology) || category === "event" || category === "history" ||
+      /^(event|history)$/i.test(type?.name ?? "");
+    return belongsOnTimeline ? category : null;
+  }
+
   function eventEntries(workspace) {
     const types = new Map(workspace.types.map((type) => [type.id, type]));
-    return workspace.articles.flatMap((article) => {
-      if ((article.editorial?.status ?? "approved") !== "approved") return [];
-      const type = types.get(article.typeId);
-      const category = WikiCodex.categoryFor(type, article);
-      const belongsOnTimeline = Boolean(article.chronology) || category === "event" || category === "history" ||
-        /^(event|history)$/i.test(type?.name ?? "");
-      return belongsOnTimeline ? [{ article, category }] : [];
+    const dated = [];
+    const unplaced = [];
+    for (const article of workspace.articles) {
+      const category = eventCategory(types.get(article.typeId), article);
+      if (category === null) continue;
+      (article.chronology?.start == null ? unplaced : dated).push({ article, category });
+    }
+    const byTitle = ({ article: a }, { article: b }) =>
+      a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+    dated.sort((left, right) => {
+      const a = left.article.chronology;
+      const b = right.article.chronology;
+      return b.start - a.start || (b.end ?? b.start) - (a.end ?? a.start) || byTitle(left, right);
     });
+    unplaced.sort(byTitle);
+    return { dated, unplaced };
   }
 
   function dateText(date) {
@@ -3785,6 +3950,64 @@ const WikiTimeline = (() => {
     if (date.end != null && date.end !== date.start) return `${date.start}–${date.end} years ago`;
     if (date.start === 0) return "Present";
     return `${date.start} ${date.start === 1 ? "year" : "years"} ago`;
+  }
+
+  function milestones(dated, limit) {
+    if (dated.length <= limit) return dated;
+    return Array.from({ length: limit }, (_, index) =>
+      dated[Math.round(index * (dated.length - 1) / (limit - 1))],
+    );
+  }
+
+  function markers(entries, currentId, html) {
+    if (!entries.length) return '<p class="muted">No dated events yet.</p>';
+    return `<ol class="timeline-markers" aria-label="Dated milestones, oldest to newest"
+      style="--milestones:${entries.length}">
+      ${entries.map(({ article }) => {
+        const current = article.id === currentId;
+        const caption = `<span class="timeline-marker-title">${html(article.title)}</span>
+          <span class="timeline-marker-date">${html(dateText(article.chronology))}</span>`;
+        return `<li>${current
+          ? `<div class="timeline-marker" aria-current="page">${caption}<span class="timeline-current">This event</span></div>`
+          : `<a class="timeline-marker" href="#article/${html(article.id)}">${caption}</a>`}</li>`;
+      }).join("")}
+    </ol>`;
+  }
+
+  function renderWidget(workspace, { html }) {
+    const { dated, unplaced } = eventEntries(workspace);
+    return `<section class="panel timeline-preview timeline-home" aria-labelledby="home-timeline-title">
+      <div class="timeline-preview-header">
+        <h2 id="home-timeline-title">World history</h2>
+        <a class="widget-link" href="#timeline">Full timeline</a>
+      </div>
+      ${markers(milestones(dated, 5), null, html)}
+      ${unplaced.length ? `<div class="timeline-unplaced-preview">
+        <h3>Undated and unplaced</h3>
+        <ul class="link-list">${unplaced.slice(0, 3).map(({ article }) =>
+          `<li><a href="#article/${html(article.id)}">${html(article.title)}</a></li>`,
+        ).join("")}</ul>
+      </div>` : ""}
+    </section>`;
+  }
+
+  function renderMiniature(workspace, article, { html }) {
+    const type = workspace.types.find(({ id }) => id === article.typeId);
+    if (eventCategory(type, article) === null) return "";
+
+    const { dated } = eventEntries(workspace);
+    const index = dated.findIndex((entry) => entry.article.id === article.id);
+    const start = Math.max(0, Math.min(index - 1, dated.length - 3));
+    const nearby = index < 0 ? milestones(dated, 3) : dated.slice(start, start + 3);
+    return `<section class="timeline-preview article-mini-timeline" aria-labelledby="article-timeline-title">
+      <h3 id="article-timeline-title">In world history</h3>
+      ${markers(nearby, article.id, html)}
+      ${index < 0 ? `<div class="timeline-unplaced-preview" aria-current="page">
+        <strong>This event is unplaced</strong>
+        <p class="muted">${html(dateText(article.chronology))}</p>
+      </div>` : ""}
+      <a class="widget-link" href="#timeline">Full timeline</a>
+    </section>`;
   }
 
   function filters() {
@@ -3845,19 +4068,7 @@ const WikiTimeline = (() => {
   }
 
   function render(workspace, options) {
-    const dated = [];
-    const unplaced = [];
-    for (const entry of eventEntries(workspace)) {
-      (entry.article.chronology?.start == null ? unplaced : dated).push(entry);
-    }
-    const byTitle = ({ article: a }, { article: b }) =>
-      a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
-    dated.sort((left, right) => {
-      const a = left.article.chronology;
-      const b = right.article.chronology;
-      return b.start - a.start || (b.end ?? b.start) - (a.end ?? a.start) || byTitle(left, right);
-    });
-    unplaced.sort(byTitle);
+    const { dated, unplaced } = eventEntries(workspace);
 
     return `<section class="panel wiki-timeline" aria-labelledby="timeline-title">
       <h1 id="timeline-title">Timeline</h1>
@@ -3870,15 +4081,17 @@ const WikiTimeline = (() => {
     </section>`;
   }
 
-  function mount(view) {
+  function mount(view, initialFilters) {
     const form = view.querySelector("[data-timeline-filters]");
-    if (!form) return;
+    if (!form) return null;
 
     const dated = view.querySelector("[data-timeline-dated]");
     const entries = [...dated.children];
     const error = form.querySelector("#timeline-filter-error");
     const status = view.querySelector("[data-timeline-status]");
     const { category, minimum, maximum } = form.elements;
+    const defaults = { category: "", minimum: "", maximum: "" };
+    let appliedFilters;
 
     function clearError() {
       error.hidden = true;
@@ -3886,10 +4099,12 @@ const WikiTimeline = (() => {
       maximum.removeAttribute("aria-errormessage");
     }
 
-    function apply(selectedCategory, min, max) {
+    function apply(filters) {
+      const min = filters.minimum === "" ? -Infinity : Number(filters.minimum);
+      const max = filters.maximum === "" ? Infinity : Number(filters.maximum);
       let count = 0;
       for (const entry of entries) {
-        const matches = (!selectedCategory || selectedCategory === entry.dataset.category) &&
+        const matches = (!filters.category || filters.category === entry.dataset.category) &&
           Number(entry.dataset.earliest) >= min && Number(entry.dataset.latest) <= max;
         entry.hidden = !matches;
         if (matches) count += 1;
@@ -3898,6 +4113,7 @@ const WikiTimeline = (() => {
       status.textContent = count
         ? `Showing ${count} dated ${count === 1 ? "entry" : "entries"}.`
         : "No dated entries match these filters.";
+      appliedFilters = filters;
     }
 
     form.addEventListener("submit", (event) => {
@@ -3913,17 +4129,22 @@ const WikiTimeline = (() => {
         maximum.focus();
         return;
       }
-      apply(category.value, min, max);
+      apply({ category: category.value, minimum: minimum.value, maximum: maximum.value });
     });
     form.addEventListener("input", clearError);
     form.addEventListener("reset", () => {
       clearError();
-      apply("", -Infinity, Infinity);
+      apply(defaults);
     });
-    apply("", -Infinity, Infinity);
+    const openingFilters = initialFilters ?? defaults;
+    category.value = openingFilters.category;
+    minimum.value = openingFilters.minimum;
+    maximum.value = openingFilters.maximum;
+    apply(openingFilters);
+    return () => appliedFilters;
   }
 
-  return { render, mount };
+  return { render, mount, renderWidget, renderMiniature };
 })();
 
 
@@ -4228,21 +4449,11 @@ const WikiSearch = (() => {
     return left < right ? -1 : 1;
   }
 
-  function nameMatches(name, term, prefixes) {
-    if (name.includes(term)) return true;
+  function titleMatches(title, term, prefixes) {
+    if (title.includes(term)) return true;
     if (prefixes.length < 2) return false;
-    const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
+    const words = title.match(/[\p{L}\p{N}]+/gu) ?? [];
     return words.some((_, index) => prefixes.every((prefix, offset) => words[index + offset]?.startsWith(prefix)));
-  }
-
-  function score(article, title, term, prefixes) {
-    if (title === term) return 0;
-    const aliases = (article.aliases ?? []).map(normalize);
-    if (aliases.includes(term)) return 1;
-    if (nameMatches(title, term, prefixes) || aliases.some((alias) => nameMatches(alias, term, prefixes))) return 2;
-    if (normalize(article.summary).includes(term)) return 3;
-    if (normalize(article.body).includes(term)) return 4;
-    return Infinity;
   }
 
   function rank(articles, query, typeId = "") {
@@ -4253,12 +4464,11 @@ const WikiSearch = (() => {
     for (const article of articles) {
       if (typeId && article.typeId !== typeId) continue;
       const title = normalize(article.title);
-      const weight = term ? score(article, title, term, prefixes) : 0;
-      if (Number.isFinite(weight)) matches.push({ article, title, weight });
+      if (titleMatches(title, term, prefixes)) matches.push({ article, title, exact: title === term });
     }
 
     return matches.sort((left, right) =>
-      left.weight - right.weight || compare(left.title, right.title) || compare(left.article.id, right.article.id),
+      Number(right.exact) - Number(left.exact) || compare(left.title, right.title) || compare(left.article.id, right.article.id),
     ).map(({ article }) => article);
   }
 
@@ -4297,8 +4507,10 @@ const WikiSearch = (() => {
   let renderedArticle = null;
   let renderedArticlePin = null;
   let mapReader = null;
+  let readTimelineFilters = null;
   let preferredTheme;
-  const codexHistory = new Map();
+  const viewHistory = new Map();
+  const returnLinks = ".timeline-preview a, .wiki-timeline a, .codex-feature-link";
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -4394,25 +4606,34 @@ const WikiSearch = (() => {
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
-  function rememberCodexView() {
+  function rememberView(trigger = document.activeElement) {
     const { route } = currentRoute();
-    if (route && (authoring || route !== "directory")) return;
-
     const state = { hash: activeHash, left: window.scrollX, top: window.scrollY };
-    if (route === "directory") {
+    if (!route) {
+      state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+    } else if (route === "directory" && !authoring) {
       state.openGroups = [...view.querySelectorAll("[data-codex-group][open]")]
         .map((group) => group.dataset.codexGroup);
-    } else {
-      state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+    } else if (route === "timeline") {
+      state.timelineFilters = readTimelineFilters?.();
+    } else if (route === "map" && mapReader) {
+      state.mapFilters = mapReader.readFilters();
+    } else if (route !== "article" || !view.querySelector(".article-mini-timeline")) {
+      return;
     }
-    codexHistory.set(activeHistoryIndex, state);
+    if (trigger?.matches(returnLinks)) state.focusHref = trigger.getAttribute("href");
+    viewHistory.set(activeHistoryIndex, state);
   }
 
-  function restoreCodexScroll(state, focus) {
-    if (focus) view.focus({ preventScroll: true });
+  function restoreViewPosition(state, focus) {
+    if (focus) {
+      const link = state.focusHref && [...view.querySelectorAll(returnLinks)]
+        .find((item) => item.getAttribute("href") === state.focusHref);
+      (link || view).focus({ preventScroll: true });
+    }
     window.scrollTo(state.left, state.top);
 
-    // Home thumbnails can add height after the first layout, which may clamp the scroll position.
+    // Images can add height after the first layout, which may clamp the scroll position.
     const { scrollX, scrollY } = window;
     if (Math.abs(scrollX - state.left) <= 1 && Math.abs(scrollY - state.top) <= 1) return;
     const pending = [...view.querySelectorAll("img")].filter((image) => !image.complete);
@@ -4428,20 +4649,20 @@ const WikiSearch = (() => {
 
   function writeRoute(hash, replace) {
     if (!replace) {
-      for (const index of codexHistory.keys()) {
-        if (index > activeHistoryIndex) codexHistory.delete(index);
+      for (const index of viewHistory.keys()) {
+        if (index > activeHistoryIndex) viewHistory.delete(index);
       }
       activeHistoryIndex += 1;
     }
-    codexHistory.delete(activeHistoryIndex);
+    viewHistory.delete(activeHistoryIndex);
     history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
     activeHash = location.hash;
   }
 
-  function navigate(hash, replace = false, focus = true) {
+  function navigate(hash, replace = false, focus = true, trigger) {
     if (hash !== activeHash) {
       if (!canLeaveEditor()) return;
-      rememberCodexView();
+      rememberView(trigger);
       writeRoute(hash, replace);
     } else if (hasEditorChanges) {
       return;
@@ -4469,20 +4690,20 @@ const WikiSearch = (() => {
       }
       return;
     }
-    rememberCodexView();
+    rememberView();
     activeHash = location.hash;
     activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
     if (historyIndex === undefined) {
-      codexHistory.delete(activeHistoryIndex);
+      viewHistory.delete(activeHistoryIndex);
       history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     }
-    const state = codexHistory.get(activeHistoryIndex);
+    const state = viewHistory.get(activeHistoryIndex);
     if (workspace) renderView(true, state?.hash === activeHash ? state : undefined);
   }
 
   function showWorkspace(next, keepRoute = false) {
     workspace = next;
-    codexHistory.clear();
+    viewHistory.clear();
     hasUndownloadedChanges = false;
     applyTheme();
     document.documentElement.dataset.background = workspace.appearance.background;
@@ -4521,23 +4742,26 @@ const WikiSearch = (() => {
       ? "No matching articles." : "No articles yet."}</li>`;
   }
 
-  function renderView(focus, codexState) {
+  function renderView(focus, viewState) {
     const { route, id, query, section, codexCategory, mapLocation, pinIndex } = currentRoute();
     const article = (route === "article" || (authoring && (route === "edit" || route === "retire")))
       ? workspace.articles.find((entry) => entry.id === id)
       : null;
     if (route === "article" && article && article === renderedArticle && pinIndex === renderedArticlePin) {
-      focusArticleSection(section, focus);
+      focusArticleSection(section, focus, viewState);
       return;
     }
     if (route === "map" && mapReader) {
+      mapReader.restoreFilters(viewState?.mapFilters);
       mapReader.select(mapLocation, pinIndex, focus);
+      if (viewState) restoreViewPosition(viewState, false);
       return;
     }
 
     setEditorChanged(false);
     mapReader?.dispose();
     mapReader = null;
+    readTimelineFilters = null;
     renderedArticle = route === "article" ? article ?? null : null;
     renderedArticlePin = renderedArticle ? pinIndex : null;
     const type = workspaceType(id);
@@ -4553,22 +4777,23 @@ const WikiSearch = (() => {
     else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
     else if (route === "directory") {
       if (authoring) renderBrowse(codexCategory);
-      else renderReaderDirectory(id, query, codexCategory, codexState?.openGroups);
+      else renderReaderDirectory(id, query, codexCategory, viewState?.openGroups);
     } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
     else if (route === "timeline") {
       view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
-      WikiTimeline.mount(view);
+      readTimelineFilters = WikiTimeline.mount(view, viewState?.timelineFilters);
     } else if (authoring && route === "map-edit") renderMapEditor();
     else if (authoring && route === "registry") WikiRegistry.mount(view);
     else if (route) renderMissing();
-    else renderOverview(codexState?.homeCategory);
+    else renderOverview(viewState?.homeCategory);
 
     if (authoring && typeFilter && articleList) renderDirectory();
-    if (codexState) restoreCodexScroll(codexState, focus);
-    else focusArticleSection(renderedArticle ? section : "", focus);
+    focusArticleSection(renderedArticle ? section : "", focus, route === "map" ? undefined : viewState);
     if (route === "map") {
       mapReader = WikiMap.mountReader(view, workspace, { html });
+      mapReader?.restoreFilters(viewState?.mapFilters);
       mapReader?.select(mapLocation, pinIndex, focus);
+      if (viewState) restoreViewPosition(viewState, false);
     }
   }
 
@@ -4578,7 +4803,7 @@ const WikiSearch = (() => {
     return height;
   }
 
-  function focusArticleSection(section, focus) {
+  function focusArticleSection(section, focus, viewState) {
     const heading = section ? document.getElementById(`article-section-${section}`) : null;
     const target = heading && view.contains(heading) ? heading : null;
     for (const link of view.querySelectorAll("[data-article-section]")) {
@@ -4588,7 +4813,9 @@ const WikiSearch = (() => {
         link.removeAttribute("aria-current");
       }
     }
-    if (target) {
+    if (viewState) {
+      restoreViewPosition(viewState, focus);
+    } else if (target) {
       target.focus({ preventScroll: true });
       const top = window.scrollY + target.getBoundingClientRect().top - updateHeaderHeight() - 16;
       window.scrollTo(0, Math.max(0, top));
@@ -4599,8 +4826,8 @@ const WikiSearch = (() => {
   }
 
   function renderOverview(activeCategory) {
-    view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
-    WikiHome.mount(view, workspace, { html, relatedLink, activeCategory });
+    view.innerHTML = WikiHome.render(workspace, { html });
+    WikiHome.mount(view, workspace, { html, activeCategory });
   }
 
   function renderMapEditor() {
@@ -5086,7 +5313,7 @@ const WikiSearch = (() => {
     if (link && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       const hash = link.getAttribute("href");
-      navigate(hash === "#" ? "" : hash);
+      navigate(hash === "#" ? "" : hash, false, true, link);
     }
   });
 

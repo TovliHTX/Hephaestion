@@ -62,3 +62,23 @@ test("Back restores the homepage Codex category and scroll position", async (t) 
   await checkScroll(page, top);
   assert.deepEqual(failures, []);
 });
+
+test("Codex cards link through their whole body and the region outline has one Overview", async (t) => {
+  const { page, failures } = await openReader(t);
+  const character = page.getByRole("button", { name: "Character", exact: true });
+  await character.click();
+  const card = page.locator("#codex-category-content").getByRole("link", { name: "Iona Vale", exact: true });
+  await card.locator("p").click();
+  await page.getByRole("heading", { name: "Iona Vale", exact: true }).waitFor();
+  await page.goBack();
+  await card.waitFor();
+  assert.equal(await character.getAttribute("aria-expanded"), "true");
+  assert.equal(await card.evaluate((link) => link === document.activeElement), true);
+
+  const glance = page.getByRole("region", { name: "At a glance" });
+  await glance.getByRole("link", { name: "Sample Survey Region", exact: true }).click();
+  const outline = page.getByRole("navigation", { name: "Article contents" });
+  assert.equal(await outline.getByRole("link", { name: "Overview", exact: true }).count(), 1);
+  await outline.getByRole("link", { name: "Top of article", exact: true }).waitFor();
+  assert.deepEqual(failures, []);
+});

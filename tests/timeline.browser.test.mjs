@@ -37,6 +37,59 @@ test("timeline category filters preserve source dates, unplaced entries, and art
   await event.press("Enter");
   await page.getByRole("heading", { name: "Sample Event", exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, "#article/sample-event");
+  await page.goBack();
+  await event.waitFor();
+  assert.equal(await category.inputValue(), "event");
+  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Event", "Night Survey"]);
+  await tradition.waitFor();
+  assert.deepEqual(failures, []);
+});
+
+test("homepage and article timeline pins navigate offline and Back restores the originating link", async (t) => {
+  const browser = await openBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true, viewport: { width: 375, height: 725 } });
+  const failures = watchOffline(page);
+  await page.goto(readerURL);
+
+  const character = page.getByRole("button", { name: "Character", exact: true });
+  await character.click();
+  const home = page.getByRole("region", { name: "World history", exact: true });
+  const dates = home.getByRole("list", { name: "Dated milestones, oldest to newest" });
+  const pins = dates.getByRole("link");
+  assert.deepEqual(await pins.evaluateAll((links) => links.map((link) => link.hash)), [
+    "#article/sample-survey-entry", "#article/sample-event", "#article/demo-night-survey",
+  ]);
+  const night = dates.getByRole("link", { name: /Night Survey/ });
+  await night.focus();
+  const homeScroll = await page.evaluate(() => window.scrollY);
+  assert.ok(homeScroll > 0);
+  await night.press("Enter");
+  await page.getByRole("heading", { name: "Night Survey", exact: true }).waitFor();
+
+  const miniature = page.getByRole("region", { name: "In world history", exact: true });
+  const current = miniature.locator('[aria-current="page"]');
+  await current.getByText("Night Survey", { exact: true }).waitFor();
+  await current.getByText("c. 65–60 years ago", { exact: true }).waitFor();
+  const neighbor = miniature.getByRole("link", { name: /Sample Event/ });
+  await neighbor.press("Enter");
+  await page.getByRole("heading", { name: "Sample Event", exact: true }).waitFor();
+  await page.goBack();
+  await current.getByText("Night Survey", { exact: true }).waitFor();
+  assert.equal(await neighbor.evaluate((link) => link === document.activeElement), true);
+
+  await page.goBack();
+  await night.waitFor();
+  assert.equal(await character.getAttribute("aria-expanded"), "true");
+  assert.equal(await night.evaluate((link) => link === document.activeElement), true);
+  await page.waitForFunction((previous) => Math.abs(window.scrollY - previous) <= 2, homeScroll);
+
+  await home.getByRole("link", { name: "Sample Undated Tradition", exact: true }).click();
+  await page.getByRole("heading", { name: "Sample Undated Tradition", exact: true }).waitFor();
+  await miniature.getByText("This event is unplaced", { exact: true }).waitFor();
+  await miniature.getByText("Date unknown", { exact: true }).waitFor();
+  assert.equal(await miniature.locator(".timeline-marker[aria-current]").count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(failures, []);
 });
 
