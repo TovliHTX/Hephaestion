@@ -15,6 +15,7 @@ test("homepage Codex expands beside its rail, moves the other widgets below, and
   const map = widgets.getByRole("link", { name: "Map", exact: true });
   const categories = codex.locator("[data-codex-category]");
   await categories.first().waitFor();
+  assert.equal(await codex.getByRole("link", { name: "Browse all articles", exact: true }).count(), 0);
   assert.deepEqual(await categories.allTextContents(), [
     "Character", "Location", "Event", "Faction", "Groups", "Races", "History", "Geography",
     "Fauna and Monsters", "Professions",

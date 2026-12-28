@@ -20,6 +20,11 @@ function heading(page, name) {
   return page.getByRole("heading", { name, exact: true }).waitFor();
 }
 
+async function openCodexCategory(page, name) {
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("link", { name: `Browse ${name}`, exact: true }).click();
+}
+
 async function snapshot(t, page, label, fileName) {
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: label, exact: true }).click();
@@ -79,7 +84,7 @@ test("reader search ranks exact titles and aliases ahead of other references acr
     name: "search.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture)),
   });
   await heading(page, "Continent of Alerion");
-  await page.getByRole("link", { name: "Browse all articles" }).click();
+  await openCodexCategory(page, "Location");
   const published = await snapshot(t, page, "Publish reader copy", "search-reader.html");
   await page.goto(published);
   const search = page.getByRole("searchbox");
@@ -188,7 +193,7 @@ test("source-aware publishing excludes unpublished entries, links, pins, and pri
     name: "editorial.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture)),
   });
   await heading(page, "Continent of Alerion");
-  await page.getByRole("link", { name: "Browse all articles" }).click();
+  await openCodexCategory(page, "Location");
 
   const published = await snapshot(t, page, "Publish reader copy", "redacted-reader.html");
   const output = await readFile(new URL(published), "utf8");

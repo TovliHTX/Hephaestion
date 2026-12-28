@@ -56,7 +56,6 @@ const WikiHome = (() => {
           <div class="codex-layout">
             <nav aria-label="World Codex categories" data-codex-categories>
               <ul class="codex-categories">${categories}</ul>
-              <a class="widget-link" href="#directory">Browse all articles</a>
             </nav>
             <section id="codex-category-content" class="codex-category-content"
               aria-labelledby="codex-category-title" hidden></section>

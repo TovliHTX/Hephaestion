@@ -4,8 +4,8 @@ An offline, browser-based wiki for the Continent of Alerion.
 
 Open [wiki.html](wiki.html) directly in a browser. This is the reader edition,
 with a sample map and placeholder articles. Choose a **World Codex**
-category to see featured entries for it, or **Browse all articles** to see
-the directory. Press Enter in the header search field. Exact titles and
+category to see its featured entries and a link to its full listing.
+Press Enter in the header search field. Exact titles and
 aliases appear before matches in article text. Select the setting title to
 return home.
 
