@@ -15,16 +15,22 @@ test("timeline category filters preserve source dates, unplaced entries, and art
   const category = page.getByLabel("Category", { exact: true });
   const tradition = unplaced.getByRole("link", { name: "Sample Undated Tradition", exact: true });
 
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Early Survey", "Sample Event", "Night Survey"]);
+  assert.deepEqual(await dated.locator("[data-earliest]").evaluateAll(
+    (entries) => entries.map((entry) => Number(entry.dataset.earliest)),
+  ), [900, 730, 480, 320, 240, 198, 160, 126, 120, 113, 92, 75, 73, 71, 65, 37, 22, 4]);
+  assert.equal(await unplaced.getByRole("link").count(), 2);
   await category.selectOption("history");
   await apply.press("Enter");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Early Survey"]);
+  assert.deepEqual(await dated.getByRole("link").allTextContents(), [
+    "First Open-Water Record", "Coastline Markers Erected", "First Shared Charts",
+    "Harbor Watch Established", "Sample Early Survey",
+  ]);
   await dated.getByText("240 years ago", { exact: true }).waitFor();
   await tradition.waitFor();
 
   await category.selectOption("event");
   await apply.press("Enter");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Event", "Night Survey"]);
+  assert.equal(await dated.getByRole("link").count(), 13);
   const example = dated.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Sample Event", exact: true }) });
   await example.getByText("c. 120–100 years ago", { exact: false }).waitFor();
   await example.getByText("Approximate", { exact: true }).waitFor();
@@ -40,7 +46,7 @@ test("timeline category filters preserve source dates, unplaced entries, and art
   await page.goBack();
   await event.waitFor();
   assert.equal(await category.inputValue(), "event");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Event", "Night Survey"]);
+  assert.equal(await dated.getByRole("link").count(), 13);
   await tradition.waitFor();
   assert.deepEqual(failures, []);
 });
@@ -54,11 +60,12 @@ test("homepage and article timeline pins navigate offline and Back restores the 
 
   const character = page.getByRole("button", { name: "Character", exact: true });
   await character.click();
-  const home = page.getByRole("region", { name: "World history", exact: true });
+  const home = page.getByRole("region", { name: "The Book of Time", exact: true });
   const dates = home.getByRole("list", { name: "Dated milestones, oldest to newest" });
   const pins = dates.getByRole("link");
   assert.deepEqual(await pins.evaluateAll((links) => links.map((link) => link.hash)), [
-    "#article/sample-survey-entry", "#article/sample-event", "#article/demo-night-survey",
+    "#article/demo-time-open-water-record", "#article/demo-time-shared-charts",
+    "#article/sample-event", "#article/demo-night-survey", "#article/demo-time-watch-index",
   ]);
   const night = dates.getByRole("link", { name: /Night Survey/ });
   await night.focus();
@@ -71,9 +78,12 @@ test("homepage and article timeline pins navigate offline and Back restores the 
   const current = miniature.locator('[aria-current="page"]');
   await current.getByText("Night Survey", { exact: true }).waitFor();
   await current.getByText("c. 65–60 years ago", { exact: true }).waitFor();
-  const neighbor = miniature.getByRole("link", { name: /Sample Event/ });
+  assert.deepEqual(await miniature.locator(".timeline-marker-title").allTextContents(), [
+    "Third Approach Trial", "Night Survey", "Replacement Lens Fitted",
+  ]);
+  const neighbor = miniature.getByRole("link", { name: /Third Approach Trial/ });
   await neighbor.press("Enter");
-  await page.getByRole("heading", { name: "Sample Event", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Third Approach Trial", exact: true }).waitFor();
   await page.goBack();
   await current.getByText("Night Survey", { exact: true }).waitFor();
   assert.equal(await neighbor.evaluate((link) => link === document.activeElement), true);
@@ -87,6 +97,7 @@ test("homepage and article timeline pins navigate offline and Back restores the 
   assert.equal(await home.getByRole("heading", { name: "Undated and unplaced", exact: true }).count(), 0);
   assert.equal(await home.getByRole("link", { name: "Sample Undated Tradition", exact: true }).count(), 0);
   await home.getByRole("link", { name: "Full timeline", exact: true }).click();
+  await page.getByRole("heading", { name: "The Book of Time", level: 1, exact: true }).waitFor();
   const unplaced = page.getByRole("region", { name: "Undated and unplaced entries", exact: true });
   await unplaced.getByRole("link", { name: "Sample Undated Tradition", exact: true }).click();
   await page.getByRole("heading", { name: "Sample Undated Tradition", exact: true }).waitFor();
@@ -94,6 +105,38 @@ test("homepage and article timeline pins navigate offline and Back restores the 
   await miniature.getByText("Date unknown", { exact: true }).waitFor();
   assert.equal(await miniature.locator(".timeline-marker[aria-current]").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.deepEqual(failures, []);
+});
+
+test("homepage timeline spreads highlights across dated entries when featured slots overflow or are empty", async (t) => {
+  const browser = await openBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  const failures = watchOffline(page);
+  await page.goto(readerURL);
+
+  async function choose(featuredIds) {
+    return page.evaluate((ids) => {
+      const workspace = WikiModel.validateWorkspace(WikiOffline.readEmbedded());
+      for (const article of workspace.articles) article.featured = ids.includes(article.id);
+      const html = WikiTimeline.renderWidget(workspace, { html: String });
+      const widget = new DOMParser().parseFromString(html, "text/html");
+      return Array.from(widget.querySelectorAll(".timeline-marker"), (link) => link.getAttribute("href"));
+    }, featuredIds);
+  }
+
+  assert.deepEqual(await choose([
+    "demo-time-coast-markers", "demo-time-shared-charts", "demo-time-harbor-watch",
+    "sample-survey-entry", "sample-event", "demo-time-trial-beacon", "demo-night-survey",
+    "demo-time-replacement-lens",
+  ]), [
+    "#article/demo-time-coast-markers", "#article/demo-time-shared-charts", "#article/demo-time-harbor-watch",
+    "#article/sample-event", "#article/demo-time-replacement-lens",
+  ]);
+  assert.deepEqual(await choose([]), [
+    "#article/demo-time-open-water-record", "#article/demo-time-coast-markers", "#article/demo-time-shared-charts",
+    "#article/sample-survey-entry", "#article/demo-time-watch-index",
+  ]);
   assert.deepEqual(failures, []);
 });
 
@@ -117,20 +160,26 @@ test("timeline uses inclusive range overlap and supports blank bounds, zero resu
   await min.fill("");
   await max.fill("100");
   await max.press("Enter");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Event", "Night Survey"]);
+  const recent = [
+    "Sample Event", "Trial Beacon Lit", "First Approach Trial", "Second Approach Trial", "Third Approach Trial",
+    "Night Survey", "Replacement Lens Fitted", "Low Approach Marker Renewed", "Harbor Watch Index Compiled",
+  ];
+  assert.deepEqual(await dated.getByRole("link").allTextContents(), recent);
 
   await min.fill("121");
   await min.press("Enter");
   await page.getByRole("alert").getByText("Maximum years ago must be at least the minimum.").waitFor();
   assert.equal(await max.getAttribute("aria-invalid"), "true");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Event", "Night Survey"]);
+  assert.deepEqual(await dated.getByRole("link").allTextContents(), recent);
 
   await max.fill("");
   await min.press("Enter");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Early Survey"]);
+  assert.equal(await dated.getByRole("link").count(), 8);
+  await dated.getByRole("link", { name: "First Open-Water Record", exact: true }).waitFor();
+  await dated.getByRole("link", { name: "Second Quay Mark Set", exact: true }).waitFor();
   assert.equal(await max.getAttribute("aria-invalid"), null);
 
-  await min.fill("241");
+  await min.fill("901");
   await min.press("Enter");
   await dated.getByRole("status").getByText("No dated entries match these filters.").waitFor();
   assert.equal(await dated.getByRole("link").count(), 0);
@@ -139,7 +188,7 @@ test("timeline uses inclusive range overlap and supports blank bounds, zero resu
   await page.getByRole("button", { name: "Reset filters", exact: true }).press("Enter");
   assert.equal(await min.inputValue(), "");
   assert.equal(await max.inputValue(), "");
-  assert.deepEqual(await dated.getByRole("link").allTextContents(), ["Sample Early Survey", "Sample Event", "Night Survey"]);
+  assert.equal(await dated.getByRole("link").count(), 18);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(failures, []);
 });

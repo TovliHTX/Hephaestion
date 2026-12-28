@@ -1,4 +1,7 @@
 const WikiTimeline = (() => {
+  const BOOK_TITLE = "The Book of Time";
+  const HOME_MILESTONE_LIMIT = 5;
+
   function eventCategory(type, article) {
     if ((article.editorial?.status ?? "approved") !== "approved") return null;
     const category = WikiCodex.categoryFor(type, article);
@@ -42,6 +45,38 @@ const WikiTimeline = (() => {
     );
   }
 
+  function homepageMilestones(dated) {
+    if (dated.length <= HOME_MILESTONE_LIMIT) return dated;
+
+    const featured = dated.filter(({ article }) => article.featured);
+    const overflow = featured.length > HOME_MILESTONE_LIMIT;
+    const candidates = overflow ? featured : dated;
+    const chosen = new Set(overflow ? [] : featured);
+
+    if (HOME_MILESTONE_LIMIT - chosen.size >= 2) {
+      chosen.add(candidates[0]);
+      chosen.add(candidates.at(-1));
+    }
+
+    while (chosen.size < HOME_MILESTONE_LIMIT) {
+      const chosenYears = Array.from(chosen, ({ article }) => article.chronology.start);
+      let next;
+      let widestGap = -1;
+      for (const entry of candidates) {
+        if (chosen.has(entry)) continue;
+        const year = entry.article.chronology.start;
+        const gap = Math.min(...chosenYears.map((chosenYear) => Math.abs(year - chosenYear)));
+        if (gap > widestGap) {
+          widestGap = gap;
+          next = entry;
+        }
+      }
+      chosen.add(next);
+    }
+
+    return dated.filter((entry) => chosen.has(entry));
+  }
+
   function markers(entries, currentId, html) {
     if (!entries.length) return '<p class="muted">No dated events yet.</p>';
     return `<ol class="timeline-markers" aria-label="Dated milestones, oldest to newest"
@@ -61,10 +96,10 @@ const WikiTimeline = (() => {
     const { dated } = eventEntries(workspace);
     return `<section class="panel timeline-preview timeline-home" aria-labelledby="home-timeline-title">
       <div class="timeline-preview-header">
-        <h2 id="home-timeline-title">World history</h2>
+        <h2 id="home-timeline-title">${BOOK_TITLE}</h2>
         <a class="widget-link" href="#timeline">Full timeline</a>
       </div>
-      ${markers(milestones(dated, 5), null, html)}
+      ${markers(homepageMilestones(dated), null, html)}
     </section>`;
   }
 
@@ -148,7 +183,7 @@ const WikiTimeline = (() => {
     const { dated, unplaced } = eventEntries(workspace);
 
     return `<section class="panel wiki-timeline" aria-labelledby="timeline-title">
-      <h1 id="timeline-title">Timeline</h1>
+      <h1 id="timeline-title">${BOOK_TITLE}</h1>
       <a class="widget-link" href="#directory?codex=history">Browse history in the World Codex</a>
       ${dated.length ? filters() : ""}
       ${dated.length || unplaced.length

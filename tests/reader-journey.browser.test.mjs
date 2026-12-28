@@ -56,7 +56,7 @@ test("the offline reader can browse, follow an inline link, explore the map, and
   await home.click();
   await button("Event").click();
   await link("View timeline").click();
-  await heading("Timeline");
+  await heading("The Book of Time");
   await page.getByLabel("Category", { exact: true }).selectOption({ label: "Event" });
   await page.getByLabel("Minimum years ago", { exact: true }).fill("61");
   await page.getByLabel("Maximum years ago", { exact: true }).fill("63");

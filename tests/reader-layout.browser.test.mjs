@@ -61,7 +61,7 @@ test("reader layouts fit small screens and preserve keyboard focus, contrast, an
   for (const [route, title] of [
     ["#directory", "World Codex"],
     ["#article/sample-character", "Sample Character"],
-    ["#timeline", "Timeline"],
+    ["#timeline", "The Book of Time"],
     ["#map", "Map"],
   ]) {
     await page.goto(new URL(route, demoURL).href);

@@ -41,7 +41,7 @@ test("homepage Codex expands beside its rail, moves the other widgets below, and
   await codex.getByRole("button", { name: "History", exact: true }).click();
   await content.getByRole("link", { name: "Sample Undated Tradition" }).waitFor();
   await content.getByRole("link", { name: "View timeline" }).click();
-  await page.getByRole("heading", { name: "Timeline", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "The Book of Time", exact: true }).waitFor();
   const dated = page.getByRole("region", { name: "Dated entries", exact: true });
   await dated.getByText("c. 120–100 years ago").waitFor();
   await dated.getByRole("link", { name: "Sample Event", exact: true }).waitFor();

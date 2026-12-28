@@ -82,7 +82,11 @@ current title. Use `[[article:ID|label]]` to supply your own link text. The ID
 is the part of the destination address after `#article/` and before any
 `?` parameters. Links to unpublished entries are removed from reader copies.
 
-The homepage **World history** widget shows dated milestones from oldest to newest.
+On the homepage, **The Book of Time** shows up to five dated milestones.
+Articles marked **Feature on homepage** get priority. Available slots cover the
+date span, starting with the oldest and newest when both fit, then filling the
+largest gaps. When more than five articles are featured, the same spacing rule
+selects five of those. The selected milestones appear from oldest to newest.
 Event articles show the current event alongside nearby milestones. Select
 a pin to open its article. **Full timeline** opens the complete history,
 where you can filter dated entries by category or an inclusive range in
