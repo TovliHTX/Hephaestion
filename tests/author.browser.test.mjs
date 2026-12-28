@@ -42,11 +42,26 @@ async function snapshot(t, page, label, fileName) {
 
 test("reader groups and search work while authoring routes stay unavailable", async (t) => {
   const { page, failures } = await openPage(t);
-  await page.goto(readerURL + "#directory");
+  await page.goto(readerURL);
+  await openCodexCategory(page, "Character");
   await heading(page, "World Codex");
   const groups = page.locator(".reader-directory-group");
-  assert.deepEqual(await groups.locator("summary").allTextContents(), ["Location", "Character", "Event", "Faction"]);
+  assert.deepEqual(await groups.locator("summary").allTextContents(), ["Character"]);
+  await groups.getByRole("link", { name: "Sample Character", exact: true }).waitFor();
+
+  await page.getByRole("link", { name: "All categories", exact: true }).click();
+  assert.deepEqual(await groups.locator("summary").allTextContents(), [
+    "Character", "Location", "Event", "Faction", "Groups", "Races", "History", "Geography",
+    "Fauna and Monsters", "Professions",
+  ]);
   assert.equal(await page.locator(".reader-directory-group[open]").count(), 0);
+  const history = groups.filter({ has: page.getByText("History", { exact: true }) });
+  await history.locator("summary").click();
+  await history.getByRole("link", { name: "Sample Undated Tradition", exact: true }).waitFor();
+  assert.equal(await history.getByRole("link", { name: "Sample Event", exact: true }).count(), 0);
+  const races = groups.filter({ has: page.getByText("Races", { exact: true }) });
+  await races.locator("summary").click();
+  await races.getByText("No articles in this category yet.").waitFor();
   await groups.locator("summary").filter({ hasText: "Faction" }).click();
   await groups.getByRole("link", { name: "Sample Faction", exact: true }).waitFor();
 

@@ -3836,9 +3836,8 @@ const WikiSearch = (() => {
 
   function renderReaderDirectory(typeId, query, category) {
     const searchTerm = query.trim();
-    const articles = articlesInCodex(category);
     if (searchTerm) {
-      const results = WikiSearch.rank(articles, searchTerm, typeId);
+      const results = WikiSearch.rank(articlesInCodex(category), searchTerm, typeId);
       const list = results.map((article) => `<li>${relatedLink(article)}</li>`).join("");
       view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
         <h1 id="reader-directory-title">Search results</h1>
@@ -3849,23 +3848,32 @@ const WikiSearch = (() => {
       return;
     }
 
-    const grouped = new Map(workspace.types.map((type) => [type.id, []]));
-    for (const article of sortByTitle(articles)) {
-      grouped.get(article.typeId).push(article);
+    const types = new Map(workspace.types.map((type) => [type.id, type]));
+    const grouped = new Map();
+    for (const article of sortByTitle(workspace.articles)) {
+      const categoryId = WikiCodex.categoryFor(types.get(article.typeId), article);
+      if (!grouped.has(categoryId)) grouped.set(categoryId, []);
+      grouped.get(categoryId).push(article);
     }
-    const groups = workspace.types.map((type) => {
-      const entries = grouped.get(type.id);
-      if (category && !entries.length) return "";
+
+    const categories = category ? [category] : [...WikiCodex.categories];
+    if (!category && grouped.has("")) categories.push({ id: "", label: "Uncategorized" });
+    const selectedType = types.get(typeId);
+    const groups = categories.map(({ id, label }) => {
+      const entries = grouped.get(id) ?? [];
+      const open = category || (selectedType && (
+        WikiCodex.categoryFor(selectedType) === id || entries.some((article) => article.typeId === selectedType.id)
+      ));
       const list = entries.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
-      return `<details class="reader-directory-group"${category || type.id === typeId ? " open" : ""}>
-        <summary>${html(type.name)}</summary>
+      return `<details class="reader-directory-group"${open ? " open" : ""}>
+        <summary>${html(label)}</summary>
         ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
       </details>`;
     }).join("");
     view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
       <h1 id="reader-directory-title">World Codex</h1>
       ${codexCategoryNotice(category)}
-      ${groups ? `<div class="reader-directory-groups">${groups}</div>` : '<p class="muted">No articles in this category yet.</p>'}
+      <div class="reader-directory-groups">${groups}</div>
     </section>`;
   }
 
