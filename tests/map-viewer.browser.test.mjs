@@ -20,24 +20,28 @@ test("the full reader map uses the page width only while Location details is clo
   const map = page.getByRole("region", { name: "Map viewport" });
   const pane = page.getByRole("complementary", { name: "Location details" });
   const measure = () => map.evaluate((element) => {
-    const { left, right, width, height } = element.getBoundingClientRect();
+    const { left, right, width, height, bottom } = element.getBoundingClientRect();
+    const frame = element.parentElement.getBoundingClientRect();
     const image = element.querySelector("img");
     const { clientWidth, scrollWidth } = document.documentElement;
     return { left, edge: clientWidth - right, width, height, clientWidth, scrollWidth,
+      frameLeft: frame.left, frameRight: clientWidth - frame.right, frameWidth: frame.width, bottom,
       imageRatio: image.naturalWidth / image.naturalHeight,
       headerWidth: document.querySelector(".header-inner").getBoundingClientRect().width };
   });
   await map.locator("img").evaluate((image) => image.decode());
   const wide = await measure();
-  assert.ok(wide.left <= 42 && wide.edge <= 42, "The visible terrain has a small gutter on a wide screen");
-  assert.ok(wide.width > 1800);
+  assert.ok(wide.frameLeft <= 42 && wide.frameRight <= 42, "The frame has a small gutter on a wide screen");
+  assert.ok(wide.frameWidth > 1800);
+  assert.ok(Math.abs(wide.left - wide.edge) <= 1, "Height-limited terrain stays centered in the frame");
+  assert.ok(wide.bottom <= 1080);
   assert.equal(wide.scrollWidth, wide.clientWidth);
   assert.ok(Math.abs(wide.width / wide.height - wide.imageRatio) < .01);
 
   await map.getByRole("link", { name: "Show Sample Site A on the map", exact: true }).click();
   await pane.waitFor();
   const open = await measure();
-  assert.ok(open.width <= 896, "Location details keeps the existing side-by-side frame width");
+  assert.ok(open.frameWidth <= 896, "Location details keeps the existing side-by-side frame width");
   assert.equal(open.headerWidth, wide.headerWidth);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const card = page.locator("[data-map-lore-card]");
@@ -47,7 +51,7 @@ test("the full reader map uses the page width only while Location details is clo
   await card.getByRole("heading", { name: "Lantern Sea", exact: true }).waitFor();
   await pane.getByRole("link", { name: "Close location details" }).click();
   await pane.waitFor({ state: "hidden" });
-  assert.equal((await measure()).width, wide.width);
+  assert.equal((await measure()).frameWidth, wide.frameWidth);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const narrow = await measure();
@@ -58,6 +62,32 @@ test("the full reader map uses the page width only while Location details is clo
   await page.getByText("105%", { exact: true }).waitFor();
   assert.equal((await measure()).scrollWidth, narrow.clientWidth);
   assert.ok(await map.locator(".map-named-pin:visible").count());
+});
+
+test("initial reader map fits the screen before the lower filters at desktop and narrow heights", async (t) => {
+  const page = await openMap(t, { viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" }, readerURL);
+  const map = page.getByRole("region", { name: "Map viewport" });
+  await map.locator("img").evaluate((image) => image.decode());
+  for (const [width, height] of [[1280, 720], [390, 844], [320, 620], [320, 480]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const layout = await map.evaluate(async (viewport) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const frame = viewport.parentElement.getBoundingClientRect();
+      const terrain = viewport.querySelector("img");
+      const image = terrain.getBoundingClientRect();
+      const zoom = document.querySelector(".map-camera").getBoundingClientRect();
+      const filters = document.querySelector(".map-browser").getBoundingClientRect();
+      return { terrain: { top: image.top, bottom: image.bottom, width: image.width, height: image.height },
+        controlBottom: zoom.bottom, filterTop: filters.top, frameBottom: frame.bottom,
+        ratio: terrain.naturalWidth / terrain.naturalHeight, overflow: document.documentElement.scrollWidth > innerWidth };
+    });
+    assert.ok(layout.controlBottom <= layout.terrain.top, "Camera controls precede the map");
+    assert.ok(layout.terrain.bottom <= height && layout.terrain.height >= 100, `Full terrain fits at ${width}×${height}`);
+    assert.ok(Math.abs(layout.terrain.width / layout.terrain.height - layout.ratio) < .01);
+    assert.ok(layout.filterTop > layout.frameBottom, "Search and layer controls follow the map");
+    assert.equal(layout.overflow, false);
+  }
 });
 
 test("reader map names are canonical settlement links and follow tiers and area layers", async (t) => {
@@ -127,6 +157,84 @@ test("narrow maps keep clusters and visible labels distinct without horizontal o
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
 
+test("reader names keep a fixed size and anchor through five-point zoom steps", async (t) => {
+  const page = await openMap(t, { viewport: { width: 320, height: 844 }, reducedMotion: "reduce" }, readerURL);
+  const map = page.getByRole("region", { name: "Map viewport" });
+  const capitals = map.getByRole("button", { name: /overlapping map pins near Survey Capital 008/ });
+  await capitals.waitFor();
+
+  async function stepThroughZoom(label) {
+    return label.evaluate(async (element) => {
+      const stage = element.closest(".map-stage");
+      const resize = () => new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const read = () => ({ x: element.offsetLeft, y: element.offsetTop, labelWidth: element.offsetWidth,
+        font: getComputedStyle(element).fontSize, stageWidth: stage.clientWidth, stageHeight: stage.clientHeight });
+      await resize();
+      const initial = read();
+      const samples = [];
+      for (const direction of ["in", "in", "in", "out", "out", "out"]) {
+        document.querySelector(`[data-map-zoom-${direction}]`).click();
+        const immediate = read();
+        await resize();
+        samples.push({ immediate, settled: read() });
+      }
+      return { initial, samples };
+    });
+  }
+
+  const capitalReadings = await stepThroughZoom(capitals);
+  const initialCapital = capitalReadings.initial;
+  for (const { immediate, settled } of capitalReadings.samples) {
+    assert.deepEqual(immediate, settled, "The name follows the image before the collision pass");
+    assert.equal(settled.font, initialCapital.font);
+    assert.equal(settled.labelWidth, initialCapital.labelWidth, "Zoom does not expand a truncated name");
+    assert.ok(Math.abs(settled.x - initialCapital.x - (settled.stageWidth - initialCapital.stageWidth) * .238) < 2);
+    assert.ok(Math.abs(settled.y - initialCapital.y - (settled.stageHeight - initialCapital.stageHeight) * .203) < 2);
+  }
+  assert.deepEqual(capitalReadings.samples.at(-1).settled, initialCapital);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const seaLabel = map.locator(".map-area-label").getByText("Lantern Sea", { exact: true });
+  await seaLabel.waitFor();
+  const sea = await stepThroughZoom(seaLabel);
+  let previous = sea.initial;
+  for (const { immediate, settled } of sea.samples) {
+    assert.deepEqual(immediate, settled);
+    assert.equal(settled.font, previous.font);
+    assert.ok(Math.abs(settled.y - previous.y) < 10, "A nearby change in magnification retains the sea label's placement");
+    previous = settled;
+  }
+  assert.deepEqual(previous, sea.initial);
+});
+
+test("major geographic names are larger and use a theme-aware amber cue", async (t) => {
+  const page = await openMap(t, { viewport: { width: 1180, height: 850 }, reducedMotion: "reduce" }, readerURL);
+  const map = page.getByRole("region", { name: "Map viewport" });
+  const label = (name) => map.locator(".map-area-label").getByText(name, { exact: true });
+  const sea = label("Lantern Sea");
+  const range = label("Cinderback Range");
+  const lake = label("Glassmere");
+  const forest = label("Silverwood");
+  const style = (locator) => locator.evaluate((element) => {
+    const css = getComputedStyle(element);
+    return { size: parseFloat(css.fontSize), glow: css.getPropertyValue("--map-label-glow").trim(),
+      amber: css.getPropertyValue("--amber-glow").trim(), shadow: css.textShadow,
+      background: css.backgroundColor };
+  });
+  await sea.waitFor();
+  assert.ok((await style(sea)).size > (await style(lake)).size);
+  assert.ok((await style(range)).size > (await style(forest)).size);
+  assert.equal((await style(sea)).glow, "transparent");
+  await sea.hover();
+  const hovered = await style(sea);
+  assert.equal(hovered.glow, hovered.amber);
+  assert.equal(hovered.background, "rgba(0, 0, 0, 0)");
+  await page.emulateMedia({ forcedColors: "active" });
+  assert.equal((await style(sea)).glow, "transparent");
+  assert.notEqual((await style(sea)).shadow, hovered.shadow);
+});
+
 test("the compact mobile legend explains settlement sizes, zoom thresholds, and area overlays", async (t) => {
   const page = await openMap(t, { viewport: { width: 360, height: 740 } }, readerURL);
   const legend = page.locator(".map-legend");
@@ -170,6 +278,7 @@ test("the compact mobile legend explains settlement sizes, zoom thresholds, and 
   assert.equal(await legend.getByRole("heading", { name: "Area overlays", exact: true }).count(), 0);
   await page.goto(authorURL + "#map");
   assert.ok(await page.locator("[data-map-pin] .map-pin-number").count());
+  assert.equal(await page.getByRole("group", { name: "Pan map", exact: true }).getByRole("button").count(), 4);
   await page.getByRole("button", { name: "Zoom in" }).press("Enter");
   await page.getByText("150%", { exact: true }).waitFor();
 });
@@ -332,7 +441,8 @@ test("reader zoom and pan preserve a selected marker and its article route", asy
   assert.equal(await pin.getAttribute("aria-current"), "location");
   assert.equal(await detail.getAttribute("href"), detailHash);
 
-  await page.getByRole("button", { name: "Pan right" }).click();
+  assert.equal(await page.getByRole("group", { name: "Pan map", exact: true }).count(), 0);
+  await map.press("ArrowRight");
   assert.ok(await map.evaluate((viewport) => viewport.scrollLeft) > geometry.left);
   await map.press("ArrowLeft");
   assert.ok(await map.evaluate((viewport) => viewport.scrollLeft) < geometry.left);
@@ -362,9 +472,10 @@ test("reader zoom and pan preserve a selected marker and its article route", asy
   assert.equal(await page.locator("[data-map-lore-card]").getAttribute("data-state"), "latched");
 });
 
-test("mouse wheel zooms around the pointer and leaves page scrolling outside the map", async (t) => {
+test("mouse wheel zoom is opt-in and anchors the terrain to the pointer", async (t) => {
   const page = await openMap(t, { viewport: { width: 1180, height: 1200 } });
   const map = page.getByRole("region", { name: "Map viewport" });
+  const toggle = page.getByRole("button", { name: "Wheel zoom", exact: true });
   await map.locator("img").evaluate((image) => image.decode());
   await map.scrollIntoViewIfNeeded();
   const bounds = await map.boundingBox();
@@ -384,6 +495,10 @@ test("mouse wheel zooms around the pointer and leaves page scrolling outside the
       }
     });
   });
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+  assert.equal(await map.evaluate((element) => element === document.activeElement), true);
   await page.mouse.move(pointer.x, pointer.y);
   await page.waitForFunction(({ x, y }) => document.elementFromPoint(x, y)?.matches(".map-image:hover"), pointer);
   await page.mouse.wheel(0, -120);
@@ -392,20 +507,111 @@ test("mouse wheel zooms around the pointer and leaves page scrolling outside the
   assert.ok(Math.abs(after.x - before.x) < .005);
   assert.ok(Math.abs(after.y - before.y) < .005);
 
-  await page.mouse.wheel(0, 120);
-  await page.getByText("100%", { exact: true }).waitFor();
-  assert.equal(await map.evaluate((viewport) => viewport.scrollLeft), 0);
-  assert.deepEqual(await page.evaluate(() => window.mapWheelTargets), [true, true]);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false", "A second pointer click disables wheel zoom");
+  await toggle.press("Enter");
+  await page.getByRole("button", { name: "Zoom in" }).focus();
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false", "Leaving the viewport disables wheel zoom");
+  await toggle.press("Enter");
+  await map.press("Escape");
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+  assert.equal(await toggle.evaluate((element) => element === document.activeElement), true);
+  assert.deepEqual(await page.evaluate(() => window.mapWheelTargets), [true]);
+});
 
-  // Use a fresh page so the browser cannot reuse the prior wheel gesture's target.
-  await page.close();
-  const outsidePage = await openMap(t);
-  const heading = outsidePage.getByRole("heading", { name: "Map", exact: true });
-  const headingBounds = await heading.boundingBox();
-  await outsidePage.mouse.move(headingBounds.x + 10, headingBounds.y + headingBounds.height / 2);
-  await outsidePage.mouse.wheel(0, 200);
-  await outsidePage.waitForFunction(() => window.scrollY > 0);
-  assert.equal(await outsidePage.locator(".map-viewport").getAttribute("data-map-zoomed"), null);
+test("ordinary wheel input over terrain scrolls the page at 100% and while zoomed", async (t) => {
+  for (const zoomed of [false, true]) {
+    const page = await openMap(t, { viewport: { width: 1280, height: 720 } }, readerURL);
+    const map = page.getByRole("region", { name: "Map viewport" });
+    await map.locator("img").evaluate((image) => image.decode());
+    if (zoomed) await page.getByRole("button", { name: "Zoom in" }).press("Enter");
+    const pan = () => map.evaluate(({ scrollLeft, scrollTop }) => [scrollLeft, scrollTop]);
+    const before = await pan();
+    const bounds = await map.boundingBox();
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    const pageY = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 220);
+    await page.waitForFunction((previous) => window.scrollY > previous, pageY);
+    assert.deepEqual(await pan(), before, "Wheel scrolling does not pan the terrain");
+    assert.equal(await page.locator("[data-map-zoom-status]").textContent(), zoomed ? "105%" : "100%");
+    await page.close();
+  }
+});
+
+test("touch pinch zooms in five-point steps without interrupting swipe or name taps", async (t) => {
+  const page = await openMap(t, { viewport: { width: 390, height: 730 }, hasTouch: true, isMobile: true,
+    reducedMotion: "reduce" }, readerURL);
+  const map = page.getByRole("region", { name: "Map viewport" });
+  const zoom = page.locator("[data-map-zoom-status]");
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const pair = ({ x, y }, distance) => [-1, 1].map((side, id) => ({ id, x: x + side * distance / 2, y }));
+  const atZoom = (percent) => zoom.getByText(`${percent}%`, { exact: true }).waitFor();
+  await map.locator("img").evaluate((image) => image.decode());
+
+  const cluster = await map.locator("[data-map-cluster]").first().elementHandle();
+  const label = await cluster.boundingBox();
+  const overCluster = { x: Math.round(label.x + label.width / 2), y: Math.round(label.y + label.height / 2) };
+  await touch("touchStart", pair(overCluster, 40));
+  await touch("touchMove", pair(overCluster, 100));
+  await atZoom(250);
+  await page.waitForFunction((element) => !element.isConnected, cluster);
+  await touch("touchMove", pair(overCluster, 60));
+  await atZoom(150);
+  await touch("touchEnd", []);
+  assert.equal(new URL(page.url()).hash, "#map", "Pinching a cluster does not open it");
+  assert.equal(await page.getByRole("region", { name: "Overlapping pins" }).count(), 0);
+  await page.getByRole("button", { name: "Reset map" }).press("Enter");
+
+  const bounds = await map.boundingBox();
+  const center = { x: Math.round(bounds.x + bounds.width / 2), y: Math.round(bounds.y + bounds.height / 2) };
+  const imagePoint = (point) => map.evaluate((viewport, { x, y }) => {
+    const bounds = viewport.querySelector(".map-stage").getBoundingClientRect();
+    return { x: (x - bounds.left) / bounds.width, y: (y - bounds.top) / bounds.height };
+  }, point);
+  const anchor = await imagePoint(center);
+  await touch("touchStart", pair(center, 76));
+  await touch("touchMove", pair(center, 80));
+  await atZoom(105);
+  const movedCenter = { x: center.x + 10, y: center.y - 10 };
+  await touch("touchMove", pair(movedCenter, 114));
+  await atZoom(150);
+  const moved = await imagePoint(movedCenter);
+  assert.ok(Math.abs(moved.x - anchor.x) < .005 && Math.abs(moved.y - anchor.y) < .005);
+  await touch("touchMove", pair(center, 320));
+  await atZoom(400);
+  await touch("touchMove", pair(center, 44));
+  await atZoom(100);
+  await touch("touchMove", pair(center, 152));
+  await atZoom(200);
+  await touch("touchEnd", []);
+  assert.equal(await page.evaluate(() => visualViewport.scale), 1, "The browser page itself does not zoom");
+  assert.equal(new URL(page.url()).hash, "#map");
+  assert.equal(await page.locator("[data-map-lore-card]").count(), 0);
+
+  const pan = () => map.evaluate((viewport) => viewport.scrollLeft);
+  const before = await pan();
+  await touch("touchStart", [{ id: 0, ...center }]);
+  await touch("touchMove", [{ id: 0, x: center.x - 45, y: center.y }]);
+  await touch("touchEnd", []);
+  assert.ok(await pan() > before, "One finger can still swipe the zoomed terrain");
+  await map.getByRole("link", { name: "Show Sample Site B on the map", exact: true }).tap();
+  await page.locator("[data-map-detail-title]").getByText("Sample Site B", { exact: true }).waitFor();
+
+  await page.goto(readerURL + "#map");
+  await page.reload();
+  await atZoom(100);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const fit = await map.boundingBox();
+  const fitCenter = { x: Math.round(fit.x + fit.width / 2), y: Math.round(fit.y + fit.height / 2) };
+  await touch("touchStart", [{ id: 0, ...fitCenter }]);
+  for (const distance of [20, 45, 75]) {
+    await touch("touchMove", [{ id: 0, x: fitCenter.x, y: fitCenter.y - distance }]);
+  }
+  await touch("touchEnd", []);
+  await page.waitForFunction(() => window.scrollY > 0);
+  assert.equal(await map.evaluate((viewport) => viewport.scrollTop), 0);
+  assert.equal(await zoom.textContent(), "100%", "One finger scrolls the page at fit");
 });
 
 test("reader pin search, category filtering, and marker layers work independently", async (t) => {

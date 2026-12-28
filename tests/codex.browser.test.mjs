@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { templateShowcase } from "../scripts/template-showcase.mjs";
-import { openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
+import { authorURL, openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
 
 test("homepage Codex expands beside its rail, moves the other widgets below, and links a timeline", async (t) => {
   const browser = await openBrowser();
@@ -144,6 +144,82 @@ test("each lore template sample opens from the Codex with non-canon labeling", a
     assert.ok(await page.locator(".article-infobox dt").count() > 1);
   }
   assert.deepEqual(failures, []);
+});
+
+test("reader Geography groups structured feature kinds and supports direct browse, search, and breadcrumbs", async (t) => {
+  const browser = await openBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 780 } });
+  const failures = watchOffline(page);
+  await page.goto(readerURL);
+  await page.getByRole("button", { name: "Geography", exact: true }).press("Enter");
+  const content = page.locator("#codex-category-content");
+  const browseLinks = content.locator(".codex-category-links a");
+  assert.deepEqual(await browseLinks.evaluateAll((links) => links.map((link) => [link.textContent, link.hash])), [
+    ["Browse Geography", "#directory?codex=geography"],
+    ["Browse Oceans and Seas", "#directory?codex=oceans-seas"],
+    ["Browse Lakes and Rivers", "#directory?codex=lakes-rivers"],
+    ["Browse Landmarks", "#directory?codex=landmarks"],
+    ["Browse Mountains", "#directory?codex=mountains"],
+    ["Browse Forests", "#directory?codex=forests"],
+    ["Browse Swamps & Wetlands", "#directory?codex=swamps-wetlands"],
+  ]);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await content.getByRole("link", { name: "Browse Geography", exact: true }).click();
+  const geography = page.locator('[data-codex-group="geography"]');
+  const rows = (group) => group.locator(":scope > ul > li > a").allTextContents();
+  assert.deepEqual(await rows(geography), ["Sample Survey Region", "Windglass Coast"]);
+  const children = geography.locator(":scope > details[data-codex-group]");
+  assert.deepEqual(await children.locator(":scope > summary").allTextContents(), [
+    "Oceans and Seas", "Lakes and Rivers", "Landmarks", "Mountains", "Forests", "Swamps & Wetlands",
+  ]);
+  assert.deepEqual(await rows(geography.locator('[data-codex-group="oceans-seas"]')), ["Lantern Sea", "Ternstep Shoals"]);
+  assert.deepEqual(await rows(geography.locator('[data-codex-group="lakes-rivers"]')), ["Glassmere"]);
+  assert.deepEqual(await rows(geography.locator('[data-codex-group="mountains"]')), ["Cinderback Range", "Needle Pass"]);
+  assert.deepEqual(await rows(geography.locator('[data-codex-group="forests"]')), ["Silverwood"]);
+
+  await page.goto(`${readerURL}#directory?codex=landmarks`);
+  await page.getByText("No articles in this category yet.", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Back to Geography", exact: true }).waitFor();
+  await page.goto(`${readerURL}#directory?codex=oceans-seas`);
+  await page.getByRole("link", { name: "Lantern Sea", exact: true }).press("Enter");
+  const trail = page.getByRole("navigation", { name: "Article breadcrumb", exact: true });
+  assert.deepEqual(await trail.getByRole("link").allTextContents(), ["World Codex", "Geography", "Oceans and Seas"]);
+  await trail.getByRole("link", { name: "Oceans and Seas", exact: true }).press("Enter");
+  await page.getByRole("link", { name: "Lantern Sea", exact: true }).waitFor();
+
+  await page.goto(`${readerURL}#directory?q=Lantern%20Sea&codex=geography`);
+  await page.locator(".reader-search-results").getByRole("link", { name: "Lantern Sea", exact: true }).waitFor();
+  await page.goto(`${readerURL}#directory?q=Lantern%20Sea&codex=oceans-seas`);
+  await page.locator(".reader-search-results").getByRole("link", { name: "Lantern Sea", exact: true }).waitFor();
+  await page.goto(`${readerURL}#directory?q=Lantern%20Sea&codex=lakes-rivers`);
+  await page.getByText(/^No matches for/).waitFor();
+  assert.deepEqual(failures, []);
+});
+
+test("Geography subtype inference leaves unknown values and the author category picker broad", async (t) => {
+  const browser = await openBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.goto(readerURL);
+  const categories = await page.evaluate(() => {
+    const type = { id: "geographic-feature", name: "Geographic Feature" };
+    const kinds = ["  INLAND   LAKE  ", "river", "Deep Ocean", "forest", " Mountain-Pass ", "Historic landmark", "swamp", "ridge-facing wetland", "plateau", ""];
+    return kinds.map((kind) => {
+      const article = { values: { "geographic-feature-kind": kind } };
+      return [WikiCodex.categoryFor(type, article), WikiCodex.readerCategoryFor(type, article)];
+    });
+  });
+  assert.deepEqual(categories, [
+    "lakes-rivers", "lakes-rivers", "oceans-seas", "forests", "mountains", "landmarks",
+    "swamps-wetlands", "swamps-wetlands", "geography", "geography",
+  ].map((child) => ["geography", child]));
+
+  await page.goto(`${authorURL}#new`);
+  const options = await page.getByLabel("Codex category", { exact: true }).locator("option").evaluateAll((items) =>
+    items.map((option) => option.value));
+  assert.ok(options.includes("geography"));
+  assert.ok(!["oceans-seas", "lakes-rivers", "landmarks", "mountains", "forests", "swamps-wetlands"].some((child) => options.includes(child)));
 });
 
 test("affiliated Groups restore their Faction dropdown and unattached Groups remain browsable", async (t) => {

@@ -43,9 +43,9 @@ const WikiArticleView = (() => {
 
   function renderBreadcrumb(type, article, html, directoryHref) {
     const categories = [];
-    let id = WikiCodex.categoryFor(type, article);
+    let id = WikiCodex.readerCategoryFor(type, article);
     while (id) {
-      const category = WikiCodex.categories.find((entry) => entry.id === id);
+      const category = WikiCodex.readerCategories.find((entry) => entry.id === id);
       if (!category) break;
       categories.unshift(category);
       id = category.parentId;

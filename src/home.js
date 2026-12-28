@@ -44,7 +44,7 @@ const WikiHome = (() => {
     ).join("");
   }
 
-  function renderCategory(workspace, types, category, { html, openFactionGroups }) {
+  function renderCategory(workspace, types, category, { html, openFactionGroups, authoring }) {
     const articles = categoryArticles(workspace, types, category.id);
     const title = html(category.label);
     const entries = articles.map((article) =>
@@ -61,7 +61,7 @@ const WikiHome = (() => {
         : ""}
       <div class="codex-category-links">
         <a class="widget-link" href="#directory?codex=${html(encodeURIComponent(category.id))}">Browse ${title}</a>
-        ${WikiCodex.childrenOf(category.id).map(({ id, label }) =>
+        ${(authoring ? WikiCodex.childrenOf : WikiCodex.readerChildrenOf)(category.id).map(({ id, label }) =>
           `<a class="widget-link" href="#directory?codex=${html(encodeURIComponent(id))}">Browse ${html(label)}</a>`,
         ).join("")}
         ${category.id === "history" ? '<a class="widget-link" href="#timeline">View timeline</a>' : ""}

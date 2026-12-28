@@ -112,9 +112,9 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
   });
 
   await t.test("a map below the fold waits to unfold until it enters the viewport", async (t) => {
-    const page = await offlinePage(t, browser, { viewport: { width: 320, height: 620 }, reducedMotion: "no-preference" });
+    const page = await offlinePage(t, browser, { viewport: { width: 320, height: 260 }, reducedMotion: "no-preference" });
     await page.goto(readerURL);
-    await page.getByRole("link", { name: "Map", exact: true }).click();
+    await page.getByRole("link", { name: "Map", exact: true }).press("Enter");
     await page.waitForURL((url) => url.hash === "#map");
     const frame = page.locator(".map-reader > .map-frame");
     assert.equal(await frame.evaluate((element) => element.getBoundingClientRect().top >= innerHeight), true);

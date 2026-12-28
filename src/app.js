@@ -65,7 +65,8 @@
     const params = new URLSearchParams(parameters);
     return {
       route, id, query: params.get("q") ?? "", section: params.get("section") ?? "",
-      codexCategory: WikiCodex.categories.find(({ id: categoryId }) => categoryId === params.get("codex")),
+      codexCategory: (authoring ? WikiCodex.categories : WikiCodex.readerCategories)
+        .find(({ id: categoryId }) => categoryId === params.get("codex")),
       mapLocation: params.get("location"), pinIndex: params.get("pin"),
     };
   }
@@ -267,8 +268,10 @@
   function articlesInCodex(category) {
     if (!category) return workspace.articles;
     const types = new Map(workspace.types.map((type) => [type.id, type]));
-    const categories = new Set([category.id, ...WikiCodex.childrenOf(category.id).map(({ id }) => id)]);
-    return workspace.articles.filter((article) => categories.has(WikiCodex.categoryFor(types.get(article.typeId), article)));
+    const childrenOf = authoring ? WikiCodex.childrenOf : WikiCodex.readerChildrenOf;
+    const categoryFor = authoring ? WikiCodex.categoryFor : WikiCodex.readerCategoryFor;
+    const categories = new Set([category.id, ...childrenOf(category.id).map(({ id }) => id)]);
+    return workspace.articles.filter((article) => categories.has(categoryFor(types.get(article.typeId), article)));
   }
 
   function renderDirectory() {
@@ -375,7 +378,7 @@
 
   function renderOverview(activeCategory, openFactionGroups) {
     view.innerHTML = WikiHome.render(workspace, { html });
-    WikiHome.mount(view, workspace, { html, activeCategory, openFactionGroups });
+    WikiHome.mount(view, workspace, { html, authoring, activeCategory, openFactionGroups });
   }
 
   function renderMapEditor() {
@@ -458,7 +461,7 @@
     const types = new Map(workspace.types.map((type) => [type.id, type]));
     const grouped = new Map();
     for (const article of sortByTitle(workspace.articles)) {
-      const categoryId = WikiCodex.categoryFor(types.get(article.typeId), article);
+      const categoryId = WikiCodex.readerCategoryFor(types.get(article.typeId), article);
       if (!grouped.has(categoryId)) grouped.set(categoryId, []);
       grouped.get(categoryId).push(article);
     }
@@ -488,7 +491,7 @@
       const entries = (grouped.get(id) ?? []).filter((article) =>
         id !== "groups" || category?.id === "groups" || !affiliated.has(article.id),
       );
-      const children = WikiCodex.childrenOf(id);
+      const children = WikiCodex.readerChildrenOf(id);
       const open = restoredGroups ? restoredGroups.has(id)
         : category?.id === id || hasSelectedType(id) || children.some((child) => hasSelectedType(child.id));
       const list = entries.map((article) => `<li data-codex-entry><a class="codex-directory-link"
