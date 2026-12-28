@@ -19,6 +19,17 @@ the left to search across articles. Select the setting title to return home.
 The opened file is a snapshot. Check your browser's downloads for the newly
 saved copy before closing the tab.
 
+## Map and pins
+
+The homepage keeps its map placeholder until a map is configured. In the
+directory, choose **Configure map** and upload a PNG, JPEG, or WebP image
+up to 3 MB. Add a short map description, choose an existing location article,
+and set its position on the image. Apply the map changes, then download the
+wiki to keep the image and pins in the offline copy.
+
+[Open the map demo](examples/map-demo.html) to try two pins with sample
+articles. It is a separate workspace with its own sample content.
+
 ## Homepage appearance
 
 The homepage reads the optional `appearance` object in the workspace JSON. To

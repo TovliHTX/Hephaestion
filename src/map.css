@@ -1,0 +1,104 @@
+.map-frame {
+  max-width: 56rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--tint);
+}
+
+.map-stage { position: relative; }
+
+.map-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .15rem;
+}
+
+.map-pin,
+.map-placement {
+  position: absolute;
+  top: var(--map-y);
+  left: var(--map-x);
+  transform: translate(-50%, -50%);
+}
+
+.map-pin {
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.map-pin-number {
+  display: grid;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  padding-inline: .16rem;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: var(--button-text);
+  font: 700 .75rem / 1 var(--sans);
+  box-shadow: 0 0 0 1px var(--accent-dark);
+}
+
+.map-pin:hover,
+.map-pin:focus-visible { z-index: 2; }
+
+.map-pin:hover .map-pin-number,
+.map-pin:focus-visible .map-pin-number { background: var(--accent); }
+
+.map-draft-pin,
+.map-placement { pointer-events: none; }
+
+.map-placement {
+  z-index: 2;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px dashed var(--accent-dark);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.map-placement::before,
+.map-placement::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: .65rem;
+  height: 1px;
+  background: var(--accent-dark);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.map-placement::after { transform: translate(-50%, -50%) rotate(90deg); }
+
+.map-pin-editor {
+  display: grid;
+  gap: .7rem;
+}
+
+.map-pin-editor > button { justify-self: start; }
+
+.map-panel input[type="file"] { max-inline-size: 100%; }
+
+.map-pin-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.map-edit-pins { margin-block: 0; }
+
+.map-edit-pins li { padding-block: .3rem; }
+
+.map-edit-pins button { margin-inline-start: .5rem; }
+
+.map-panel:has(.map-pin-editor:enabled) [data-map-preview] .map-image {
+  cursor: crosshair;
+}

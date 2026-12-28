@@ -179,7 +179,7 @@
     const { route, id, query } = currentRoute();
     const article = workspace.articles.find((entry) => entry.id === id);
     const type = workspaceType(id);
-    directory.hidden = !route;
+    directory.hidden = !route || route === "map" || route === "map-edit";
     toolbar.hidden = !route;
     setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
@@ -189,6 +189,8 @@
     else if (route === "types") renderTypes();
     else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
     else if (route === "directory") renderBrowse();
+    else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html, relatedLink });
+    else if (route === "map-edit") renderMapEditor();
     else if (route) renderMissing();
     else renderOverview();
 
@@ -201,6 +203,15 @@
 
   function renderOverview() {
     view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+  }
+
+  function renderMapEditor() {
+    WikiMap.mountEditor(view, workspace, {
+      html,
+      onChange: () => setEditorChanged(true),
+      onApply: (map) => commitChange({ ...workspace, map }, "#map", "Map applied. Use Download wiki to save a file copy."),
+      onCancel: () => navigate("#map", true),
+    });
   }
 
   function renderBrowse() {
@@ -237,6 +248,7 @@
     const type = workspaceType(article.typeId);
     const outgoing = articlesById(WikiModel.getOutgoing(workspace, article));
     const backlinks = WikiModel.getBacklinks(workspace, article.id);
+    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
     const facts = type.fields.filter((field) => article.values[field.id]).map((field) => {
       const value = article.values[field.id];
       const target = field.kind === "reference" ? workspace.articles.find((entry) => entry.id === value) : null;
@@ -247,7 +259,10 @@
       <h1>${html(article.title)}</h1>
       ${article.summary ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
       ${article.aliases.length ? `<p class="muted">Also known as ${article.aliases.map(html).join(", ")}</p>` : ""}
-      <div class="actions"><button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button></div>
+      <div class="actions">
+        <button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button>
+        ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
+      </div>
       ${facts ? `<dl class="article-facts">${facts}</dl>` : ""}
       ${article.body ? `<div class="article-body">${html(article.body)}</div>` : '<p class="muted">This article has no body text yet.</p>'}
       <div class="article-relations">
@@ -516,6 +531,7 @@
     switch (action) {
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
+      case "edit-map": navigate("#map-edit"); break;
       case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
@@ -542,8 +558,9 @@
   });
 
   view.addEventListener("submit", (event) => {
-    event.preventDefault();
     const form = event.target;
+    if (form.id !== "article-editor" && form.id !== "type-editor") return;
+    event.preventDefault();
     try {
       if (form.id === "article-editor") saveArticle(form);
       if (form.id === "type-editor") saveType(form);
@@ -553,7 +570,8 @@
   });
 
   view.addEventListener("input", (event) => {
-    if (event.target.form?.classList.contains("editor-form") && !event.target.hasAttribute("data-link-picker")) {
+    const formId = event.target.form?.id;
+    if ((formId === "article-editor" || formId === "type-editor") && !event.target.hasAttribute("data-link-picker")) {
       setEditorChanged(true);
     }
   });

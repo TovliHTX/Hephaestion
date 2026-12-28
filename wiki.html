@@ -6,6 +6,113 @@
   <title>Hephastion</title>
   <script type="application/json" id="wiki-data">null</script>
   <style>
+.map-frame {
+  max-width: 56rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--tint);
+}
+
+.map-stage { position: relative; }
+
+.map-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .15rem;
+}
+
+.map-pin,
+.map-placement {
+  position: absolute;
+  top: var(--map-y);
+  left: var(--map-x);
+  transform: translate(-50%, -50%);
+}
+
+.map-pin {
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.map-pin-number {
+  display: grid;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  padding-inline: .16rem;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: var(--button-text);
+  font: 700 .75rem / 1 var(--sans);
+  box-shadow: 0 0 0 1px var(--accent-dark);
+}
+
+.map-pin:hover,
+.map-pin:focus-visible { z-index: 2; }
+
+.map-pin:hover .map-pin-number,
+.map-pin:focus-visible .map-pin-number { background: var(--accent); }
+
+.map-draft-pin,
+.map-placement { pointer-events: none; }
+
+.map-placement {
+  z-index: 2;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px dashed var(--accent-dark);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.map-placement::before,
+.map-placement::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: .65rem;
+  height: 1px;
+  background: var(--accent-dark);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.map-placement::after { transform: translate(-50%, -50%) rotate(90deg); }
+
+.map-pin-editor {
+  display: grid;
+  gap: .7rem;
+}
+
+.map-pin-editor > button { justify-self: start; }
+
+.map-panel input[type="file"] { max-inline-size: 100%; }
+
+.map-pin-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.map-edit-pins { margin-block: 0; }
+
+.map-edit-pins li { padding-block: .3rem; }
+
+.map-edit-pins button { margin-inline-start: .5rem; }
+
+.map-panel:has(.map-pin-editor:enabled) [data-map-preview] .map-image {
+  cursor: crosshair;
+}
+
+</style>
+  <style>
     :root {
       color-scheme: light;
       --paper: #f8f7f2;
@@ -440,6 +547,7 @@
         <div class="actions">
           <button type="button" data-action="new-article">New article</button>
           <button type="button" class="secondary" data-action="manage-types">Article types</button>
+          <button type="button" class="secondary" data-action="edit-map">Configure map</button>
         </div>
         <div class="actions">
           <button type="button" class="secondary" data-action="save-html">Download wiki</button>
@@ -469,6 +577,8 @@
 const WikiModel = (() => {
   const SCHEMA_VERSION = 1;
   const MAX_NAME = 200;
+  const MAX_MAP_BYTES = 3 * 1024 * 1024;
+  const MAX_MAP_PINS = 150;
   const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
 
   function createId() {
@@ -482,6 +592,7 @@ const WikiModel = (() => {
       id: createId(),
       title: name(title, "Workspace title"),
       appearance: { ...DEFAULT_APPEARANCE },
+      map: null,
       types: [{ id: createId(), name: "Note", fields: [] }],
       articles: [],
     };
@@ -623,6 +734,56 @@ const WikiModel = (() => {
     return { introduction, theme: appearance.theme, background: appearance.background };
   }
 
+  function mapImage(value) {
+    const maximumLength = Math.ceil(MAX_MAP_BYTES / 3) * 4 + 32;
+    if (typeof value !== "string") throw new Error("Use a PNG, JPEG, or WebP map image.");
+    if (value.length > maximumLength) throw new Error("Map images must be 3 MB or smaller.");
+    const format = /^data:image\/(png|jpeg|webp);base64,/.exec(value);
+    const encoded = format && value.slice(format[0].length);
+    if (!encoded || encoded.length < 16 || encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded)) {
+      throw new Error("Use a PNG, JPEG, or WebP map image.");
+    }
+    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+    if (encoded.length / 4 * 3 - padding > MAX_MAP_BYTES) {
+      throw new Error("Map images must be 3 MB or smaller.");
+    }
+
+    const header = atob(encoded.slice(0, 16));
+    const matchesFormat = {
+      png: header.startsWith("\x89PNG\r\n\x1a\n"),
+      jpeg: header.startsWith("\xff\xd8\xff"),
+      webp: header.startsWith("RIFF") && header.slice(8, 12) === "WEBP",
+    };
+    if (!matchesFormat[format[1]]) throw new Error("The map image format and data do not match.");
+    return value;
+  }
+
+  function mapCoordinate(value, label) {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error(`${label} must be within the map image.`);
+    }
+    return value;
+  }
+
+  function normalizeMap(input, articlesById) {
+    if (input === undefined || input === null) return null;
+    const map = record(input, "Map");
+    const image = mapImage(map.image);
+    const alt = string(map.alt, "Map description", 500).trim();
+    const pins = Array.from(array(map.pins, "Map pins", MAX_MAP_PINS), (inputPin, index) => {
+      const label = `Map pin ${index + 1}`;
+      const pin = record(inputPin, label);
+      const articleId = id(pin.articleId, `${label} article ID`);
+      if (!articlesById.has(articleId)) throw new Error(`${label} links to an unknown article.`);
+      return {
+        articleId,
+        x: mapCoordinate(pin.x, `${label} horizontal position`),
+        y: mapCoordinate(pin.y, `${label} vertical position`),
+      };
+    });
+    return { image, alt, pins };
+  }
+
   function validateWorkspace(input) {
     const raw = record(input, "Workspace");
     if (raw.schemaVersion !== SCHEMA_VERSION) {
@@ -658,6 +819,7 @@ const WikiModel = (() => {
       id: workspaceId,
       title,
       appearance: normalizeAppearance(raw.appearance),
+      map: normalizeMap(raw.map, articlesById),
       types,
       articles,
     };
@@ -672,7 +834,7 @@ const WikiModel = (() => {
     return workspace.articles.filter(article => outgoingForType(typesById.get(article.typeId), article).includes(articleId));
   }
 
-  return { createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
+  return { MAX_MAP_BYTES, MAX_MAP_PINS, createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
 })();
 
 
@@ -770,6 +932,333 @@ const WikiOffline = (() => {
 })();
 
 
+const WikiMap = (() => {
+  const IMAGE_TYPES = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+  };
+
+  function locatedPins(map, articles) {
+    const byId = new Map(articles.map((article) => [article.id, article]));
+    return map.pins.map((pin, index) => ({ ...pin, index, article: byId.get(pin.articleId) }))
+      .filter((pin) => pin.article);
+  }
+
+  function markerStyle(x, y) {
+    return `--map-x:${x * 100}%;--map-y:${y * 100}%`;
+  }
+
+  function renderImage(map, workspace, html, interactive) {
+    const pins = locatedPins(map, workspace.articles).map(({ article, index, x, y }) => {
+      const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
+      const style = markerStyle(x, y);
+      return interactive
+        ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
+            href="#article/${html(article.id)}" aria-label="Open ${html(article.title)}">${number}</a>`
+        : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
+    }).join("");
+
+    return `<div class="map-frame">
+      <div class="map-stage">
+        <img class="map-image" src="${html(map.image)}" alt="${html(map.alt || `Map of ${workspace.title}`)}">
+        ${pins}
+        ${interactive ? "" : '<span class="map-placement" data-map-placement aria-hidden="true" hidden></span>'}
+      </div>
+    </div>`;
+  }
+
+  function locationList(map, workspace, relatedLink) {
+    const pins = locatedPins(map, workspace.articles);
+    if (!pins.length) return '<p class="muted">No locations on the map yet.</p>';
+
+    return `<ol class="link-list map-locations" aria-label="Map locations">
+      ${pins.map(({ article, index }) => `<li value="${index + 1}">${relatedLink(article)}</li>`).join("")}
+    </ol>`;
+  }
+
+  function renderWidget(workspace, { html, relatedLink }) {
+    const map = workspace.map;
+    return `<section class="panel home-widget" aria-labelledby="widget-map">
+      <h2 id="widget-map">Map</h2>
+      ${map
+        ? `${renderImage(map, workspace, html, true)}
+          <a class="widget-link" href="#map">Open full map</a>
+          ${locationList(map, workspace, relatedLink)}`
+        : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">Space for a future setting map.</p>'}
+    </section>`;
+  }
+
+  function renderPage(workspace, { html, relatedLink }) {
+    const map = workspace.map;
+    return `<section class="panel map-panel" aria-labelledby="map-page-title">
+      <h1 id="map-page-title">Map</h1>
+      ${map
+        ? `${renderImage(map, workspace, html, true)}
+          <h2>Locations</h2>
+          ${locationList(map, workspace, relatedLink)}`
+        : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">This workspace does not have a map yet.</p>'}
+    </section>`;
+  }
+
+  function readImage(file) {
+    const extension = file.name.split(".").at(-1).toLowerCase();
+    const type = file.type || (Object.hasOwn(IMAGE_TYPES, extension) ? IMAGE_TYPES[extension] : "");
+    if (!Object.values(IMAGE_TYPES).includes(type)) {
+      throw new Error("Choose a PNG, JPEG, or WebP map image.");
+    }
+    if (!file.size || file.size > WikiModel.MAX_MAP_BYTES) {
+      throw new Error("Choose a map image no larger than 3 MB.");
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", async () => {
+        const image = new Image();
+        image.src = reader.result;
+        try {
+          await image.decode();
+          resolve(reader.result);
+        } catch {
+          reject(new Error("The map image could not be opened."));
+        }
+      });
+      reader.addEventListener("error", () => reject(new Error("The map file could not be read.")));
+      reader.readAsDataURL(file.slice(0, file.size, type));
+    });
+  }
+
+  function editorMarkup(workspace, draft, html) {
+    const types = new Map(workspace.types.map((type) => [type.id, type.name]));
+    const options = [...workspace.articles]
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map((article) =>
+        `<option value="${html(article.id)}">${html(article.title)} · ${html(types.get(article.typeId))}</option>`,
+      ).join("");
+    return `<section class="panel map-panel" aria-labelledby="map-editor-title">
+      <h1 id="map-editor-title">Edit map</h1>
+      <form class="editor-form" id="map-editor" novalidate>
+        <div class="form-row">
+          <label for="map-upload">Map image</label>
+          <input id="map-upload" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            aria-describedby="map-upload-hint">
+          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Pins retain their positions when you replace the image.</p>
+        </div>
+        <div class="form-row">
+          <label for="map-alt">Map description</label>
+          <input id="map-alt" type="text" maxlength="500" value="${html(draft.alt)}" aria-describedby="map-alt-hint">
+          <p id="map-alt-hint" class="muted">Describe the map for readers who cannot see it.</p>
+        </div>
+        <div data-map-preview></div>
+        <fieldset class="map-pin-editor" aria-describedby="map-pin-hint">
+          <legend>Add a pin</legend>
+          <p id="map-pin-hint" class="muted" data-map-pin-hint></p>
+          <div class="form-row">
+            <label for="map-pin-article">Location article</label>
+            <select id="map-pin-article">
+              <option value="">Choose an article</option>
+              ${options}
+            </select>
+          </div>
+          <div class="map-pin-coordinates">
+            <div class="form-row">
+              <label for="map-pin-x">Horizontal position (%)</label>
+              <input id="map-pin-x" type="number" min="0" max="100" step="any">
+            </div>
+            <div class="form-row">
+              <label for="map-pin-y">Vertical position (%)</label>
+              <input id="map-pin-y" type="number" min="0" max="100" step="any">
+            </div>
+          </div>
+          <button type="button" class="secondary" data-map-add-pin>Add pin</button>
+        </fieldset>
+        <ol class="map-edit-pins" data-map-pin-list aria-label="Saved pin positions" hidden></ol>
+        <p class="error" role="alert" data-map-error hidden></p>
+        <p class="muted" role="status" data-map-status hidden></p>
+        <div class="actions">
+          <button type="submit">Apply changes</button>
+          <button type="button" class="secondary" data-map-cancel>Cancel</button>
+          <button type="button" class="danger" data-map-remove-image hidden>Remove map</button>
+        </div>
+      </form>
+    </section>`;
+  }
+
+  function mountEditor(view, workspace, { html, onChange, onApply, onCancel }) {
+    let draft = workspace.map
+      ? { ...workspace.map, pins: [...workspace.map.pins] }
+      : { image: "", alt: "", pins: [] };
+    let uploadVersion = 0;
+    view.innerHTML = editorMarkup(workspace, draft, html);
+    const form = view.querySelector("#map-editor");
+    const upload = form.querySelector("#map-upload");
+    const alt = form.querySelector("#map-alt");
+    const preview = form.querySelector("[data-map-preview]");
+    const pinEditor = form.querySelector(".map-pin-editor");
+    const pinHint = form.querySelector("[data-map-pin-hint]");
+    const articlePicker = form.querySelector("#map-pin-article");
+    const horizontal = form.querySelector("#map-pin-x");
+    const vertical = form.querySelector("#map-pin-y");
+    const pinList = form.querySelector("[data-map-pin-list]");
+    const removeImage = form.querySelector("[data-map-remove-image]");
+    const apply = form.querySelector('button[type="submit"]');
+    const errorMessage = form.querySelector("[data-map-error]");
+    const statusMessage = form.querySelector("[data-map-status]");
+
+    function message(node, text = "") {
+      node.textContent = text;
+      node.hidden = !text;
+    }
+
+    function position() {
+      const x = horizontal.valueAsNumber;
+      const y = vertical.valueAsNumber;
+      return x >= 0 && x <= 100 && y >= 0 && y <= 100 ? { x: x / 100, y: y / 100 } : null;
+    }
+
+    function renderPlacement() {
+      const cursor = preview.querySelector("[data-map-placement]");
+      const point = position();
+      if (!cursor) return;
+      cursor.hidden = !point || pinEditor.disabled;
+      if (!cursor.hidden) cursor.style.cssText = markerStyle(point.x, point.y);
+    }
+
+    function renderPreview() {
+      const pins = locatedPins(draft, workspace.articles);
+      preview.innerHTML = draft.image
+        ? renderImage(draft, workspace, html, false)
+        : '<div class="map-placeholder" aria-hidden="true"></div>';
+      pinList.innerHTML = pins.map(({ article, index, x, y }) =>
+        `<li value="${index + 1}">
+          <span>${html(article.title)} <small class="muted">(${Math.round(x * 1000) / 10}%, ${Math.round(y * 1000) / 10}%)</small></span>
+          <button type="button" class="secondary" data-map-remove-pin="${index}" aria-label="Remove pin ${index + 1} for ${html(article.title)}">Remove</button>
+        </li>`,
+      ).join("");
+      pinList.hidden = !pins.length;
+      removeImage.hidden = !draft.image;
+      pinEditor.disabled = !draft.image || !workspace.articles.length;
+      pinHint.textContent = !draft.image
+        ? "Upload a map before adding pins."
+        : !workspace.articles.length
+          ? "Create a location article before adding pins."
+          : "Choose a spot on the map or enter both percentages, then choose the linked article.";
+      renderPlacement();
+    }
+
+    upload.addEventListener("change", async () => {
+      const file = upload.files[0];
+      if (!file) return;
+      const version = ++uploadVersion;
+      upload.value = "";
+      apply.disabled = true;
+      removeImage.disabled = true;
+      message(errorMessage);
+      message(statusMessage, "Loading map image…");
+
+      try {
+        const image = await readImage(file);
+        if (version !== uploadVersion || !view.contains(form)) return;
+        draft.image = image;
+        actionTaken("Map image ready.");
+        renderPreview();
+      } catch (error) {
+        if (version !== uploadVersion || !view.contains(form)) return;
+        message(errorMessage, error.message);
+        message(statusMessage);
+      } finally {
+        if (version === uploadVersion) {
+          apply.disabled = false;
+          removeImage.disabled = false;
+        }
+      }
+    });
+
+    function actionTaken(status) {
+      onChange();
+      message(errorMessage);
+      message(statusMessage, status);
+    }
+
+    alt.addEventListener("input", () => {
+      draft.alt = alt.value;
+      const image = preview.querySelector(".map-image");
+      if (image) image.alt = draft.alt || `Map of ${workspace.title}`;
+      onChange();
+    });
+    preview.addEventListener("click", (event) => {
+      const image = event.target.closest(".map-image");
+      if (!image || pinEditor.disabled) return;
+      const box = image.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const percent = (delta, size) => Math.min(100, Math.max(0, Math.round(delta / size * 1000) / 10));
+      horizontal.value = percent(event.clientX - box.left, box.width);
+      vertical.value = percent(event.clientY - box.top, box.height);
+      renderPlacement();
+      actionTaken("Map position selected.");
+    });
+    for (const field of [horizontal, vertical, articlePicker]) {
+      field.addEventListener("input", () => {
+        renderPlacement();
+        onChange();
+      });
+    }
+
+    form.querySelector("[data-map-add-pin]").addEventListener("click", () => {
+      const point = position();
+      if (!point || !articlePicker.value) {
+        message(errorMessage, "Choose a location article and enter both positions from 0 to 100.");
+        return;
+      }
+      if (draft.pins.length >= WikiModel.MAX_MAP_PINS) {
+        message(errorMessage, `Add up to ${WikiModel.MAX_MAP_PINS} pins to a map.`);
+        return;
+      }
+      draft.pins.push({ articleId: articlePicker.value, ...point });
+      horizontal.value = "";
+      vertical.value = "";
+      articlePicker.value = "";
+      actionTaken("Pin added to the draft.");
+      renderPreview();
+    });
+    pinList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-map-remove-pin]");
+      if (!button) return;
+      const index = Number(button.dataset.mapRemovePin);
+      draft.pins.splice(index, 1);
+      actionTaken("Pin removed from the draft.");
+      renderPreview();
+      const next = pinList.querySelectorAll("[data-map-remove-pin]")[index];
+      (next ?? form.querySelector("[data-map-add-pin]")).focus();
+    });
+    removeImage.addEventListener("click", () => {
+      draft = { image: "", alt: "", pins: [] };
+      alt.value = "";
+      horizontal.value = "";
+      vertical.value = "";
+      articlePicker.value = "";
+      actionTaken("Map and pins removed from the draft.");
+      renderPreview();
+      upload.focus();
+    });
+    form.querySelector("[data-map-cancel]").addEventListener("click", onCancel);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (apply.disabled) return;
+      try {
+        onApply(draft.image ? { ...draft, alt: draft.alt.trim(), pins: [...draft.pins] } : null);
+      } catch (error) {
+        message(errorMessage, error.message);
+      }
+    });
+
+    renderPreview();
+  }
+
+  return { renderWidget, renderPage, mountEditor };
+})();
+
+
 const WikiHome = (() => {
   function excerpt(article) {
     const text = (article.summary.trim() || article.body.trim()).replace(/\s+/g, " ");
@@ -815,11 +1304,7 @@ const WikiHome = (() => {
           <h2 id="widget-latest">Recently added</h2>
           ${recentContent}
         </section>
-        <section class="panel home-widget" aria-labelledby="widget-map">
-          <h2 id="widget-map">Map</h2>
-          <div class="map-placeholder" aria-hidden="true"></div>
-          <p class="muted">Space for a future setting map.</p>
-        </section>
+        ${WikiMap.renderWidget(workspace, { html, relatedLink })}
       </div>
     </div>`;
   }
@@ -1009,7 +1494,7 @@ const WikiHome = (() => {
     const { route, id, query } = currentRoute();
     const article = workspace.articles.find((entry) => entry.id === id);
     const type = workspaceType(id);
-    directory.hidden = !route;
+    directory.hidden = !route || route === "map" || route === "map-edit";
     toolbar.hidden = !route;
     setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
@@ -1019,6 +1504,8 @@ const WikiHome = (() => {
     else if (route === "types") renderTypes();
     else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
     else if (route === "directory") renderBrowse();
+    else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html, relatedLink });
+    else if (route === "map-edit") renderMapEditor();
     else if (route) renderMissing();
     else renderOverview();
 
@@ -1031,6 +1518,15 @@ const WikiHome = (() => {
 
   function renderOverview() {
     view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+  }
+
+  function renderMapEditor() {
+    WikiMap.mountEditor(view, workspace, {
+      html,
+      onChange: () => setEditorChanged(true),
+      onApply: (map) => commitChange({ ...workspace, map }, "#map", "Map applied. Use Download wiki to save a file copy."),
+      onCancel: () => navigate("#map", true),
+    });
   }
 
   function renderBrowse() {
@@ -1067,6 +1563,7 @@ const WikiHome = (() => {
     const type = workspaceType(article.typeId);
     const outgoing = articlesById(WikiModel.getOutgoing(workspace, article));
     const backlinks = WikiModel.getBacklinks(workspace, article.id);
+    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
     const facts = type.fields.filter((field) => article.values[field.id]).map((field) => {
       const value = article.values[field.id];
       const target = field.kind === "reference" ? workspace.articles.find((entry) => entry.id === value) : null;
@@ -1077,7 +1574,10 @@ const WikiHome = (() => {
       <h1>${html(article.title)}</h1>
       ${article.summary ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
       ${article.aliases.length ? `<p class="muted">Also known as ${article.aliases.map(html).join(", ")}</p>` : ""}
-      <div class="actions"><button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button></div>
+      <div class="actions">
+        <button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button>
+        ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
+      </div>
       ${facts ? `<dl class="article-facts">${facts}</dl>` : ""}
       ${article.body ? `<div class="article-body">${html(article.body)}</div>` : '<p class="muted">This article has no body text yet.</p>'}
       <div class="article-relations">
@@ -1346,6 +1846,7 @@ const WikiHome = (() => {
     switch (action) {
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
+      case "edit-map": navigate("#map-edit"); break;
       case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
@@ -1372,8 +1873,9 @@ const WikiHome = (() => {
   });
 
   view.addEventListener("submit", (event) => {
-    event.preventDefault();
     const form = event.target;
+    if (form.id !== "article-editor" && form.id !== "type-editor") return;
+    event.preventDefault();
     try {
       if (form.id === "article-editor") saveArticle(form);
       if (form.id === "type-editor") saveType(form);
@@ -1383,7 +1885,8 @@ const WikiHome = (() => {
   });
 
   view.addEventListener("input", (event) => {
-    if (event.target.form?.classList.contains("editor-form") && !event.target.hasAttribute("data-link-picker")) {
+    const formId = event.target.form?.id;
+    if ((formId === "article-editor" || formId === "type-editor") && !event.target.hasAttribute("data-link-picker")) {
       setEditorChanged(true);
     }
   });

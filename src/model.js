@@ -1,6 +1,8 @@
 const WikiModel = (() => {
   const SCHEMA_VERSION = 1;
   const MAX_NAME = 200;
+  const MAX_MAP_BYTES = 3 * 1024 * 1024;
+  const MAX_MAP_PINS = 150;
   const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
 
   function createId() {
@@ -14,6 +16,7 @@ const WikiModel = (() => {
       id: createId(),
       title: name(title, "Workspace title"),
       appearance: { ...DEFAULT_APPEARANCE },
+      map: null,
       types: [{ id: createId(), name: "Note", fields: [] }],
       articles: [],
     };
@@ -155,6 +158,56 @@ const WikiModel = (() => {
     return { introduction, theme: appearance.theme, background: appearance.background };
   }
 
+  function mapImage(value) {
+    const maximumLength = Math.ceil(MAX_MAP_BYTES / 3) * 4 + 32;
+    if (typeof value !== "string") throw new Error("Use a PNG, JPEG, or WebP map image.");
+    if (value.length > maximumLength) throw new Error("Map images must be 3 MB or smaller.");
+    const format = /^data:image\/(png|jpeg|webp);base64,/.exec(value);
+    const encoded = format && value.slice(format[0].length);
+    if (!encoded || encoded.length < 16 || encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded)) {
+      throw new Error("Use a PNG, JPEG, or WebP map image.");
+    }
+    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+    if (encoded.length / 4 * 3 - padding > MAX_MAP_BYTES) {
+      throw new Error("Map images must be 3 MB or smaller.");
+    }
+
+    const header = atob(encoded.slice(0, 16));
+    const matchesFormat = {
+      png: header.startsWith("\x89PNG\r\n\x1a\n"),
+      jpeg: header.startsWith("\xff\xd8\xff"),
+      webp: header.startsWith("RIFF") && header.slice(8, 12) === "WEBP",
+    };
+    if (!matchesFormat[format[1]]) throw new Error("The map image format and data do not match.");
+    return value;
+  }
+
+  function mapCoordinate(value, label) {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error(`${label} must be within the map image.`);
+    }
+    return value;
+  }
+
+  function normalizeMap(input, articlesById) {
+    if (input === undefined || input === null) return null;
+    const map = record(input, "Map");
+    const image = mapImage(map.image);
+    const alt = string(map.alt, "Map description", 500).trim();
+    const pins = Array.from(array(map.pins, "Map pins", MAX_MAP_PINS), (inputPin, index) => {
+      const label = `Map pin ${index + 1}`;
+      const pin = record(inputPin, label);
+      const articleId = id(pin.articleId, `${label} article ID`);
+      if (!articlesById.has(articleId)) throw new Error(`${label} links to an unknown article.`);
+      return {
+        articleId,
+        x: mapCoordinate(pin.x, `${label} horizontal position`),
+        y: mapCoordinate(pin.y, `${label} vertical position`),
+      };
+    });
+    return { image, alt, pins };
+  }
+
   function validateWorkspace(input) {
     const raw = record(input, "Workspace");
     if (raw.schemaVersion !== SCHEMA_VERSION) {
@@ -190,6 +243,7 @@ const WikiModel = (() => {
       id: workspaceId,
       title,
       appearance: normalizeAppearance(raw.appearance),
+      map: normalizeMap(raw.map, articlesById),
       types,
       articles,
     };
@@ -204,5 +258,5 @@ const WikiModel = (() => {
     return workspace.articles.filter(article => outgoingForType(typesById.get(article.typeId), article).includes(articleId));
   }
 
-  return { createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
+  return { MAX_MAP_BYTES, MAX_MAP_PINS, createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
 })();

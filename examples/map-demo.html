@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hephastion</title>
+  <script type="application/json" id="wiki-data">{"schemaVersion":1,"id":"map-demo","title":"Hephastion Map Demo","appearance":{"introduction":"This example workspace demonstrates the map and its article links using sample data.","theme":"paper","background":"grain"},"types":[{"id":"demo-place","name":"Place","fields":[]}],"articles":[{"id":"sample-site-a","typeId":"demo-place","title":"Sample Site A","summary":"The example pin on the west side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.","aliases":[],"links":[],"values":{}},{"id":"sample-site-b","typeId":"demo-place","title":"Sample Site B","summary":"The example pin on the east side of the map.","body":"This sample article demonstrates navigation from a map pin to an article and back.","aliases":[],"links":[],"values":{}}],"map":{"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAB6CAMAAAD5/S3OAAAAD1BMVEXk8O/w9vbs4L2gmHTWxJolmOwQAAAEHUlEQVR42u2c61bDIAyAu5L3f2aPR20h5AYE6Gb4pXO4fCXkAsmO14eN43WU491/D6AACqAACqAACqAACqAACqB5QJEPhcoFUAAFUAD9V6BEjgcBETJJ70/c2A4kiCTMTymd1LDOnwd0YRAiiUAnM2zzpwFRT/qSiJ/P8+REe4BokeT5SQK6kTYA8TtBmq/wXEjrgVjJZIHKWXAP9B+W50OYJxfpWx52WoVSz/8hWpsPJUKykoicf00rVoR4qdnRDgIVPIRIWJzbxP+9lVJWCWk6ECVDSZSouEDiQXp3miMPj1DnpDWnVDuChFU4bZGmAglPmiBSpJb+2BA5jADJmiNKW72DMNoYaTZQvhP0rS3+/UYpkZDBTDOBch26PhY9ZJko4+EfQ000CSjfEhkPkoEhwtziypZIk4ASyXMCtTVOKsJRNBPpXVMo1BWM5haL0hyCiCARVtHg1fyASgNM7wTCfln8jW2RfIHw8oCq+WbLLRp1NrgbA0rc8kihQh8PMuGs2g0BsTjkztZpoMnz2mK7oynzSerzMwZqAMYlZIgc8iFe2wR/w6AYNxi7SPIKmSMDi+9jtaqZRCLyAeKUX5ESulEEtRMOIs2hTpu2uY46TPIE6vM3XkS/Pw0DkScHq3AKtQNsuLuA6DOadTh5TIh1rhNoN88dynsAUZn2YpwsancE4iLR+TCCnesAqhdoIQ/2YTAOdFuE9bYN2CB+CAgfHSyjERxSP1ClcLDUCLA8w0AAe2IDhac5H9qzQEziYbh3elmvS7byQMNthHqGsMEi4OPgkm/gkIS4x1mzQILdPrUbPbGOIJHn6usia+CrBTqA0q4cCFp47EAsz2wi3j+kkbNtgWcyEb1dr6KoPqAk8sw1DlB9QlHh1QVE35asIQKcJtjL1fQMVbidm0QEVSLnUnhRrVB2BzpzI1F5nE/xUknE3JsCHp7pgjOQVP0FQ9cJ/EUenBSPX3mZQAR9Fz6A7vHLxSafmieQNxF/FVGvGNwmwbN/yJVIuntkV7K5WE7JhwqipDrbvssvaS/5l2j+MtS1VI1EXTinqXKk8UyhrCwviHirDZ08eDPNADpKVy2W8jLFO+gEmfNY1avG2p7BOgUbEelT6rISUHDW1G1LSHngJ/BUXrbWtZWtAiaiO5YFbSeBhLOkEF0k4jeG0TLsaLdpIGq0dLsaosgmJtlBgRXnKS1rSiU24HSa1bXH9ODJFcKYp+LqNtMTgRKdqyOeF9d+5ySPX1MhKgbKG07yY0ImtHKTx7FLst4YKCBw2SMLv09B69lKPenN1u9TUJvqjnfrNFb6Ho83BGJ8TEMzxrN6wdlGIT+zvKO5vcZqaGh6brd+e2/4w4EKrONjgOIbLwIogAIogAJoUT4U3y8XKhdAARRAARRAHwf0BaTCVFipnKLlAAAAAElFTkSuQmCC","alt":"Example map with a simple land outline on a square grid","pins":[{"articleId":"sample-site-a","x":0.35,"y":0.51},{"articleId":"sample-site-b","x":0.66,"y":0.42}]}}</script>
+  <style>
+.map-frame {
+  max-width: 56rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--tint);
+}
+
+.map-stage { position: relative; }
+
+.map-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .15rem;
+}
+
+.map-pin,
+.map-placement {
+  position: absolute;
+  top: var(--map-y);
+  left: var(--map-x);
+  transform: translate(-50%, -50%);
+}
+
+.map-pin {
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.map-pin-number {
+  display: grid;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  padding-inline: .16rem;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: var(--button-text);
+  font: 700 .75rem / 1 var(--sans);
+  box-shadow: 0 0 0 1px var(--accent-dark);
+}
+
+.map-pin:hover,
+.map-pin:focus-visible { z-index: 2; }
+
+.map-pin:hover .map-pin-number,
+.map-pin:focus-visible .map-pin-number { background: var(--accent); }
+
+.map-draft-pin,
+.map-placement { pointer-events: none; }
+
+.map-placement {
+  z-index: 2;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px dashed var(--accent-dark);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.map-placement::before,
+.map-placement::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: .65rem;
+  height: 1px;
+  background: var(--accent-dark);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.map-placement::after { transform: translate(-50%, -50%) rotate(90deg); }
+
+.map-pin-editor {
+  display: grid;
+  gap: .7rem;
+}
+
+.map-pin-editor > button { justify-self: start; }
+
+.map-panel input[type="file"] { max-inline-size: 100%; }
+
+.map-pin-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.map-edit-pins { margin-block: 0; }
+
+.map-edit-pins li { padding-block: .3rem; }
+
+.map-edit-pins button { margin-inline-start: .5rem; }
+
+.map-panel:has(.map-pin-editor:enabled) [data-map-preview] .map-image {
+  cursor: crosshair;
+}
+
+</style>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f7f2;
+      --surface: #fffefa;
+      --ink: #222921;
+      --muted: #596158;
+      --line: #d8dcd1;
+      --accent: #235640;
+      --accent-dark: #153e2c;
+      --tint: #ecf1e9;
+      --button-text: #fffefa;
+      --input-border: #aeb8ab;
+      --texture-ink: #23564014;
+      --map-grid: #23564022;
+      --amber-text: #8f470b;
+      --amber-glow: #b8773077;
+      --focus: #0369a1;
+      --danger: #9f3026;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    :root[data-theme="ink"] {
+      color-scheme: dark;
+      --paper: #151a19;
+      --surface: #202725;
+      --ink: #edf0e9;
+      --muted: #bbc5bd;
+      --line: #47554e;
+      --accent: #b2d5bb;
+      --accent-dark: #d0e7d5;
+      --tint: #2b3932;
+      --button-text: #14221a;
+      --input-border: #72847b;
+      --texture-ink: #b2d5bb18;
+      --map-grid: #b2d5bb28;
+      --amber-text: #ffce85;
+      --amber-glow: #f5b75a99;
+      --focus: #9bd1f2;
+      --danger: #f4a69e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-padding-block-start: 8rem; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem / 1.55 var(--sans);
+    }
+
+    :root[data-background="grain"] body {
+      background-image: radial-gradient(var(--texture-ink) .75px, transparent .75px);
+      background-size: 5px 5px;
+    }
+    :root[data-background="grid"] body {
+      background-image: linear-gradient(var(--texture-ink) 1px, transparent 1px),
+        linear-gradient(90deg, var(--texture-ink) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    :where(h1, h2, h3) {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 500;
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+    }
+
+    h1 { font-size: clamp(2.25rem, 5vw, 4rem); letter-spacing: -.045em; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; }
+    h3 { font-size: 1.25rem; }
+    p { margin: 0; }
+    a { color: var(--accent); text-underline-offset: .16em; }
+    a:hover { color: var(--accent-dark); }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.65rem;
+      max-width: 100%;
+      padding: .45rem .85rem;
+      border: 1px solid var(--accent);
+      border-radius: .33rem;
+      background: var(--accent);
+      color: var(--button-text);
+      font-size: .92rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    button:hover, .button:hover { background: var(--accent-dark); color: var(--button-text); }
+    button:disabled { cursor: default; opacity: .55; }
+    button.secondary, .button.secondary {
+      border-color: var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    button.secondary:hover, .button.secondary:hover {
+      border-color: var(--accent);
+      background: var(--tint);
+    }
+    button.danger, .button.danger { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+    button.danger:hover, .button.danger:hover { background: var(--danger); color: var(--surface); }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      padding: .53rem .65rem;
+      border: 1px solid var(--input-border);
+      border-radius: .3rem;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    textarea { min-height: 7rem; resize: vertical; }
+    label, legend { font-weight: 600; }
+    label > :where(input, select, textarea) { margin-top: .3rem; }
+    fieldset { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); }
+
+    .page-width { width: min(100% - 3rem, 86rem); margin-inline: auto; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+      align-items: center;
+      gap: .5rem 1.25rem;
+      padding-block: .75rem;
+    }
+    .identity { min-width: 0; text-align: end; }
+    .brand {
+      display: block;
+      margin-bottom: .15rem;
+      color: var(--accent-dark);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .global-search { position: relative; min-width: 0; }
+    .global-search input::placeholder { color: var(--muted); opacity: 1; }
+    .search-hint {
+      display: none;
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: calc(.65rem + 1px);
+      max-inline-size: calc(100% - 1.3rem - 2px);
+      overflow: hidden;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    #workspace-name {
+      display: inline-block;
+      color: var(--ink);
+      font: 500 clamp(1.1rem, 3vw, 1.65rem) / 1.15 var(--serif);
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+    #workspace-name:hover {
+      color: var(--accent-dark);
+    }
+    #workspace-status {
+      display: block;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    #workspace-name:empty, #workspace-status:empty, #notice:empty, .error:empty { display: none; }
+    #notice {
+      margin-top: 1rem;
+      padding: .7rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: .3rem;
+      background: var(--tint);
+      overflow-wrap: anywhere;
+    }
+
+    .workspace-shell { padding-block: 1.1rem 3rem; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .65rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(13.75rem, 17rem) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .directory[hidden] + #view { grid-column: 1 / -1; }
+    .directory, .panel {
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--surface);
+    }
+    .directory { min-width: 0; padding: 1.15rem; }
+    .directory h2 { font-size: 1.35rem; }
+    .directory-filters {
+      display: grid;
+      gap: .65rem;
+      margin-block: .95rem 1.1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .directory-filters label { font-size: .9rem; }
+
+    #view { min-width: 0; }
+    .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
+    .panel > * + * { margin-top: 1rem; }
+
+    .home-content { display: grid; gap: 1rem; }
+    .home-intro {
+      min-height: clamp(16rem, 35vw, 24rem);
+      display: grid;
+      place-content: center start;
+      padding: clamp(1.4rem, 6vw, 4.75rem);
+      border-top: 3px solid var(--accent);
+      background: linear-gradient(120deg, var(--surface) 45%, var(--tint));
+    }
+    .home-intro h1 { max-width: 19ch; }
+    .intro-copy { max-width: 66ch; line-height: 1.75; white-space: pre-wrap; }
+    .home-widgets {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .home-widget { min-width: 0; padding: clamp(1rem, 2.3vw, 1.6rem); }
+    .home-widget h2 { font-size: 1.55rem; }
+    .home-widget > * + * { margin-top: .65rem; }
+    .home-widget a { text-decoration: none; }
+    .home-widget :is(.article-summary-card, .link-list) a {
+      border-radius: .15rem;
+      font-weight: 600;
+    }
+    .home-widget .article-summary-card a:hover { background: var(--surface); }
+    .home-widget .link-list a:hover { background: var(--tint); }
+    .widget-link { display: inline-block; margin-top: .65rem; font-weight: 650; }
+    .widget-link::after {
+      content: "";
+      display: inline-block;
+      width: .45em;
+      height: .45em;
+      margin-inline-start: .55em;
+      border-block-start: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      vertical-align: .09em;
+      transform: rotate(45deg);
+    }
+    .type-links { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; list-style: none; }
+    .type-links a {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+      padding: .3rem .55rem;
+      background: var(--tint);
+      color: var(--ink);
+    }
+    .type-links a:hover { border-color: var(--accent); }
+    .map-placeholder {
+      display: grid;
+      min-height: 8rem;
+      place-items: center;
+      border: 1px dashed var(--input-border);
+      border-radius: .3rem;
+      padding: 1rem;
+      background: linear-gradient(var(--map-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--map-grid) 1px, transparent 1px), var(--tint);
+      background-size: 20px 20px;
+      text-align: center;
+    }
+    .article-summary-card {
+      border-left: 2px solid var(--accent);
+      padding: .65rem .95rem;
+      background: var(--tint);
+    }
+    .article-summary-card > * + * { margin-top: .375rem; }
+
+    .entry-list { margin: 0; padding: 0; list-style: none; }
+    .entry-list > li + li { margin-top: .3rem; }
+    .entry-link {
+      display: block;
+      width: 100%;
+      padding: .45rem .55rem;
+      border: 1px solid transparent;
+      border-radius: .3rem;
+      background: transparent;
+      color: var(--accent-dark);
+      text-align: left;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .entry-link:hover, .entry-link[aria-current], .entry-link[aria-selected="true"] {
+      color: var(--accent-dark);
+      background: var(--tint);
+      border-color: var(--line);
+    }
+    .entry-link[aria-current="false"] { background: transparent; border-color: transparent; }
+    .entry-link small { display: block; color: var(--muted); }
+
+    .editor-form { display: grid; gap: 1rem; align-items: start; }
+    .form-row { display: grid; gap: .3rem; }
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+      gap: .65rem;
+      align-items: end;
+      padding-block: .6rem;
+    }
+    .field-row + .field-row { border-top: 1px solid var(--line); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+    .muted { color: var(--muted); }
+    .eyebrow {
+      color: var(--accent);
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .empty { color: var(--muted); }
+    .article-body { max-width: 72ch; line-height: 1.7; white-space: pre-wrap; }
+    .article-facts {
+      display: grid;
+      gap: .55rem;
+      margin-inline: 0;
+      padding: 1rem;
+      border-radius: .3rem;
+      background: var(--tint);
+    }
+    .article-facts dt { font-weight: 700; }
+    .article-facts dd { margin: 0; }
+    .link-list { padding-left: 1.3rem; }
+    .link-list > li + li { margin-top: .28rem; }
+    .error { color: var(--danger); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :is(button, .button, .type-links a, .entry-link) {
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      }
+      @keyframes directory-arrow {
+        50% { transform: translateX(.22em) rotate(45deg) scale(1.16); }
+      }
+      @keyframes title-glow {
+        from { text-shadow: 0 0 .08em transparent; }
+        55% { text-shadow: 0 0 .65em var(--amber-glow); }
+        to { text-shadow: 0 0 .32em var(--amber-glow); }
+      }
+      .widget-link:focus-visible::after { animation: directory-arrow 350ms ease-out; }
+      @media (hover: hover) and (pointer: fine) {
+        .widget-link:hover::after { animation: directory-arrow 350ms ease-out; }
+        #workspace-name:hover { animation: title-glow 900ms ease-out forwards; }
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+      @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+        @keyframes search-sweep {
+          from { background-position: 100% 50%; }
+          to { background-position: 0% 50%; }
+        }
+        #search:hover:placeholder-shown::placeholder { color: transparent; }
+        #search:hover:placeholder-shown + .search-hint {
+          display: block;
+          color: transparent;
+          background-image: linear-gradient(100deg,
+            var(--muted) 39%, var(--amber-text) 48% 52%, var(--muted) 61%);
+          background-size: 260% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          filter: drop-shadow(0 0 .16em var(--amber-glow));
+          animation: search-sweep 2.7s linear infinite;
+        }
+      }
+    }
+
+    @media (max-width: 720px) {
+      .header-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .home-widgets { grid-template-columns: minmax(0, 1fr); }
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 420px) {
+      .page-width { width: calc(100% - 1.4rem); }
+      .header-inner { gap: .45rem .5rem; padding-block: .55rem; }
+      .directory-filters { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-inner">
+      <form id="global-search" class="global-search" role="search" aria-label="Search the wiki">
+        <input id="search" type="search" aria-label="Search articles" placeholder="Search..." autocomplete="off" enterkeyhint="search">
+        <span class="search-hint" aria-hidden="true">Search...</span>
+      </form>
+      <div class="identity">
+        <span class="brand">Hephastion</span>
+        <a href="#" id="workspace-name"></a>
+        <span id="workspace-status" role="status"></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-width">
+    <div id="notice" role="status"></div>
+    <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
+    <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
+      <div class="toolbar">
+        <div class="actions">
+          <button type="button" data-action="new-article">New article</button>
+          <button type="button" class="secondary" data-action="manage-types">Article types</button>
+          <button type="button" class="secondary" data-action="edit-map">Configure map</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" data-action="save-html">Download wiki</button>
+          <button type="button" class="secondary" data-action="export-json">Export JSON</button>
+          <button type="button" class="secondary" data-action="open-import">Import JSON</button>
+        </div>
+      </div>
+      <div class="workspace-grid">
+        <aside class="directory" id="article-directory" aria-labelledby="directory-title">
+          <h2 id="directory-title">Article directory</h2>
+          <div class="directory-filters">
+            <label for="type-filter">Article type
+              <select id="type-filter"><option value="">All types</option></select>
+            </label>
+          </div>
+          <nav aria-label="Articles">
+            <ul id="article-list" class="entry-list"></ul>
+          </nav>
+        </aside>
+        <main id="view" tabindex="-1"></main>
+      </div>
+    </section>
+  </div>
+
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <script>
+const WikiModel = (() => {
+  const SCHEMA_VERSION = 1;
+  const MAX_NAME = 200;
+  const MAX_MAP_BYTES = 3 * 1024 * 1024;
+  const MAX_MAP_PINS = 150;
+  const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
+
+  function createId() {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function createWorkspace(title) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      id: createId(),
+      title: name(title, "Workspace title"),
+      appearance: { ...DEFAULT_APPEARANCE },
+      map: null,
+      types: [{ id: createId(), name: "Note", fields: [] }],
+      articles: [],
+    };
+  }
+
+  function record(value, label) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error(`${label} must be an object.`);
+    }
+    return value;
+  }
+
+  function array(value, label, maximum) {
+    if (!Array.isArray(value) || value.length > maximum) {
+      throw new Error(`${label} must be a list of up to ${maximum} items.`);
+    }
+    return value;
+  }
+
+  function string(value, label, maximum) {
+    if (typeof value !== "string" || value.length > maximum) {
+      throw new Error(`${label} must be text of up to ${maximum} characters.`);
+    }
+    return value;
+  }
+
+  function name(value, label) {
+    const trimmed = string(value, label, MAX_NAME).trim();
+    if (!trimmed) {
+      throw new Error(`${label} is required.`);
+    }
+    return trimmed;
+  }
+
+  function id(value, label) {
+    if (
+      typeof value !== "string" ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(value) ||
+      Object.hasOwn(Object.prototype, value) ||
+      value === "prototype"
+    ) {
+      throw new Error(`${label} must be a safe identifier.`);
+    }
+    return value;
+  }
+
+  function indexById(items, label) {
+    const indexed = new Map();
+    for (const item of items) {
+      if (indexed.has(item.id)) {
+        throw new Error(`${label} contains duplicate ID "${item.id}".`);
+      }
+      indexed.set(item.id, item);
+    }
+    return indexed;
+  }
+
+  function normalizeType(input, index) {
+    const label = `Article type ${index + 1}`;
+    const type = record(input, label);
+    const fields = Array.from(array(type.fields, `${label} fields`, 100), (inputField, fieldIndex) => {
+      const fieldLabel = `${label}, field ${fieldIndex + 1}`;
+      const field = record(inputField, fieldLabel);
+      if (field.kind !== "text" && field.kind !== "reference") {
+        throw new Error(`${fieldLabel} kind must be text or reference.`);
+      }
+      return {
+        id: id(field.id, `${fieldLabel} ID`),
+        name: name(field.name, `${fieldLabel} name`),
+        kind: field.kind,
+      };
+    });
+    return {
+      type: {
+        id: id(type.id, `${label} ID`),
+        name: name(type.name, `${label} name`),
+        fields,
+      },
+      fieldsById: indexById(fields, `${label} fields`),
+    };
+  }
+
+  function normalizeArticle(input, index, typesById, fieldsByTypeId) {
+    const label = `Article ${index + 1}`;
+    const article = record(input, label);
+    const typeId = id(article.typeId, `${label} type ID`);
+    if (!typesById.has(typeId)) {
+      throw new Error(`${label} refers to an unknown article type.`);
+    }
+
+    const fields = fieldsByTypeId.get(typeId);
+    const values = {};
+    for (const [fieldId, value] of Object.entries(record(article.values, `${label} field values`))) {
+      const field = fields.get(fieldId);
+      if (!field) {
+        throw new Error(`${label} has a value for unknown field "${fieldId}".`);
+      }
+      const fieldLabel = `${label}, field "${field.name}"`;
+      values[fieldId] = field.kind === "reference" && value !== ""
+        ? id(value, fieldLabel)
+        : string(value, fieldLabel, 20000);
+    }
+
+    const aliases = Array.from(array(article.aliases, `${label} aliases`, 100), alias => name(alias, `${label} alias`));
+    const links = Array.from(array(article.links, `${label} links`, 5000), link => id(link, `${label} link`));
+    return {
+      id: id(article.id, `${label} ID`),
+      typeId,
+      title: name(article.title, `${label} title`),
+      summary: string(article.summary, `${label} summary`, 10000),
+      body: string(article.body, `${label} body`, 500000),
+      aliases: [...new Set(aliases)],
+      links: [...new Set(links)],
+      values,
+    };
+  }
+
+  function outgoingForType(type, article) {
+    const links = new Set(article.links);
+    for (const field of type.fields) {
+      const value = article.values[field.id];
+      if (field.kind === "reference" && value) {
+        links.add(value);
+      }
+    }
+    return [...links];
+  }
+
+  function normalizeAppearance(input) {
+    if (input === undefined) return { ...DEFAULT_APPEARANCE };
+    const appearance = record(input, "Appearance");
+    const introduction = string(appearance.introduction, "Introduction", 12000);
+    if (!["paper", "ink"].includes(appearance.theme)) {
+      throw new Error("Choose a supported foreground theme.");
+    }
+    if (!["solid", "grain", "grid"].includes(appearance.background)) {
+      throw new Error("Choose a supported page background.");
+    }
+    return { introduction, theme: appearance.theme, background: appearance.background };
+  }
+
+  function mapImage(value) {
+    const maximumLength = Math.ceil(MAX_MAP_BYTES / 3) * 4 + 32;
+    if (typeof value !== "string") throw new Error("Use a PNG, JPEG, or WebP map image.");
+    if (value.length > maximumLength) throw new Error("Map images must be 3 MB or smaller.");
+    const format = /^data:image\/(png|jpeg|webp);base64,/.exec(value);
+    const encoded = format && value.slice(format[0].length);
+    if (!encoded || encoded.length < 16 || encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded)) {
+      throw new Error("Use a PNG, JPEG, or WebP map image.");
+    }
+    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+    if (encoded.length / 4 * 3 - padding > MAX_MAP_BYTES) {
+      throw new Error("Map images must be 3 MB or smaller.");
+    }
+
+    const header = atob(encoded.slice(0, 16));
+    const matchesFormat = {
+      png: header.startsWith("\x89PNG\r\n\x1a\n"),
+      jpeg: header.startsWith("\xff\xd8\xff"),
+      webp: header.startsWith("RIFF") && header.slice(8, 12) === "WEBP",
+    };
+    if (!matchesFormat[format[1]]) throw new Error("The map image format and data do not match.");
+    return value;
+  }
+
+  function mapCoordinate(value, label) {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error(`${label} must be within the map image.`);
+    }
+    return value;
+  }
+
+  function normalizeMap(input, articlesById) {
+    if (input === undefined || input === null) return null;
+    const map = record(input, "Map");
+    const image = mapImage(map.image);
+    const alt = string(map.alt, "Map description", 500).trim();
+    const pins = Array.from(array(map.pins, "Map pins", MAX_MAP_PINS), (inputPin, index) => {
+      const label = `Map pin ${index + 1}`;
+      const pin = record(inputPin, label);
+      const articleId = id(pin.articleId, `${label} article ID`);
+      if (!articlesById.has(articleId)) throw new Error(`${label} links to an unknown article.`);
+      return {
+        articleId,
+        x: mapCoordinate(pin.x, `${label} horizontal position`),
+        y: mapCoordinate(pin.y, `${label} vertical position`),
+      };
+    });
+    return { image, alt, pins };
+  }
+
+  function validateWorkspace(input) {
+    const raw = record(input, "Workspace");
+    if (raw.schemaVersion !== SCHEMA_VERSION) {
+      throw new Error("This workspace format is not supported. Expected schema version 1.");
+    }
+
+    const workspaceId = id(raw.id, "Workspace ID");
+    const title = name(raw.title, "Workspace title");
+    const typeInputs = array(raw.types, "Article types", 500);
+    if (!typeInputs.length) {
+      throw new Error("The workspace must have at least one article type.");
+    }
+
+    const normalizedTypes = Array.from(typeInputs, normalizeType);
+    const types = normalizedTypes.map(({ type }) => type);
+    const typesById = indexById(types, "Article types");
+    const fieldsByTypeId = new Map(normalizedTypes.map(({ type, fieldsById }) => [type.id, fieldsById]));
+    const articles = Array.from(array(raw.articles, "Articles", 20000), (article, index) =>
+      normalizeArticle(article, index, typesById, fieldsByTypeId)
+    );
+    const articlesById = indexById(articles, "Articles");
+
+    for (const article of articles) {
+      for (const targetId of outgoingForType(typesById.get(article.typeId), article)) {
+        if (!articlesById.has(targetId)) {
+          throw new Error(`"${article.title}" refers to unknown article "${targetId}".`);
+        }
+      }
+    }
+
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      id: workspaceId,
+      title,
+      appearance: normalizeAppearance(raw.appearance),
+      map: normalizeMap(raw.map, articlesById),
+      types,
+      articles,
+    };
+  }
+
+  function getOutgoing(workspace, article) {
+    return outgoingForType(workspace.types.find(type => type.id === article.typeId), article);
+  }
+
+  function getBacklinks(workspace, articleId) {
+    const typesById = new Map(workspace.types.map(type => [type.id, type]));
+    return workspace.articles.filter(article => outgoingForType(typesById.get(article.typeId), article).includes(articleId));
+  }
+
+  return { MAX_MAP_BYTES, MAX_MAP_PINS, createId, createWorkspace, validateWorkspace, getOutgoing, getBacklinks };
+})();
+
+
+const WikiOffline = (() => {
+  const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+  const DATA_SELECTOR = "#wiki-data";
+
+  // Capture the static page before the controller renders an open workspace.
+  const template = document.documentElement.cloneNode(true);
+  const templateData = template.querySelector(DATA_SELECTOR);
+  if (templateData) templateData.textContent = "null";
+
+  function readEmbedded() {
+    const data = document.querySelector(DATA_SELECTOR);
+    if (!data) throw new Error("This wiki file is missing its workspace data.");
+    try {
+      return JSON.parse(data.textContent);
+    } catch {
+      throw new Error("This wiki file contains unreadable workspace data.");
+    }
+  }
+
+  function fileStem(title) {
+    const slug = title
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/\p{M}/gu, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 64)
+      .replace(/^-+|-+$/g, "");
+    return slug ? "hephastion-" + slug : "hephastion-workspace";
+  }
+
+  function download(contents, mimeType, filename) {
+    const url = URL.createObjectURL(new Blob([contents], { type: mimeType }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    try {
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      // Give the browser time to open the object URL before releasing it.
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+    return filename;
+  }
+
+  function downloadWorkspace(workspace) {
+    const page = template.cloneNode(true);
+    const data = page.querySelector(DATA_SELECTOR);
+    if (!data) throw new Error("This wiki file is missing its workspace data.");
+    data.textContent = JSON.stringify(workspace)
+      .replace(/</g, "\\u003c")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+    return download(
+      "<!doctype html>\n" + page.outerHTML,
+      "text/html;charset=utf-8",
+      fileStem(workspace.title) + ".html",
+    );
+  }
+
+  function downloadJson(workspace) {
+    return download(
+      JSON.stringify(workspace, null, 2) + "\n",
+      "application/json;charset=utf-8",
+      fileStem(workspace.title) + ".json",
+    );
+  }
+
+  async function readJson(file) {
+    if (!file || typeof file.text !== "function") {
+      throw new Error("Choose a JSON backup to import.");
+    }
+    if (file.size > MAX_IMPORT_BYTES) {
+      throw new Error("The JSON backup exceeds the 20 MB import limit.");
+    }
+    let contents;
+    try {
+      contents = await file.text();
+    } catch {
+      throw new Error("The JSON backup could not be read.");
+    }
+    try {
+      return JSON.parse(contents);
+    } catch {
+      throw new Error("The selected file is not valid JSON.");
+    }
+  }
+
+  return { readEmbedded, downloadWorkspace, downloadJson, readJson };
+})();
+
+
+const WikiMap = (() => {
+  const IMAGE_TYPES = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+  };
+
+  function locatedPins(map, articles) {
+    const byId = new Map(articles.map((article) => [article.id, article]));
+    return map.pins.map((pin, index) => ({ ...pin, index, article: byId.get(pin.articleId) }))
+      .filter((pin) => pin.article);
+  }
+
+  function markerStyle(x, y) {
+    return `--map-x:${x * 100}%;--map-y:${y * 100}%`;
+  }
+
+  function renderImage(map, workspace, html, interactive) {
+    const pins = locatedPins(map, workspace.articles).map(({ article, index, x, y }) => {
+      const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
+      const style = markerStyle(x, y);
+      return interactive
+        ? `<a class="map-pin" style="${style}" data-map-pin="${html(article.id)}"
+            href="#article/${html(article.id)}" aria-label="Open ${html(article.title)}">${number}</a>`
+        : `<span class="map-pin map-draft-pin" style="${style}" aria-hidden="true">${number}</span>`;
+    }).join("");
+
+    return `<div class="map-frame">
+      <div class="map-stage">
+        <img class="map-image" src="${html(map.image)}" alt="${html(map.alt || `Map of ${workspace.title}`)}">
+        ${pins}
+        ${interactive ? "" : '<span class="map-placement" data-map-placement aria-hidden="true" hidden></span>'}
+      </div>
+    </div>`;
+  }
+
+  function locationList(map, workspace, relatedLink) {
+    const pins = locatedPins(map, workspace.articles);
+    if (!pins.length) return '<p class="muted">No locations on the map yet.</p>';
+
+    return `<ol class="link-list map-locations" aria-label="Map locations">
+      ${pins.map(({ article, index }) => `<li value="${index + 1}">${relatedLink(article)}</li>`).join("")}
+    </ol>`;
+  }
+
+  function renderWidget(workspace, { html, relatedLink }) {
+    const map = workspace.map;
+    return `<section class="panel home-widget" aria-labelledby="widget-map">
+      <h2 id="widget-map">Map</h2>
+      ${map
+        ? `${renderImage(map, workspace, html, true)}
+          <a class="widget-link" href="#map">Open full map</a>
+          ${locationList(map, workspace, relatedLink)}`
+        : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">Space for a future setting map.</p>'}
+    </section>`;
+  }
+
+  function renderPage(workspace, { html, relatedLink }) {
+    const map = workspace.map;
+    return `<section class="panel map-panel" aria-labelledby="map-page-title">
+      <h1 id="map-page-title">Map</h1>
+      ${map
+        ? `${renderImage(map, workspace, html, true)}
+          <h2>Locations</h2>
+          ${locationList(map, workspace, relatedLink)}`
+        : '<div class="map-placeholder" aria-hidden="true"></div><p class="muted">This workspace does not have a map yet.</p>'}
+    </section>`;
+  }
+
+  function readImage(file) {
+    const extension = file.name.split(".").at(-1).toLowerCase();
+    const type = file.type || (Object.hasOwn(IMAGE_TYPES, extension) ? IMAGE_TYPES[extension] : "");
+    if (!Object.values(IMAGE_TYPES).includes(type)) {
+      throw new Error("Choose a PNG, JPEG, or WebP map image.");
+    }
+    if (!file.size || file.size > WikiModel.MAX_MAP_BYTES) {
+      throw new Error("Choose a map image no larger than 3 MB.");
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", async () => {
+        const image = new Image();
+        image.src = reader.result;
+        try {
+          await image.decode();
+          resolve(reader.result);
+        } catch {
+          reject(new Error("The map image could not be opened."));
+        }
+      });
+      reader.addEventListener("error", () => reject(new Error("The map file could not be read.")));
+      reader.readAsDataURL(file.slice(0, file.size, type));
+    });
+  }
+
+  function editorMarkup(workspace, draft, html) {
+    const types = new Map(workspace.types.map((type) => [type.id, type.name]));
+    const options = [...workspace.articles]
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map((article) =>
+        `<option value="${html(article.id)}">${html(article.title)} · ${html(types.get(article.typeId))}</option>`,
+      ).join("");
+    return `<section class="panel map-panel" aria-labelledby="map-editor-title">
+      <h1 id="map-editor-title">Edit map</h1>
+      <form class="editor-form" id="map-editor" novalidate>
+        <div class="form-row">
+          <label for="map-upload">Map image</label>
+          <input id="map-upload" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            aria-describedby="map-upload-hint">
+          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Pins retain their positions when you replace the image.</p>
+        </div>
+        <div class="form-row">
+          <label for="map-alt">Map description</label>
+          <input id="map-alt" type="text" maxlength="500" value="${html(draft.alt)}" aria-describedby="map-alt-hint">
+          <p id="map-alt-hint" class="muted">Describe the map for readers who cannot see it.</p>
+        </div>
+        <div data-map-preview></div>
+        <fieldset class="map-pin-editor" aria-describedby="map-pin-hint">
+          <legend>Add a pin</legend>
+          <p id="map-pin-hint" class="muted" data-map-pin-hint></p>
+          <div class="form-row">
+            <label for="map-pin-article">Location article</label>
+            <select id="map-pin-article">
+              <option value="">Choose an article</option>
+              ${options}
+            </select>
+          </div>
+          <div class="map-pin-coordinates">
+            <div class="form-row">
+              <label for="map-pin-x">Horizontal position (%)</label>
+              <input id="map-pin-x" type="number" min="0" max="100" step="any">
+            </div>
+            <div class="form-row">
+              <label for="map-pin-y">Vertical position (%)</label>
+              <input id="map-pin-y" type="number" min="0" max="100" step="any">
+            </div>
+          </div>
+          <button type="button" class="secondary" data-map-add-pin>Add pin</button>
+        </fieldset>
+        <ol class="map-edit-pins" data-map-pin-list aria-label="Saved pin positions" hidden></ol>
+        <p class="error" role="alert" data-map-error hidden></p>
+        <p class="muted" role="status" data-map-status hidden></p>
+        <div class="actions">
+          <button type="submit">Apply changes</button>
+          <button type="button" class="secondary" data-map-cancel>Cancel</button>
+          <button type="button" class="danger" data-map-remove-image hidden>Remove map</button>
+        </div>
+      </form>
+    </section>`;
+  }
+
+  function mountEditor(view, workspace, { html, onChange, onApply, onCancel }) {
+    let draft = workspace.map
+      ? { ...workspace.map, pins: [...workspace.map.pins] }
+      : { image: "", alt: "", pins: [] };
+    let uploadVersion = 0;
+    view.innerHTML = editorMarkup(workspace, draft, html);
+    const form = view.querySelector("#map-editor");
+    const upload = form.querySelector("#map-upload");
+    const alt = form.querySelector("#map-alt");
+    const preview = form.querySelector("[data-map-preview]");
+    const pinEditor = form.querySelector(".map-pin-editor");
+    const pinHint = form.querySelector("[data-map-pin-hint]");
+    const articlePicker = form.querySelector("#map-pin-article");
+    const horizontal = form.querySelector("#map-pin-x");
+    const vertical = form.querySelector("#map-pin-y");
+    const pinList = form.querySelector("[data-map-pin-list]");
+    const removeImage = form.querySelector("[data-map-remove-image]");
+    const apply = form.querySelector('button[type="submit"]');
+    const errorMessage = form.querySelector("[data-map-error]");
+    const statusMessage = form.querySelector("[data-map-status]");
+
+    function message(node, text = "") {
+      node.textContent = text;
+      node.hidden = !text;
+    }
+
+    function position() {
+      const x = horizontal.valueAsNumber;
+      const y = vertical.valueAsNumber;
+      return x >= 0 && x <= 100 && y >= 0 && y <= 100 ? { x: x / 100, y: y / 100 } : null;
+    }
+
+    function renderPlacement() {
+      const cursor = preview.querySelector("[data-map-placement]");
+      const point = position();
+      if (!cursor) return;
+      cursor.hidden = !point || pinEditor.disabled;
+      if (!cursor.hidden) cursor.style.cssText = markerStyle(point.x, point.y);
+    }
+
+    function renderPreview() {
+      const pins = locatedPins(draft, workspace.articles);
+      preview.innerHTML = draft.image
+        ? renderImage(draft, workspace, html, false)
+        : '<div class="map-placeholder" aria-hidden="true"></div>';
+      pinList.innerHTML = pins.map(({ article, index, x, y }) =>
+        `<li value="${index + 1}">
+          <span>${html(article.title)} <small class="muted">(${Math.round(x * 1000) / 10}%, ${Math.round(y * 1000) / 10}%)</small></span>
+          <button type="button" class="secondary" data-map-remove-pin="${index}" aria-label="Remove pin ${index + 1} for ${html(article.title)}">Remove</button>
+        </li>`,
+      ).join("");
+      pinList.hidden = !pins.length;
+      removeImage.hidden = !draft.image;
+      pinEditor.disabled = !draft.image || !workspace.articles.length;
+      pinHint.textContent = !draft.image
+        ? "Upload a map before adding pins."
+        : !workspace.articles.length
+          ? "Create a location article before adding pins."
+          : "Choose a spot on the map or enter both percentages, then choose the linked article.";
+      renderPlacement();
+    }
+
+    upload.addEventListener("change", async () => {
+      const file = upload.files[0];
+      if (!file) return;
+      const version = ++uploadVersion;
+      upload.value = "";
+      apply.disabled = true;
+      removeImage.disabled = true;
+      message(errorMessage);
+      message(statusMessage, "Loading map image…");
+
+      try {
+        const image = await readImage(file);
+        if (version !== uploadVersion || !view.contains(form)) return;
+        draft.image = image;
+        actionTaken("Map image ready.");
+        renderPreview();
+      } catch (error) {
+        if (version !== uploadVersion || !view.contains(form)) return;
+        message(errorMessage, error.message);
+        message(statusMessage);
+      } finally {
+        if (version === uploadVersion) {
+          apply.disabled = false;
+          removeImage.disabled = false;
+        }
+      }
+    });
+
+    function actionTaken(status) {
+      onChange();
+      message(errorMessage);
+      message(statusMessage, status);
+    }
+
+    alt.addEventListener("input", () => {
+      draft.alt = alt.value;
+      const image = preview.querySelector(".map-image");
+      if (image) image.alt = draft.alt || `Map of ${workspace.title}`;
+      onChange();
+    });
+    preview.addEventListener("click", (event) => {
+      const image = event.target.closest(".map-image");
+      if (!image || pinEditor.disabled) return;
+      const box = image.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const percent = (delta, size) => Math.min(100, Math.max(0, Math.round(delta / size * 1000) / 10));
+      horizontal.value = percent(event.clientX - box.left, box.width);
+      vertical.value = percent(event.clientY - box.top, box.height);
+      renderPlacement();
+      actionTaken("Map position selected.");
+    });
+    for (const field of [horizontal, vertical, articlePicker]) {
+      field.addEventListener("input", () => {
+        renderPlacement();
+        onChange();
+      });
+    }
+
+    form.querySelector("[data-map-add-pin]").addEventListener("click", () => {
+      const point = position();
+      if (!point || !articlePicker.value) {
+        message(errorMessage, "Choose a location article and enter both positions from 0 to 100.");
+        return;
+      }
+      if (draft.pins.length >= WikiModel.MAX_MAP_PINS) {
+        message(errorMessage, `Add up to ${WikiModel.MAX_MAP_PINS} pins to a map.`);
+        return;
+      }
+      draft.pins.push({ articleId: articlePicker.value, ...point });
+      horizontal.value = "";
+      vertical.value = "";
+      articlePicker.value = "";
+      actionTaken("Pin added to the draft.");
+      renderPreview();
+    });
+    pinList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-map-remove-pin]");
+      if (!button) return;
+      const index = Number(button.dataset.mapRemovePin);
+      draft.pins.splice(index, 1);
+      actionTaken("Pin removed from the draft.");
+      renderPreview();
+      const next = pinList.querySelectorAll("[data-map-remove-pin]")[index];
+      (next ?? form.querySelector("[data-map-add-pin]")).focus();
+    });
+    removeImage.addEventListener("click", () => {
+      draft = { image: "", alt: "", pins: [] };
+      alt.value = "";
+      horizontal.value = "";
+      vertical.value = "";
+      articlePicker.value = "";
+      actionTaken("Map and pins removed from the draft.");
+      renderPreview();
+      upload.focus();
+    });
+    form.querySelector("[data-map-cancel]").addEventListener("click", onCancel);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (apply.disabled) return;
+      try {
+        onApply(draft.image ? { ...draft, alt: draft.alt.trim(), pins: [...draft.pins] } : null);
+      } catch (error) {
+        message(errorMessage, error.message);
+      }
+    });
+
+    renderPreview();
+  }
+
+  return { renderWidget, renderPage, mountEditor };
+})();
+
+
+const WikiHome = (() => {
+  function excerpt(article) {
+    const text = (article.summary.trim() || article.body.trim()).replace(/\s+/g, " ");
+    const preview = text.match(/^.{1,180}/u)?.[0] ?? "";
+    return preview.length < text.length ? `${preview.trimEnd()}…` : preview;
+  }
+
+  function render(workspace, { html, relatedLink }) {
+    const introduction = workspace.appearance.introduction;
+    const [featured, ...recent] = workspace.articles.slice(-3).reverse();
+    const types = workspace.types.map((type) =>
+      `<li><a href="#directory/${html(type.id)}">${html(type.name)}</a></li>`,
+    ).join("");
+    let recentContent = '<p class="muted">New articles will appear here with a short preview.</p>';
+
+    if (featured) {
+      const preview = excerpt(featured);
+      recentContent = `<article class="article-summary-card">
+        <h3>${relatedLink(featured)}</h3>
+        ${preview ? `<p>${html(preview)}</p>` : ""}
+      </article>`;
+      if (recent.length) {
+        recentContent += `<ul class="link-list">${recent.map((article) =>
+          `<li>${relatedLink(article)}</li>`,
+        ).join("")}</ul>`;
+      }
+    }
+
+    return `<div class="home-content">
+      <section class="panel home-intro" aria-labelledby="overview-title">
+        <h1 id="overview-title">${html(workspace.title)}</h1>
+        ${introduction.trim()
+          ? `<p class="intro-copy">${html(introduction)}</p>`
+          : '<p class="muted">The setting introduction will appear here.</p>'}
+      </section>
+      <div class="home-widgets">
+        <section class="panel home-widget" aria-labelledby="widget-directory">
+          <h2 id="widget-directory">Article directory</h2>
+          <a class="widget-link" href="#directory">Browse all articles</a>
+          <ul class="type-links" aria-label="Browse by type">${types}</ul>
+        </section>
+        <section class="panel home-widget" aria-labelledby="widget-latest">
+          <h2 id="widget-latest">Recently added</h2>
+          ${recentContent}
+        </section>
+        ${WikiMap.renderWidget(workspace, { html, relatedLink })}
+      </div>
+    </div>`;
+  }
+
+  return { render };
+})();
+
+
+(() => {
+  "use strict";
+
+  const SETTING_TITLE = "Continent of Alerion";
+  const workspaceShell = document.getElementById("workspace");
+  const workspaceName = document.getElementById("workspace-name");
+  const workspaceStatus = document.getElementById("workspace-status");
+  const searchForm = document.getElementById("global-search");
+  const search = document.getElementById("search");
+  const typeFilter = document.getElementById("type-filter");
+  const articleList = document.getElementById("article-list");
+  const directory = document.getElementById("article-directory");
+  const toolbar = workspaceShell.querySelector(".toolbar");
+  const view = document.getElementById("view");
+  const notice = document.getElementById("notice");
+  const importFile = document.getElementById("import-file");
+
+  let workspace = null;
+  let hasUndownloadedChanges = false;
+  let hasEditorChanges = false;
+  let activeHash = location.hash;
+  let activeHistoryIndex = history.state?.wikiIndex ?? 0;
+  let restoringHistory = false;
+  let importing = false;
+
+  function html(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character]);
+  }
+
+  function announce(message) {
+    notice.textContent = message;
+    notice.hidden = !message;
+  }
+
+  function articleHash(id) {
+    return `#article/${id}`;
+  }
+
+  function directoryHash(typeId, query) {
+    const type = typeId ? `/${typeId}` : "";
+    const parameters = query ? `?${new URLSearchParams({ q: query })}` : "";
+    return `#directory${type}${parameters}`;
+  }
+
+  function currentRoute() {
+    const [path, parameters] = activeHash.slice(1).split("?", 2);
+    const [route, id] = path.split("/");
+    const query = new URLSearchParams(parameters).get("q") ?? "";
+    return { route, id, query };
+  }
+
+  function option(value, label, selected) {
+    return `<option value="${html(value)}"${value === selected ? " selected" : ""}>${html(label)}</option>`;
+  }
+
+  function workspaceType(id) {
+    return workspace.types.find((type) => type.id === id);
+  }
+
+  function sortByTitle(articles) {
+    return [...articles].sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  function updateStatus() {
+    workspaceName.textContent = workspace.title;
+    workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
+  }
+
+  function warnOnUnload(event) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  function updateUnloadListener() {
+    window.removeEventListener("beforeunload", warnOnUnload);
+    if (hasUndownloadedChanges || hasEditorChanges) {
+      window.addEventListener("beforeunload", warnOnUnload);
+    }
+  }
+
+  function setEditorChanged(changed) {
+    hasEditorChanges = changed;
+    updateUnloadListener();
+  }
+
+  function canLeaveEditor() {
+    return !hasEditorChanges || window.confirm("Discard the unapplied changes in this editor?");
+  }
+
+  function canRestoreBackup() {
+    return !(hasUndownloadedChanges || hasEditorChanges)
+      || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
+  }
+
+  function writeRoute(hash, replace) {
+    if (!replace) activeHistoryIndex += 1;
+    history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
+    activeHash = location.hash;
+  }
+
+  function navigate(hash, replace = false, focus = true) {
+    if (hash !== activeHash) {
+      if (!canLeaveEditor()) return;
+      writeRoute(hash, replace);
+    } else if (hasEditorChanges) {
+      return;
+    }
+    renderView(focus);
+  }
+
+  function handleHistoryChange() {
+    const historyIndex = history.state?.wikiIndex;
+    if (restoringHistory) {
+      if (historyIndex === activeHistoryIndex) restoringHistory = false;
+      return;
+    }
+    if (location.hash === activeHash) {
+      if (historyIndex !== undefined) activeHistoryIndex = historyIndex;
+      return;
+    }
+    if (!canLeaveEditor()) {
+      if (historyIndex === undefined || historyIndex === activeHistoryIndex) {
+        writeRoute(activeHash, true);
+      } else {
+        // Restore the prior entry without discarding its Back and Forward neighbors.
+        restoringHistory = true;
+        history.go(activeHistoryIndex - historyIndex);
+      }
+      return;
+    }
+    activeHash = location.hash;
+    activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
+    if (historyIndex === undefined) history.replaceState({ wikiIndex: activeHistoryIndex }, "");
+    if (workspace) renderView(true);
+  }
+
+  function showWorkspace(next, keepRoute = false) {
+    workspace = next;
+    hasUndownloadedChanges = false;
+    document.documentElement.dataset.theme = workspace.appearance.theme;
+    document.documentElement.dataset.background = workspace.appearance.background;
+    workspaceShell.hidden = false;
+    search.value = "";
+    typeFilter.value = "";
+    announce("");
+    updateStatus();
+
+    if (!keepRoute && location.hash) writeRoute("", true);
+    renderView(!keepRoute);
+  }
+
+  function setDirectoryType(typeId) {
+    typeFilter.innerHTML = option("", "All types", typeId)
+      + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
+  }
+
+  function renderDirectory() {
+    const typeId = typeFilter.value;
+    const query = search.value.trim().toLocaleLowerCase();
+    const results = workspace.articles.filter((article) => (
+      (!typeId || article.typeId === typeId)
+      && (!query || [article.title, article.summary, article.body, ...article.aliases]
+        .some((value) => value.toLocaleLowerCase().includes(query)))
+    ));
+    const list = sortByTitle(results).map((article) => {
+      const current = [articleHash(article.id), `#edit/${article.id}`].includes(activeHash);
+      return `<li><a class="entry-link" href="${articleHash(article.id)}"${current ? ' aria-current="page"' : ""}>
+        <span>${html(article.title)}</span><small>${html(workspaceType(article.typeId).name)}</small>
+      </a></li>`;
+    }).join("");
+    articleList.innerHTML = list || `<li class="muted">${workspace.articles.length
+      ? "No matching articles." : "No articles yet."}</li>`;
+  }
+
+  function renderView(focus) {
+    setEditorChanged(false);
+    const { route, id, query } = currentRoute();
+    const article = workspace.articles.find((entry) => entry.id === id);
+    const type = workspaceType(id);
+    directory.hidden = !route || route === "map" || route === "map-edit";
+    toolbar.hidden = !route;
+    setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
+    if (route === "directory") search.value = query;
+    if (route === "article" && article) renderArticle(article);
+    else if (route === "edit" && article) renderArticleEditor(article);
+    else if (route === "new") renderArticleEditor(null);
+    else if (route === "types") renderTypes();
+    else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
+    else if (route === "directory") renderBrowse();
+    else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html, relatedLink });
+    else if (route === "map-edit") renderMapEditor();
+    else if (route) renderMissing();
+    else renderOverview();
+
+    renderDirectory();
+    if (focus) {
+      window.scrollTo(0, 0);
+      view.focus({ preventScroll: true });
+    }
+  }
+
+  function renderOverview() {
+    view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+  }
+
+  function renderMapEditor() {
+    WikiMap.mountEditor(view, workspace, {
+      html,
+      onChange: () => setEditorChanged(true),
+      onApply: (map) => commitChange({ ...workspace, map }, "#map", "Map applied. Use Download wiki to save a file copy."),
+      onCancel: () => navigate("#map", true),
+    });
+  }
+
+  function renderBrowse() {
+    const query = search.value.trim();
+    view.innerHTML = `<section class="panel" aria-labelledby="browse-title">
+      <h1 id="browse-title">${query ? "Search results" : "Browse articles"}</h1>
+      <p class="muted">${query
+        ? `Showing matches for “${html(query)}” in the article directory.`
+        : "Select an article from the directory, or search from the bar above."}</p>
+    </section>`;
+  }
+
+  function renderMissing() {
+    view.innerHTML = `<section class="panel empty"><h1>Page unavailable</h1>
+      <p>The requested page isn’t in this workspace.</p>
+      <a href="#directory">Open directory</a></section>`;
+  }
+
+  function relatedLink(article) {
+    return `<a href="${articleHash(article.id)}">${html(article.title)}</a>
+      <span class="muted"> · ${html(workspaceType(article.typeId).name)}</span>`;
+  }
+
+  function renderLinks(title, articles, id) {
+    return `<section aria-labelledby="${id}">
+      <h2 id="${id}">${title}</h2>
+      ${articles.length ? `<ul class="link-list">${sortByTitle(articles).map(
+        (article) => `<li>${relatedLink(article)}</li>`,
+      ).join("")}</ul>` : '<p class="muted">None yet</p>'}
+    </section>`;
+  }
+
+  function renderArticle(article) {
+    const type = workspaceType(article.typeId);
+    const outgoing = articlesById(WikiModel.getOutgoing(workspace, article));
+    const backlinks = WikiModel.getBacklinks(workspace, article.id);
+    const pinned = workspace.map?.pins.some((pin) => pin.articleId === article.id);
+    const facts = type.fields.filter((field) => article.values[field.id]).map((field) => {
+      const value = article.values[field.id];
+      const target = field.kind === "reference" ? workspace.articles.find((entry) => entry.id === value) : null;
+      return `<dt>${html(field.name)}</dt><dd>${target ? relatedLink(target) : html(value)}</dd>`;
+    }).join("");
+    view.innerHTML = `<article class="panel">
+      <p class="eyebrow">${html(type.name)}</p>
+      <h1>${html(article.title)}</h1>
+      ${article.summary ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
+      ${article.aliases.length ? `<p class="muted">Also known as ${article.aliases.map(html).join(", ")}</p>` : ""}
+      <div class="actions">
+        <button type="button" class="secondary" data-action="edit-article" data-id="${article.id}">Edit article</button>
+        ${pinned ? '<a class="button secondary" href="#map">View on map</a>' : ""}
+      </div>
+      ${facts ? `<dl class="article-facts">${facts}</dl>` : ""}
+      ${article.body ? `<div class="article-body">${html(article.body)}</div>` : '<p class="muted">This article has no body text yet.</p>'}
+      <div class="article-relations">
+        ${renderLinks("Links from this article", outgoing, "outgoing-links")}
+        ${renderLinks("Referenced by", backlinks, "incoming-links")}
+      </div>
+    </article>`;
+  }
+
+  function articlesById(ids) {
+    const wanted = new Set(ids);
+    return workspace.articles.filter((article) => wanted.has(article.id));
+  }
+
+  function articleChoices(excludedId, selected = "") {
+    const choices = sortByTitle(workspace.articles.filter((article) => article.id !== excludedId))
+      .map((article) => ({
+        id: article.id,
+        label: `${article.title} — ${workspaceType(article.typeId).name}`,
+      }));
+    const labelCounts = new Map();
+    for (const { label } of choices) labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+    return choices.map(({ id, label }) =>
+      option(id, labelCounts.get(label) > 1 ? `${label} (${id.slice(-8)})` : label, selected),
+    ).join("");
+  }
+
+  function articleField(field, value) {
+    const id = `article-field-${field.id}`;
+    return `<div class="form-row">
+      <label for="${id}">${html(field.name)}</label>
+      ${field.kind === "reference"
+        ? `<select id="${id}" data-field="${field.id}">${option("", "Choose an article", value)}${articleChoices(null, value)}</select>`
+        : `<input id="${id}" data-field="${field.id}" value="${html(value)}">`}
+    </div>`;
+  }
+
+  function updateArticleFields(form, typeId, values) {
+    const type = workspaceType(typeId);
+    form.querySelector("#article-fields").innerHTML = type.fields.map((field) =>
+      articleField(field, values[field.id] || ""),
+    ).join("");
+  }
+
+  function editLinkRow(article) {
+    return `<li data-target="${article.id}">
+      <span>${html(article.title)} <small class="muted">${html(workspaceType(article.typeId).name)}</small></span>
+      <button type="button" class="secondary" data-action="remove-link" aria-label="Remove link to ${html(article.title)}">Remove</button>
+    </li>`;
+  }
+
+  function renderArticleEditor(article) {
+    const typeId = article?.typeId ?? workspace.types[0].id;
+    const typeLocked = Boolean(article && Object.values(article.values).some(Boolean));
+    view.innerHTML = `<section class="panel" aria-labelledby="article-editor-title">
+      <h1 id="article-editor-title">${article ? "Edit article" : "New article"}</h1>
+      <form id="article-editor" class="editor-form" data-id="${article?.id ?? ""}">
+        <div class="form-row"><label for="article-title">Title</label>
+          <input id="article-title" name="title" required value="${html(article?.title ?? "")}"></div>
+        <div class="form-row"><label for="article-type">Article type</label>
+          <select id="article-type" name="typeId"${typeLocked ? ' disabled aria-describedby="type-lock-reason"' : ""}>
+            ${workspace.types.map((type) => option(type.id, type.name, typeId)).join("")}</select>
+          ${typeLocked ? '<p class="muted" id="type-lock-reason">Clear and apply the custom field values before changing types.</p>' : ""}
+        </div>
+        <div class="form-row"><label for="article-summary">Summary</label>
+          <input id="article-summary" name="summary" value="${html(article?.summary ?? "")}"></div>
+        <div class="form-row"><label for="article-aliases">Alternate names</label>
+          <textarea id="article-aliases" name="aliases" rows="2" aria-describedby="alias-hint">\n${html(article?.aliases.join("\n") ?? "")}</textarea>
+          <p id="alias-hint" class="muted">Enter one alternate name per line.</p></div>
+        <div class="form-row"><label for="article-body">Body</label>
+          <textarea id="article-body" name="body" rows="9">\n${html(article?.body ?? "")}</textarea></div>
+        <div id="article-fields"></div>
+        <div class="form-row">
+          <label for="article-link-add">Link to another article</label>
+          <div class="actions">
+            <select id="article-link-add" data-link-picker>${option("", "Choose an article", "")}${articleChoices(article?.id)}</select>
+            <button type="button" class="secondary" data-action="add-link">Add link</button>
+          </div>
+          <ul class="link-list" id="editor-links">${articlesById(article?.links ?? []).map(editLinkRow).join("")}</ul>
+        </div>
+        <p class="error" data-form-error role="alert" hidden></p>
+        <div class="actions">
+          <button type="submit">Apply changes</button>
+          <button type="button" class="secondary" data-action="cancel-article" data-id="${article?.id ?? ""}">Cancel</button>
+        </div>
+      </form>
+    </section>`;
+
+    const form = view.querySelector("#article-editor");
+    const drafts = new Map([[typeId, article?.values ?? {}]]);
+    let currentTypeId = typeId;
+    updateArticleFields(form, typeId, drafts.get(typeId));
+    form.elements.typeId.addEventListener("change", () => {
+      drafts.set(currentTypeId, readFields(form));
+      currentTypeId = form.elements.typeId.value;
+      updateArticleFields(form, currentTypeId, drafts.get(currentTypeId) ?? {});
+    });
+  }
+
+  function renderTypes() {
+    const rows = workspace.types.map((type) => {
+      const count = workspace.articles.filter((article) => article.typeId === type.id).length;
+      return `<li class="field-row"><div><strong>${html(type.name)}</strong>
+        <small class="muted"> · ${count} ${count === 1 ? "article" : "articles"}</small></div>
+        <button type="button" class="secondary" data-action="edit-type" data-id="${type.id}">Edit</button></li>`;
+    }).join("");
+    view.innerHTML = `<section class="panel" aria-labelledby="types-title">
+      <p class="eyebrow">Workspace settings</p>
+      <h1 id="types-title">Article types</h1><p>Use types to give related articles a common set of optional fields.</p>
+      <ul class="entry-list">${rows}</ul>
+      <div class="actions"><button type="button" data-action="new-type">New article type</button></div>
+    </section>`;
+  }
+
+  function fieldInUse(typeId, fieldId) {
+    return workspace.articles.some((article) => article.typeId === typeId && article.values[fieldId]);
+  }
+
+  function typeFieldRow(field, typeId) {
+    const inUse = fieldInUse(typeId, field.id);
+    return `<div class="field-row" data-schema-field="${field.id}">
+      <div class="form-row"><label for="field-name-${field.id}">Field name</label>
+        <input id="field-name-${field.id}" data-field-name required value="${html(field.name)}"></div>
+      <div class="form-row"><label for="field-kind-${field.id}">Field kind</label>
+        <select id="field-kind-${field.id}" data-field-kind${inUse ? " disabled" : ""}>
+          ${option("text", "Text", field.kind)}${option("reference", "Article reference", field.kind)}</select></div>
+      ${inUse ? '<small class="muted">Used by an article</small>'
+        : '<button type="button" class="secondary" data-action="remove-field">Remove field</button>'}
+    </div>`;
+  }
+
+  function renderTypeEditor(type) {
+    view.innerHTML = `<section class="panel" aria-labelledby="type-editor-title">
+      <h1 id="type-editor-title">${type ? "Edit article type" : "New article type"}</h1>
+      <form id="type-editor" class="editor-form" data-id="${type?.id ?? ""}">
+        <div class="form-row"><label for="type-name">Type name</label>
+          <input id="type-name" name="name" required value="${html(type?.name ?? "")}"></div>
+        <fieldset><legend>Optional fields</legend>
+          <div id="type-fields">${(type?.fields ?? []).map((field) => typeFieldRow(field, type.id)).join("")}</div>
+          <button type="button" class="secondary" data-action="add-field">Add field</button>
+        </fieldset>
+        <p class="error" data-form-error role="alert" hidden></p>
+        <div class="actions"><button type="submit">Apply changes</button>
+          <button type="button" class="secondary" data-action="manage-types">Cancel</button></div>
+      </form>
+    </section>`;
+  }
+
+  function renderFormError(form, message) {
+    const error = form.querySelector("[data-form-error]");
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  function readFields(form) {
+    return Object.fromEntries([...form.querySelectorAll("[data-field]")]
+      .map((field) => [field.dataset.field, field.value]).filter(([, value]) => value));
+  }
+
+  function commitChange(next, hash, message) {
+    workspace = WikiModel.validateWorkspace(next);
+    hasUndownloadedChanges = true;
+    setEditorChanged(false);
+    updateStatus();
+    navigate(hash, true);
+    announce(message);
+  }
+
+  function saveArticle(form) {
+    const id = form.dataset.id || WikiModel.createId();
+    const article = {
+      id,
+      typeId: form.elements.typeId.value,
+      title: form.elements.title.value.trim(),
+      summary: form.elements.summary.value.trim(),
+      body: form.elements.body.value,
+      aliases: [...new Set(form.elements.aliases.value.split("\n").map((alias) => alias.trim()).filter(Boolean))],
+      links: [...form.querySelectorAll("[data-target]")].map((link) => link.dataset.target),
+      values: readFields(form),
+    };
+    const articles = form.dataset.id ? workspace.articles.map((item) => item.id === id ? article : item)
+      : [...workspace.articles, article];
+    commitChange({ ...workspace, articles }, articleHash(id), "Article applied. Use Download wiki to save a file copy.");
+  }
+
+  function saveType(form) {
+    const id = form.dataset.id || WikiModel.createId();
+    const fields = [...form.querySelectorAll("[data-schema-field]")].map((row) => ({
+      id: row.dataset.schemaField,
+      name: row.querySelector("[data-field-name]").value.trim(),
+      kind: row.querySelector("[data-field-kind]").value,
+    }));
+    const type = { id, name: form.elements.name.value.trim(), fields };
+    const previous = workspaceType(id);
+    const fieldIds = new Set(fields.map((field) => field.id));
+    if (previous?.fields.some((field) => !fieldIds.has(field.id) && fieldInUse(id, field.id))) {
+      throw new Error("Clear values from a field before removing it.");
+    }
+    const types = previous ? workspace.types.map((item) => item.id === id ? type : item)
+      : [...workspace.types, type];
+    const articles = workspace.articles.map((article) => article.typeId === id ? {
+      ...article,
+      values: Object.fromEntries(Object.entries(article.values).filter(([fieldId]) => fieldIds.has(fieldId))),
+    } : article);
+    commitChange({ ...workspace, articles, types }, "#types", "Article type applied. Use Download wiki to save a file copy.");
+  }
+
+  function addLink(button) {
+    const form = button.form;
+    const picker = form.querySelector("[data-link-picker]");
+    const target = workspace.articles.find((article) => article.id === picker.value);
+    if (!target) return;
+    const list = form.querySelector("#editor-links");
+    if ([...list.children].some((row) => row.dataset.target === target.id)) {
+      renderFormError(form, "This article is already linked.");
+      return;
+    }
+    list.insertAdjacentHTML("beforeend", editLinkRow(target));
+    picker.value = "";
+    renderFormError(form, "");
+    setEditorChanged(true);
+  }
+
+  function addField(button) {
+    const id = WikiModel.createId();
+    button.form.querySelector("#type-fields").insertAdjacentHTML(
+      "beforeend", typeFieldRow({ id, name: "", kind: "text" }, button.form.dataset.id),
+    );
+    document.getElementById(`field-name-${id}`).focus();
+    setEditorChanged(true);
+  }
+
+  function downloadWorkspace(asHtml) {
+    if (hasEditorChanges) {
+      announce("Apply or cancel the open edit before downloading the workspace.");
+      return;
+    }
+    try {
+      const name = asHtml ? WikiOffline.downloadWorkspace(workspace) : WikiOffline.downloadJson(workspace);
+      hasUndownloadedChanges = false;
+      updateUnloadListener();
+      updateStatus();
+      announce(`Download requested for ${name}. Check your browser’s downloads for the saved copy.`);
+    } catch (error) {
+      announce(error.message);
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      const hash = link.getAttribute("href");
+      navigate(hash === "#" ? "" : hash);
+      return;
+    }
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const { action, id } = button.dataset;
+    if (action === "open-import") {
+      importFile.click();
+      return;
+    }
+    if (!workspace) return;
+
+    switch (action) {
+      case "new-article": navigate("#new"); break;
+      case "edit-article": navigate(`#edit/${id}`); break;
+      case "edit-map": navigate("#map-edit"); break;
+      case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
+      case "manage-types": navigate("#types"); break;
+      case "new-type": navigate("#type"); break;
+      case "edit-type": navigate(`#type/${id}`); break;
+      case "save-html": downloadWorkspace(true); break;
+      case "export-json": downloadWorkspace(false); break;
+      case "add-link": addLink(button); break;
+      case "add-field": addField(button); break;
+      case "remove-link": {
+        const form = button.form;
+        button.closest("[data-target]").remove();
+        form.querySelector("[data-link-picker]").focus();
+        setEditorChanged(true);
+        break;
+      }
+      case "remove-field": {
+        const form = button.form;
+        button.closest("[data-schema-field]").remove();
+        form.querySelector('[data-action="add-field"]').focus();
+        setEditorChanged(true);
+        break;
+      }
+    }
+  });
+
+  view.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (form.id !== "article-editor" && form.id !== "type-editor") return;
+    event.preventDefault();
+    try {
+      if (form.id === "article-editor") saveArticle(form);
+      if (form.id === "type-editor") saveType(form);
+    } catch (error) {
+      renderFormError(form, error.message);
+    }
+  });
+
+  view.addEventListener("input", (event) => {
+    const formId = event.target.form?.id;
+    if ((formId === "article-editor" || formId === "type-editor") && !event.target.hasAttribute("data-link-picker")) {
+      setEditorChanged(true);
+    }
+  });
+
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files[0];
+    importFile.value = "";
+    if (!file || importing) return;
+    importing = true;
+    try {
+      const next = WikiModel.validateWorkspace(await WikiOffline.readJson(file));
+      if (canRestoreBackup()) {
+        showWorkspace(next);
+        announce(`Restored ${next.title} from backup.`);
+      }
+    } catch (error) {
+      announce(error.message);
+    } finally {
+      importing = false;
+    }
+  });
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    navigate(directoryHash("", search.value.trim()));
+  });
+  search.addEventListener("input", () => {
+    if (!workspace) return;
+    renderDirectory();
+    if (currentRoute().route === "directory") renderBrowse();
+  });
+  typeFilter.addEventListener("change", () => {
+    if (currentRoute().route === "directory") {
+      navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
+    } else {
+      renderDirectory();
+    }
+  });
+  window.addEventListener("hashchange", handleHistoryChange);
+  window.addEventListener("popstate", handleHistoryChange);
+
+  try {
+    history.replaceState({ wikiIndex: activeHistoryIndex }, "");
+    const embedded = WikiOffline.readEmbedded();
+    const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
+      : WikiModel.validateWorkspace(embedded);
+    showWorkspace(initial, true);
+  } catch (error) {
+    showWorkspace(WikiModel.createWorkspace(SETTING_TITLE));
+    announce(`${error.message} Import a JSON backup to restore your articles.`);
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -43,11 +43,7 @@ const WikiHome = (() => {
           <h2 id="widget-latest">Recently added</h2>
           ${recentContent}
         </section>
-        <section class="panel home-widget" aria-labelledby="widget-map">
-          <h2 id="widget-map">Map</h2>
-          <div class="map-placeholder" aria-hidden="true"></div>
-          <p class="muted">Space for a future setting map.</p>
-        </section>
+        ${WikiMap.renderWidget(workspace, { html, relatedLink })}
       </div>
     </div>`;
   }

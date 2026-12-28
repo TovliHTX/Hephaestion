@@ -1,9 +1,10 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mapDemo } from "./map-demo.mjs";
 
 const source = new URL("../src/", import.meta.url);
-const file = new URL("../wiki.html", import.meta.url);
-const [shell, ...scripts] = await Promise.all(
-  ["shell.html", "model.js", "offline.js", "home.js", "app.js"].map(
+const examples = new URL("../examples/", import.meta.url);
+const [shell, mapStyles, ...scripts] = await Promise.all(
+  ["shell.html", "map.css", "model.js", "offline.js", "map.js", "home.js", "app.js"].map(
     (name) => readFile(new URL(name, source), "utf8"),
   ),
 );
@@ -11,6 +12,9 @@ const script = scripts.join("\n\n");
 
 if (/<\/script[\s/>]/i.test(script)) {
   throw new Error("Inline JavaScript cannot contain a literal closing script tag.");
+}
+if (/<\/style[\s/>]/i.test(mapStyles)) {
+  throw new Error("Inline styles cannot contain a literal closing style tag.");
 }
 
 function replaceMarker(html, marker, replacement) {
@@ -20,17 +24,29 @@ function replaceMarker(html, marker, replacement) {
   return html.replace(marker, () => replacement);
 }
 
-const template = replaceMarker(
-  shell,
-  "<!-- WIKI_DATA -->",
-  '<script type="application/json" id="wiki-data">null</script>',
-);
-const html = replaceMarker(template, "<!-- WIKI_APP -->", `<script>\n${script}\n</script>`);
-if (process.argv.includes("--check")) {
-  const built = await readFile(file, "utf8");
-  if (built.replace(/\r\n/g, "\n") !== html.replace(/\r\n/g, "\n")) {
-    throw new Error("wiki.html is out of date. Run node scripts/build.mjs.");
+const styled = replaceMarker(shell, "<!-- WIKI_MAP_STYLES -->", `<style>\n${mapStyles}\n</style>`);
+const template = replaceMarker(styled, "<!-- WIKI_APP -->", `<script>\n${script}\n</script>`);
+
+function render(workspace) {
+  const data = JSON.stringify(workspace).replace(/</g, "\\u003c");
+  return replaceMarker(template, "<!-- WIKI_DATA -->", `<script type="application/json" id="wiki-data">${data}</script>`);
+}
+
+const outputs = [
+  { file: new URL("../wiki.html", import.meta.url), name: "wiki.html", workspace: null },
+  { file: new URL("map-demo.html", examples), name: "examples/map-demo.html", workspace: mapDemo },
+];
+
+const check = process.argv.includes("--check");
+if (!check) await mkdir(examples, { recursive: true });
+for (const { file, name, workspace } of outputs) {
+  const html = render(workspace).replace(/\r\n/g, "\n");
+  if (check) {
+    const built = await readFile(file, "utf8");
+    if (built.replace(/\r\n/g, "\n") !== html) {
+      throw new Error(`${name} is out of date. Run node scripts/build.mjs.`);
+    }
+  } else {
+    await writeFile(file, html, "utf8");
   }
-} else {
-  await writeFile(file, html, "utf8");
 }
