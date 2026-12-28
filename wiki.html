@@ -145,10 +145,9 @@
     }
     .header-inner {
       display: grid;
-      grid-template-columns: minmax(0, 28rem) auto;
-      grid-template-areas: "identity navigation" "search navigation";
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "identity status" "search search";
       align-items: center;
-      justify-content: space-between;
       gap: .5rem 1.25rem;
       padding-block: .75rem;
     }
@@ -164,37 +163,20 @@
     }
     .global-search {
       grid-area: search;
-      display: flex;
-      gap: .45rem;
+      width: min(100%, 28rem);
     }
-    .global-search input { flex: 1 1 auto; }
-    .global-search button { flex: 0 0 auto; }
-    .header-right {
-      grid-area: navigation;
-      display: grid;
-      justify-items: end;
-      gap: .3rem;
-      min-width: 0;
-    }
-    .header-nav { display: flex; align-items: center; gap: .25rem; }
-    .header-nav a {
-      border-radius: .3rem;
-      padding: .45rem .65rem;
-      color: var(--ink);
-      font-size: .88rem;
-      font-weight: 650;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .header-nav a:hover, .header-nav a[aria-current] { background: var(--tint); }
-    .header-nav a[aria-current] { color: var(--accent-dark); }
     #workspace-name {
       display: block;
       color: var(--ink);
       font: 500 clamp(1.1rem, 3vw, 1.65rem) / 1.15 var(--serif);
       overflow-wrap: anywhere;
     }
-    #workspace-status { color: var(--muted); font-size: .78rem; }
+    #workspace-status {
+      grid-area: status;
+      color: var(--muted);
+      font-size: .78rem;
+      text-align: end;
+    }
     #workspace-name:empty, #workspace-status:empty, #notice:empty, .error:empty { display: none; }
     #notice {
       margin-top: 1rem;
@@ -360,7 +342,7 @@
     .error { color: var(--danger); }
 
     @media (prefers-reduced-motion: no-preference) {
-      :is(button, .button, .header-nav a, .type-links a, .entry-link) {
+      :is(button, .button, .type-links a, .entry-link) {
         transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
       }
       @keyframes directory-arrow {
@@ -373,7 +355,6 @@
     }
 
     @media (max-width: 720px) {
-      .header-inner { grid-template-areas: "identity navigation" "search search"; }
       .home-widgets { grid-template-columns: minmax(0, 1fr); }
       .workspace-grid { grid-template-columns: minmax(0, 1fr); }
       .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -382,7 +363,6 @@
     @media (max-width: 420px) {
       .page-width { width: calc(100% - 1.4rem); }
       .header-inner { gap: .45rem .5rem; padding-block: .55rem; }
-      .header-nav a { padding: .35rem .45rem; font-size: .83rem; }
       .directory-filters { grid-template-columns: 1fr; }
     }
   </style>
@@ -395,16 +375,9 @@
         <span id="workspace-name"></span>
       </div>
       <form id="global-search" class="global-search" role="search" aria-label="Search the wiki">
-        <input id="search" type="search" aria-label="Search articles" placeholder="Search the wiki" autocomplete="off">
-        <button type="submit" class="secondary">Search</button>
+        <input id="search" type="search" aria-label="Search articles" placeholder="Search the wiki" autocomplete="off" enterkeyhint="search">
       </form>
-      <div class="header-right">
-        <nav class="header-nav" aria-label="Wiki">
-          <a href="#" id="nav-home">Home</a>
-          <a href="#directory" id="nav-directory">Directory</a>
-        </nav>
-        <span id="workspace-status" role="status"></span>
-      </div>
+      <span id="workspace-status" role="status"></span>
     </div>
   </header>
 
@@ -414,6 +387,7 @@
     <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
       <div class="toolbar">
         <div class="actions">
+          <a href="#" id="wiki-home-link">Home</a>
           <button type="button" data-action="new-article">New article</button>
           <button type="button" class="secondary" data-action="manage-types">Article types</button>
         </div>
@@ -813,8 +787,6 @@ const WikiHome = (() => {
   const workspaceStatus = document.getElementById("workspace-status");
   const searchForm = document.getElementById("global-search");
   const search = document.getElementById("search");
-  const navHome = document.getElementById("nav-home");
-  const navDirectory = document.getElementById("nav-directory");
   const typeFilter = document.getElementById("type-filter");
   const articleList = document.getElementById("article-list");
   const directory = document.getElementById("article-directory");
@@ -991,14 +963,6 @@ const WikiHome = (() => {
     toolbar.hidden = !route;
     setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
-    if (route) {
-      navHome.removeAttribute("aria-current");
-      navDirectory.setAttribute("aria-current", route === "directory" ? "page" : "location");
-    } else {
-      navHome.setAttribute("aria-current", "page");
-      navDirectory.removeAttribute("aria-current");
-    }
-
     if (route === "article" && article) renderArticle(article);
     else if (route === "edit" && article) renderArticleEditor(article);
     else if (route === "new") renderArticleEditor(null);

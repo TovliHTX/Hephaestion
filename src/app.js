@@ -7,8 +7,6 @@
   const workspaceStatus = document.getElementById("workspace-status");
   const searchForm = document.getElementById("global-search");
   const search = document.getElementById("search");
-  const navHome = document.getElementById("nav-home");
-  const navDirectory = document.getElementById("nav-directory");
   const typeFilter = document.getElementById("type-filter");
   const articleList = document.getElementById("article-list");
   const directory = document.getElementById("article-directory");
@@ -185,14 +183,6 @@
     toolbar.hidden = !route;
     setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
-    if (route) {
-      navHome.removeAttribute("aria-current");
-      navDirectory.setAttribute("aria-current", route === "directory" ? "page" : "location");
-    } else {
-      navHome.setAttribute("aria-current", "page");
-      navDirectory.removeAttribute("aria-current");
-    }
-
     if (route === "article" && article) renderArticle(article);
     else if (route === "edit" && article) renderArticleEditor(article);
     else if (route === "new") renderArticleEditor(null);
