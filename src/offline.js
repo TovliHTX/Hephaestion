@@ -25,7 +25,7 @@ const WikiOffline = (() => {
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 64)
       .replace(/^-+|-+$/g, "");
-    return slug ? "lore-" + slug : "lore-workspace";
+    return slug ? "hephastion-" + slug : "hephastion-workspace";
   }
 
   function download(contents, mimeType, filename) {

@@ -1,4 +1,4 @@
-# Lore Companion
+# Hephastion
 
 An offline, browser-based wiki for fictional settings. The Continent of Alerion
 is the first intended workspace. The platform is reusable across settings.
