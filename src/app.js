@@ -5,9 +5,14 @@
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
+  const searchForm = document.getElementById("global-search");
   const search = document.getElementById("search");
+  const navHome = document.getElementById("nav-home");
+  const navDirectory = document.getElementById("nav-directory");
   const typeFilter = document.getElementById("type-filter");
   const articleList = document.getElementById("article-list");
+  const directory = document.getElementById("article-directory");
+  const toolbar = workspaceShell.querySelector(".toolbar");
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
@@ -16,6 +21,8 @@
   let hasUndownloadedChanges = false;
   let hasEditorChanges = false;
   let activeHash = location.hash;
+  let activeHistoryIndex = history.state?.wikiIndex ?? 0;
+  let restoringHistory = false;
   let importing = false;
 
   function html(value) {
@@ -31,6 +38,19 @@
 
   function articleHash(id) {
     return `#article/${id}`;
+  }
+
+  function directoryHash(typeId, query) {
+    const type = typeId ? `/${typeId}` : "";
+    const parameters = query ? `?${new URLSearchParams({ q: query })}` : "";
+    return `#directory${type}${parameters}`;
+  }
+
+  function currentRoute() {
+    const [path, parameters] = activeHash.slice(1).split("?", 2);
+    const [route, id] = path.split("/");
+    const query = new URLSearchParams(parameters).get("q") ?? "";
+    return { route, id, query };
   }
 
   function option(value, label, selected) {
@@ -76,43 +96,70 @@
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
-  function navigate(hash, replace = false) {
-    if (!canLeaveEditor()) return;
-    if (location.hash !== hash) {
-      history[replace ? "replaceState" : "pushState"](null, "", hash || "#");
-    }
+  function writeRoute(hash, replace) {
+    if (!replace) activeHistoryIndex += 1;
+    history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
     activeHash = location.hash;
-    renderView(true);
+  }
+
+  function navigate(hash, replace = false, focus = true) {
+    if (hash !== activeHash) {
+      if (!canLeaveEditor()) return;
+      writeRoute(hash, replace);
+    } else if (hasEditorChanges) {
+      return;
+    }
+    renderView(focus);
   }
 
   function handleHistoryChange() {
-    if (location.hash === activeHash) return;
+    const historyIndex = history.state?.wikiIndex;
+    if (restoringHistory) {
+      if (historyIndex === activeHistoryIndex) restoringHistory = false;
+      return;
+    }
+    if (location.hash === activeHash) {
+      if (historyIndex !== undefined) activeHistoryIndex = historyIndex;
+      return;
+    }
     if (!canLeaveEditor()) {
-      history.replaceState(null, "", activeHash || "#");
+      if (historyIndex === undefined || historyIndex === activeHistoryIndex) {
+        writeRoute(activeHash, true);
+      } else {
+        // Restore the prior entry without discarding its Back and Forward neighbors.
+        restoringHistory = true;
+        history.go(activeHistoryIndex - historyIndex);
+      }
       return;
     }
     activeHash = location.hash;
+    activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
+    if (historyIndex === undefined) history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     if (workspace) renderView(true);
   }
 
   function showWorkspace(next, keepRoute = false) {
     workspace = next;
     hasUndownloadedChanges = false;
+    document.documentElement.dataset.theme = workspace.appearance.theme;
+    document.documentElement.dataset.background = workspace.appearance.background;
     workspaceShell.hidden = false;
     search.value = "";
     typeFilter.value = "";
     announce("");
     updateStatus();
 
-    if (!keepRoute && location.hash) history.replaceState(null, "", "#");
-    activeHash = location.hash;
+    if (!keepRoute && location.hash) writeRoute("", true);
     renderView(!keepRoute);
+  }
+
+  function setDirectoryType(typeId) {
+    typeFilter.innerHTML = option("", "All types", typeId)
+      + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
   }
 
   function renderDirectory() {
     const typeId = typeFilter.value;
-    typeFilter.innerHTML = option("", "All types", typeId)
-      + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
     const query = search.value.trim().toLocaleLowerCase();
     const results = workspace.articles.filter((article) => (
       (!typeId || article.typeId === typeId)
@@ -131,35 +178,55 @@
 
   function renderView(focus) {
     setEditorChanged(false);
-    const [route, id] = activeHash.slice(1).split("/");
+    const { route, id, query } = currentRoute();
     const article = workspace.articles.find((entry) => entry.id === id);
     const type = workspaceType(id);
+    directory.hidden = !route;
+    toolbar.hidden = !route;
+    setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
+    if (route === "directory") search.value = query;
+    if (route) {
+      navHome.removeAttribute("aria-current");
+      navDirectory.setAttribute("aria-current", route === "directory" ? "page" : "location");
+    } else {
+      navHome.setAttribute("aria-current", "page");
+      navDirectory.removeAttribute("aria-current");
+    }
 
     if (route === "article" && article) renderArticle(article);
     else if (route === "edit" && article) renderArticleEditor(article);
     else if (route === "new") renderArticleEditor(null);
     else if (route === "types") renderTypes();
     else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
+    else if (route === "directory") renderBrowse();
     else if (route) renderMissing();
     else renderOverview();
 
     renderDirectory();
-    if (focus) view.focus();
+    if (focus) {
+      window.scrollTo(0, 0);
+      view.focus({ preventScroll: true });
+    }
   }
 
   function renderOverview() {
-    view.innerHTML = `<section class="panel empty" aria-labelledby="overview-title">
-      <h1 id="overview-title">${html(workspace.title)}</h1>
-      <p>${workspace.articles.length
-        ? "Browse the directory or search for an article."
-        : "The article directory is empty. Use New article to add the first entry."}</p>
+    view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+  }
+
+  function renderBrowse() {
+    const query = search.value.trim();
+    view.innerHTML = `<section class="panel" aria-labelledby="browse-title">
+      <h1 id="browse-title">${query ? "Search results" : "Browse articles"}</h1>
+      <p class="muted">${query
+        ? `Showing matches for “${html(query)}” in the article directory.`
+        : "Select an article from the directory, or search from the bar above."}</p>
     </section>`;
   }
 
   function renderMissing() {
     view.innerHTML = `<section class="panel empty"><h1>Page unavailable</h1>
       <p>The requested page isn’t in this workspace.</p>
-      <button type="button" class="secondary" data-action="overview">Workspace overview</button></section>`;
+      <a href="#directory">Open directory</a></section>`;
   }
 
   function relatedLink(article) {
@@ -440,6 +507,13 @@
   }
 
   document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      const hash = link.getAttribute("href");
+      navigate(hash === "#" ? "" : hash);
+      return;
+    }
     const button = event.target.closest("button[data-action]");
     if (!button) return;
     const { action, id } = button.dataset;
@@ -450,10 +524,9 @@
     if (!workspace) return;
 
     switch (action) {
-      case "overview": navigate(""); break;
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
-      case "cancel-article": navigate(id ? articleHash(id) : "", true); break;
+      case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
       case "edit-type": navigate(`#type/${id}`); break;
@@ -513,12 +586,27 @@
     }
   });
 
-  search.addEventListener("input", renderDirectory);
-  typeFilter.addEventListener("change", renderDirectory);
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    navigate(directoryHash("", search.value.trim()));
+  });
+  search.addEventListener("input", () => {
+    if (!workspace) return;
+    renderDirectory();
+    if (currentRoute().route === "directory") renderBrowse();
+  });
+  typeFilter.addEventListener("change", () => {
+    if (currentRoute().route === "directory") {
+      navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
+    } else {
+      renderDirectory();
+    }
+  });
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
   try {
+    history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     const embedded = WikiOffline.readEmbedded();
     const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
       : WikiModel.validateWorkspace(embedded);

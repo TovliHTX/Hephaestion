@@ -1,6 +1,7 @@
 const WikiModel = (() => {
   const SCHEMA_VERSION = 1;
   const MAX_NAME = 200;
+  const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
 
   function createId() {
     const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
@@ -12,6 +13,7 @@ const WikiModel = (() => {
       schemaVersion: SCHEMA_VERSION,
       id: createId(),
       title: name(title, "Workspace title"),
+      appearance: { ...DEFAULT_APPEARANCE },
       types: [{ id: createId(), name: "Note", fields: [] }],
       articles: [],
     };
@@ -140,6 +142,19 @@ const WikiModel = (() => {
     return [...links];
   }
 
+  function normalizeAppearance(input) {
+    if (input === undefined) return { ...DEFAULT_APPEARANCE };
+    const appearance = record(input, "Appearance");
+    const introduction = string(appearance.introduction, "Introduction", 12000);
+    if (!["paper", "ink"].includes(appearance.theme)) {
+      throw new Error("Choose a supported foreground theme.");
+    }
+    if (!["solid", "grain", "grid"].includes(appearance.background)) {
+      throw new Error("Choose a supported page background.");
+    }
+    return { introduction, theme: appearance.theme, background: appearance.background };
+  }
+
   function validateWorkspace(input) {
     const raw = record(input, "Workspace");
     if (raw.schemaVersion !== SCHEMA_VERSION) {
@@ -170,7 +185,14 @@ const WikiModel = (() => {
       }
     }
 
-    return { schemaVersion: SCHEMA_VERSION, id: workspaceId, title, types, articles };
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      id: workspaceId,
+      title,
+      appearance: normalizeAppearance(raw.appearance),
+      types,
+      articles,
+    };
   }
 
   function getOutgoing(workspace, article) {

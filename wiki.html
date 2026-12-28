@@ -16,20 +16,53 @@
       --accent: #235640;
       --accent-dark: #153e2c;
       --tint: #ecf1e9;
+      --button-text: #fffefa;
+      --input-border: #aeb8ab;
+      --texture-ink: #23564014;
+      --map-grid: #23564022;
       --focus: #0369a1;
       --danger: #9f3026;
       --serif: Georgia, "Times New Roman", serif;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
+    :root[data-theme="ink"] {
+      color-scheme: dark;
+      --paper: #151a19;
+      --surface: #202725;
+      --ink: #edf0e9;
+      --muted: #bbc5bd;
+      --line: #47554e;
+      --accent: #b2d5bb;
+      --accent-dark: #d0e7d5;
+      --tint: #2b3932;
+      --button-text: #14221a;
+      --input-border: #72847b;
+      --texture-ink: #b2d5bb18;
+      --map-grid: #b2d5bb28;
+      --focus: #9bd1f2;
+      --danger: #f4a69e;
+    }
+
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    html { scroll-padding-block-start: 8rem; }
 
     body {
       margin: 0;
       background: var(--paper);
       color: var(--ink);
       font: 1rem / 1.55 var(--sans);
+    }
+
+    :root[data-background="grain"] body {
+      background-image: radial-gradient(var(--texture-ink) .75px, transparent .75px);
+      background-size: 5px 5px;
+    }
+    :root[data-background="grid"] body {
+      background-image: linear-gradient(var(--texture-ink) 1px, transparent 1px),
+        linear-gradient(90deg, var(--texture-ink) 1px, transparent 1px);
+      background-size: 28px 28px;
     }
 
     :where(h1, h2, h3) {
@@ -65,7 +98,7 @@
       border: 1px solid var(--accent);
       border-radius: .33rem;
       background: var(--accent);
-      color: var(--surface);
+      color: var(--button-text);
       font-size: .92rem;
       font-weight: 600;
       text-align: center;
@@ -73,7 +106,7 @@
       overflow-wrap: anywhere;
     }
 
-    button:hover, .button:hover { background: var(--accent-dark); color: var(--surface); }
+    button:hover, .button:hover { background: var(--accent-dark); color: var(--button-text); }
     button:disabled { cursor: default; opacity: .55; }
     button.secondary, .button.secondary {
       border-color: var(--line);
@@ -92,7 +125,7 @@
       width: 100%;
       min-width: 0;
       padding: .53rem .65rem;
-      border: 1px solid #aeb8ab;
+      border: 1px solid var(--input-border);
       border-radius: .3rem;
       color: var(--ink);
       background: var(--surface);
@@ -103,31 +136,65 @@
     fieldset { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); }
 
     .page-width { width: min(100% - 3rem, 86rem); margin-inline: auto; }
-    .site-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
     .header-inner {
-      min-height: 4.65rem;
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 28rem) auto;
+      grid-template-areas: "identity navigation" "search navigation";
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .45rem 1.25rem;
-      padding-block: .85rem;
+      gap: .5rem 1.25rem;
+      padding-block: .75rem;
     }
+    .identity { grid-area: identity; min-width: 0; }
     .brand {
+      display: block;
+      margin-bottom: .15rem;
       color: var(--accent-dark);
-      font: 600 1.35rem / 1.2 var(--serif);
-      letter-spacing: -.025em;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
     }
-    .workspace-meta {
+    .global-search {
+      grid-area: search;
       display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: .25rem .75rem;
-      min-width: 0;
-      font-size: .87rem;
+      gap: .45rem;
     }
-    #workspace-name { font-weight: 650; overflow-wrap: anywhere; }
-    #workspace-status { color: var(--muted); }
+    .global-search input { flex: 1 1 auto; }
+    .global-search button { flex: 0 0 auto; }
+    .header-right {
+      grid-area: navigation;
+      display: grid;
+      justify-items: end;
+      gap: .3rem;
+      min-width: 0;
+    }
+    .header-nav { display: flex; align-items: center; gap: .25rem; }
+    .header-nav a {
+      border-radius: .3rem;
+      padding: .45rem .65rem;
+      color: var(--ink);
+      font-size: .88rem;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .header-nav a:hover, .header-nav a[aria-current] { background: var(--tint); }
+    .header-nav a[aria-current] { color: var(--accent-dark); }
+    #workspace-name {
+      display: block;
+      color: var(--ink);
+      font: 500 clamp(1.1rem, 3vw, 1.65rem) / 1.15 var(--serif);
+      overflow-wrap: anywhere;
+    }
+    #workspace-status { color: var(--muted); font-size: .78rem; }
     #workspace-name:empty, #workspace-status:empty, #notice:empty, .error:empty { display: none; }
     #notice {
       margin-top: 1rem;
@@ -153,6 +220,7 @@
       gap: 1rem;
       align-items: start;
     }
+    .directory[hidden] + #view { grid-column: 1 / -1; }
     .directory, .panel {
       border: 1px solid var(--line);
       border-radius: .5rem;
@@ -172,6 +240,66 @@
     #view { min-width: 0; }
     .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
     .panel > * + * { margin-top: 1rem; }
+
+    .home-content { display: grid; gap: 1rem; }
+    .home-intro {
+      min-height: clamp(16rem, 35vw, 24rem);
+      display: grid;
+      place-content: center start;
+      padding: clamp(1.4rem, 6vw, 4.75rem);
+      border-top: 3px solid var(--accent);
+      background: linear-gradient(120deg, var(--surface) 45%, var(--tint));
+    }
+    .home-intro h1 { max-width: 19ch; }
+    .intro-copy { max-width: 66ch; line-height: 1.75; white-space: pre-wrap; }
+    .home-widgets {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .home-widget { min-width: 0; padding: clamp(1rem, 2.3vw, 1.6rem); }
+    .home-widget h2 { font-size: 1.55rem; }
+    .home-widget > * + * { margin-top: .65rem; }
+    .widget-link { display: inline-block; margin-top: .65rem; font-weight: 650; }
+    .widget-link::after {
+      content: "";
+      display: inline-block;
+      width: .45em;
+      height: .45em;
+      margin-inline-start: .55em;
+      border-block-start: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      vertical-align: .09em;
+      transform: rotate(45deg);
+    }
+    .type-links { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; list-style: none; }
+    .type-links a {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+      padding: .3rem .55rem;
+      background: var(--tint);
+      color: var(--ink);
+    }
+    .type-links a:hover { border-color: var(--accent); }
+    .map-placeholder {
+      display: grid;
+      min-height: 8rem;
+      place-items: center;
+      border: 1px dashed var(--input-border);
+      border-radius: .3rem;
+      padding: 1rem;
+      background: linear-gradient(var(--map-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--map-grid) 1px, transparent 1px), var(--tint);
+      background-size: 20px 20px;
+      text-align: center;
+    }
+    .article-summary-card {
+      border-left: 2px solid var(--accent);
+      padding: .65rem .95rem;
+      background: var(--tint);
+    }
+    .article-summary-card > * + * { margin-top: .375rem; }
 
     .entry-list { margin: 0; padding: 0; list-style: none; }
     .entry-list > li + li { margin-top: .3rem; }
@@ -231,13 +359,30 @@
     .link-list > li + li { margin-top: .28rem; }
     .error { color: var(--danger); }
 
+    @media (prefers-reduced-motion: no-preference) {
+      :is(button, .button, .header-nav a, .type-links a, .entry-link) {
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      }
+      @keyframes directory-arrow {
+        50% { transform: translateX(.22em) rotate(45deg) scale(1.16); }
+      }
+      .widget-link:focus-visible::after { animation: directory-arrow 350ms ease-out; }
+      @media (hover: hover) and (pointer: fine) {
+        .widget-link:hover::after { animation: directory-arrow 350ms ease-out; }
+      }
+    }
+
     @media (max-width: 720px) {
+      .header-inner { grid-template-areas: "identity navigation" "search search"; }
+      .home-widgets { grid-template-columns: minmax(0, 1fr); }
       .workspace-grid { grid-template-columns: minmax(0, 1fr); }
       .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 420px) {
       .page-width { width: calc(100% - 1.4rem); }
+      .header-inner { gap: .45rem .5rem; padding-block: .55rem; }
+      .header-nav a { padding: .35rem .45rem; font-size: .83rem; }
       .directory-filters { grid-template-columns: 1fr; }
     }
   </style>
@@ -245,9 +390,19 @@
 <body>
   <header class="site-header">
     <div class="page-width header-inner">
-      <span class="brand">Hephastion</span>
-      <div class="workspace-meta">
+      <div class="identity">
+        <span class="brand">Hephastion</span>
         <span id="workspace-name"></span>
+      </div>
+      <form id="global-search" class="global-search" role="search" aria-label="Search the wiki">
+        <input id="search" type="search" aria-label="Search articles" placeholder="Search the wiki" autocomplete="off">
+        <button type="submit" class="secondary">Search</button>
+      </form>
+      <div class="header-right">
+        <nav class="header-nav" aria-label="Wiki">
+          <a href="#" id="nav-home">Home</a>
+          <a href="#directory" id="nav-directory">Directory</a>
+        </nav>
         <span id="workspace-status" role="status"></span>
       </div>
     </div>
@@ -269,12 +424,9 @@
         </div>
       </div>
       <div class="workspace-grid">
-        <aside class="directory" aria-labelledby="directory-title">
+        <aside class="directory" id="article-directory" aria-labelledby="directory-title">
           <h2 id="directory-title">Article directory</h2>
           <div class="directory-filters">
-            <label for="search">Search articles
-              <input id="search" type="search" autocomplete="off">
-            </label>
             <label for="type-filter">Article type
               <select id="type-filter"><option value="">All types</option></select>
             </label>
@@ -293,6 +445,7 @@
 const WikiModel = (() => {
   const SCHEMA_VERSION = 1;
   const MAX_NAME = 200;
+  const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
 
   function createId() {
     const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
@@ -304,6 +457,7 @@ const WikiModel = (() => {
       schemaVersion: SCHEMA_VERSION,
       id: createId(),
       title: name(title, "Workspace title"),
+      appearance: { ...DEFAULT_APPEARANCE },
       types: [{ id: createId(), name: "Note", fields: [] }],
       articles: [],
     };
@@ -432,6 +586,19 @@ const WikiModel = (() => {
     return [...links];
   }
 
+  function normalizeAppearance(input) {
+    if (input === undefined) return { ...DEFAULT_APPEARANCE };
+    const appearance = record(input, "Appearance");
+    const introduction = string(appearance.introduction, "Introduction", 12000);
+    if (!["paper", "ink"].includes(appearance.theme)) {
+      throw new Error("Choose a supported foreground theme.");
+    }
+    if (!["solid", "grain", "grid"].includes(appearance.background)) {
+      throw new Error("Choose a supported page background.");
+    }
+    return { introduction, theme: appearance.theme, background: appearance.background };
+  }
+
   function validateWorkspace(input) {
     const raw = record(input, "Workspace");
     if (raw.schemaVersion !== SCHEMA_VERSION) {
@@ -462,7 +629,14 @@ const WikiModel = (() => {
       }
     }
 
-    return { schemaVersion: SCHEMA_VERSION, id: workspaceId, title, types, articles };
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      id: workspaceId,
+      title,
+      appearance: normalizeAppearance(raw.appearance),
+      types,
+      articles,
+    };
   }
 
   function getOutgoing(workspace, article) {
@@ -572,6 +746,64 @@ const WikiOffline = (() => {
 })();
 
 
+const WikiHome = (() => {
+  function excerpt(article) {
+    const text = (article.summary.trim() || article.body.trim()).replace(/\s+/g, " ");
+    const preview = text.match(/^.{1,180}/u)?.[0] ?? "";
+    return preview.length < text.length ? `${preview.trimEnd()}…` : preview;
+  }
+
+  function render(workspace, { html, relatedLink }) {
+    const introduction = workspace.appearance.introduction;
+    const [featured, ...recent] = workspace.articles.slice(-3).reverse();
+    const types = workspace.types.map((type) =>
+      `<li><a href="#directory/${html(type.id)}">${html(type.name)}</a></li>`,
+    ).join("");
+    let recentContent = '<p class="muted">New articles will appear here with a short preview.</p>';
+
+    if (featured) {
+      const preview = excerpt(featured);
+      recentContent = `<article class="article-summary-card">
+        <h3>${relatedLink(featured)}</h3>
+        ${preview ? `<p>${html(preview)}</p>` : ""}
+      </article>`;
+      if (recent.length) {
+        recentContent += `<ul class="link-list">${recent.map((article) =>
+          `<li>${relatedLink(article)}</li>`,
+        ).join("")}</ul>`;
+      }
+    }
+
+    return `<div class="home-content">
+      <section class="panel home-intro" aria-labelledby="overview-title">
+        <h1 id="overview-title">${html(workspace.title)}</h1>
+        ${introduction.trim()
+          ? `<p class="intro-copy">${html(introduction)}</p>`
+          : '<p class="muted">The setting introduction will appear here.</p>'}
+      </section>
+      <div class="home-widgets">
+        <section class="panel home-widget" aria-labelledby="widget-directory">
+          <h2 id="widget-directory">Article directory</h2>
+          <a class="widget-link" href="#directory">Browse all articles</a>
+          <ul class="type-links" aria-label="Browse by type">${types}</ul>
+        </section>
+        <section class="panel home-widget" aria-labelledby="widget-latest">
+          <h2 id="widget-latest">Recently added</h2>
+          ${recentContent}
+        </section>
+        <section class="panel home-widget" aria-labelledby="widget-map">
+          <h2 id="widget-map">Map</h2>
+          <div class="map-placeholder" aria-hidden="true"></div>
+          <p class="muted">Space for a future setting map.</p>
+        </section>
+      </div>
+    </div>`;
+  }
+
+  return { render };
+})();
+
+
 (() => {
   "use strict";
 
@@ -579,9 +811,14 @@ const WikiOffline = (() => {
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
+  const searchForm = document.getElementById("global-search");
   const search = document.getElementById("search");
+  const navHome = document.getElementById("nav-home");
+  const navDirectory = document.getElementById("nav-directory");
   const typeFilter = document.getElementById("type-filter");
   const articleList = document.getElementById("article-list");
+  const directory = document.getElementById("article-directory");
+  const toolbar = workspaceShell.querySelector(".toolbar");
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
@@ -590,6 +827,8 @@ const WikiOffline = (() => {
   let hasUndownloadedChanges = false;
   let hasEditorChanges = false;
   let activeHash = location.hash;
+  let activeHistoryIndex = history.state?.wikiIndex ?? 0;
+  let restoringHistory = false;
   let importing = false;
 
   function html(value) {
@@ -605,6 +844,19 @@ const WikiOffline = (() => {
 
   function articleHash(id) {
     return `#article/${id}`;
+  }
+
+  function directoryHash(typeId, query) {
+    const type = typeId ? `/${typeId}` : "";
+    const parameters = query ? `?${new URLSearchParams({ q: query })}` : "";
+    return `#directory${type}${parameters}`;
+  }
+
+  function currentRoute() {
+    const [path, parameters] = activeHash.slice(1).split("?", 2);
+    const [route, id] = path.split("/");
+    const query = new URLSearchParams(parameters).get("q") ?? "";
+    return { route, id, query };
   }
 
   function option(value, label, selected) {
@@ -650,43 +902,70 @@ const WikiOffline = (() => {
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
-  function navigate(hash, replace = false) {
-    if (!canLeaveEditor()) return;
-    if (location.hash !== hash) {
-      history[replace ? "replaceState" : "pushState"](null, "", hash || "#");
-    }
+  function writeRoute(hash, replace) {
+    if (!replace) activeHistoryIndex += 1;
+    history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
     activeHash = location.hash;
-    renderView(true);
+  }
+
+  function navigate(hash, replace = false, focus = true) {
+    if (hash !== activeHash) {
+      if (!canLeaveEditor()) return;
+      writeRoute(hash, replace);
+    } else if (hasEditorChanges) {
+      return;
+    }
+    renderView(focus);
   }
 
   function handleHistoryChange() {
-    if (location.hash === activeHash) return;
+    const historyIndex = history.state?.wikiIndex;
+    if (restoringHistory) {
+      if (historyIndex === activeHistoryIndex) restoringHistory = false;
+      return;
+    }
+    if (location.hash === activeHash) {
+      if (historyIndex !== undefined) activeHistoryIndex = historyIndex;
+      return;
+    }
     if (!canLeaveEditor()) {
-      history.replaceState(null, "", activeHash || "#");
+      if (historyIndex === undefined || historyIndex === activeHistoryIndex) {
+        writeRoute(activeHash, true);
+      } else {
+        // Restore the prior entry without discarding its Back and Forward neighbors.
+        restoringHistory = true;
+        history.go(activeHistoryIndex - historyIndex);
+      }
       return;
     }
     activeHash = location.hash;
+    activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
+    if (historyIndex === undefined) history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     if (workspace) renderView(true);
   }
 
   function showWorkspace(next, keepRoute = false) {
     workspace = next;
     hasUndownloadedChanges = false;
+    document.documentElement.dataset.theme = workspace.appearance.theme;
+    document.documentElement.dataset.background = workspace.appearance.background;
     workspaceShell.hidden = false;
     search.value = "";
     typeFilter.value = "";
     announce("");
     updateStatus();
 
-    if (!keepRoute && location.hash) history.replaceState(null, "", "#");
-    activeHash = location.hash;
+    if (!keepRoute && location.hash) writeRoute("", true);
     renderView(!keepRoute);
+  }
+
+  function setDirectoryType(typeId) {
+    typeFilter.innerHTML = option("", "All types", typeId)
+      + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
   }
 
   function renderDirectory() {
     const typeId = typeFilter.value;
-    typeFilter.innerHTML = option("", "All types", typeId)
-      + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
     const query = search.value.trim().toLocaleLowerCase();
     const results = workspace.articles.filter((article) => (
       (!typeId || article.typeId === typeId)
@@ -705,35 +984,55 @@ const WikiOffline = (() => {
 
   function renderView(focus) {
     setEditorChanged(false);
-    const [route, id] = activeHash.slice(1).split("/");
+    const { route, id, query } = currentRoute();
     const article = workspace.articles.find((entry) => entry.id === id);
     const type = workspaceType(id);
+    directory.hidden = !route;
+    toolbar.hidden = !route;
+    setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
+    if (route === "directory") search.value = query;
+    if (route) {
+      navHome.removeAttribute("aria-current");
+      navDirectory.setAttribute("aria-current", route === "directory" ? "page" : "location");
+    } else {
+      navHome.setAttribute("aria-current", "page");
+      navDirectory.removeAttribute("aria-current");
+    }
 
     if (route === "article" && article) renderArticle(article);
     else if (route === "edit" && article) renderArticleEditor(article);
     else if (route === "new") renderArticleEditor(null);
     else if (route === "types") renderTypes();
     else if (route === "type" && (type || !id)) renderTypeEditor(type || null);
+    else if (route === "directory") renderBrowse();
     else if (route) renderMissing();
     else renderOverview();
 
     renderDirectory();
-    if (focus) view.focus();
+    if (focus) {
+      window.scrollTo(0, 0);
+      view.focus({ preventScroll: true });
+    }
   }
 
   function renderOverview() {
-    view.innerHTML = `<section class="panel empty" aria-labelledby="overview-title">
-      <h1 id="overview-title">${html(workspace.title)}</h1>
-      <p>${workspace.articles.length
-        ? "Browse the directory or search for an article."
-        : "The article directory is empty. Use New article to add the first entry."}</p>
+    view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
+  }
+
+  function renderBrowse() {
+    const query = search.value.trim();
+    view.innerHTML = `<section class="panel" aria-labelledby="browse-title">
+      <h1 id="browse-title">${query ? "Search results" : "Browse articles"}</h1>
+      <p class="muted">${query
+        ? `Showing matches for “${html(query)}” in the article directory.`
+        : "Select an article from the directory, or search from the bar above."}</p>
     </section>`;
   }
 
   function renderMissing() {
     view.innerHTML = `<section class="panel empty"><h1>Page unavailable</h1>
       <p>The requested page isn’t in this workspace.</p>
-      <button type="button" class="secondary" data-action="overview">Workspace overview</button></section>`;
+      <a href="#directory">Open directory</a></section>`;
   }
 
   function relatedLink(article) {
@@ -1014,6 +1313,13 @@ const WikiOffline = (() => {
   }
 
   document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      const hash = link.getAttribute("href");
+      navigate(hash === "#" ? "" : hash);
+      return;
+    }
     const button = event.target.closest("button[data-action]");
     if (!button) return;
     const { action, id } = button.dataset;
@@ -1024,10 +1330,9 @@ const WikiOffline = (() => {
     if (!workspace) return;
 
     switch (action) {
-      case "overview": navigate(""); break;
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
-      case "cancel-article": navigate(id ? articleHash(id) : "", true); break;
+      case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
       case "new-type": navigate("#type"); break;
       case "edit-type": navigate(`#type/${id}`); break;
@@ -1087,12 +1392,27 @@ const WikiOffline = (() => {
     }
   });
 
-  search.addEventListener("input", renderDirectory);
-  typeFilter.addEventListener("change", renderDirectory);
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    navigate(directoryHash("", search.value.trim()));
+  });
+  search.addEventListener("input", () => {
+    if (!workspace) return;
+    renderDirectory();
+    if (currentRoute().route === "directory") renderBrowse();
+  });
+  typeFilter.addEventListener("change", () => {
+    if (currentRoute().route === "directory") {
+      navigate(directoryHash(typeFilter.value, search.value.trim()), false, false);
+    } else {
+      renderDirectory();
+    }
+  });
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
   try {
+    history.replaceState({ wikiIndex: activeHistoryIndex }, "");
     const embedded = WikiOffline.readEmbedded();
     const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
       : WikiModel.validateWorkspace(embedded);

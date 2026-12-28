@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const source = new URL("../src/", import.meta.url);
 const file = new URL("../wiki.html", import.meta.url);
 const [shell, ...scripts] = await Promise.all(
-  ["shell.html", "model.js", "offline.js", "app.js"].map(
+  ["shell.html", "model.js", "offline.js", "home.js", "app.js"].map(
     (name) => readFile(new URL(name, source), "utf8"),
   ),
 );
