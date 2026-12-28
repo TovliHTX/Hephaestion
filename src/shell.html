@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lore Companion</title>
+  <!-- WIKI_DATA -->
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f7f2;
+      --surface: #fffefa;
+      --ink: #222921;
+      --muted: #596158;
+      --line: #d8dcd1;
+      --accent: #235640;
+      --accent-dark: #153e2c;
+      --tint: #ecf1e9;
+      --focus: #0369a1;
+      --danger: #9f3026;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem / 1.55 var(--sans);
+    }
+
+    :where(h1, h2, h3) {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 500;
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+    }
+
+    h1 { font-size: clamp(2.25rem, 5vw, 4rem); letter-spacing: -.045em; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; }
+    h3 { font-size: 1.25rem; }
+    p { margin: 0; }
+    a { color: var(--accent); text-underline-offset: .16em; }
+    a:hover { color: var(--accent-dark); }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.65rem;
+      max-width: 100%;
+      padding: .45rem .85rem;
+      border: 1px solid var(--accent);
+      border-radius: .33rem;
+      background: var(--accent);
+      color: var(--surface);
+      font-size: .92rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    button:hover, .button:hover { background: var(--accent-dark); color: var(--surface); }
+    button:disabled { cursor: default; opacity: .55; }
+    button.secondary, .button.secondary {
+      border-color: var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    button.secondary:hover, .button.secondary:hover {
+      border-color: var(--accent);
+      background: var(--tint);
+    }
+    button.danger, .button.danger { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+    button.danger:hover, .button.danger:hover { background: var(--danger); color: var(--surface); }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      padding: .53rem .65rem;
+      border: 1px solid #aeb8ab;
+      border-radius: .3rem;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    textarea { min-height: 7rem; resize: vertical; }
+    label, legend { font-weight: 600; }
+    label > :where(input, select, textarea) { margin-top: .3rem; }
+    fieldset { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); }
+
+    .page-width { width: min(100% - 3rem, 86rem); margin-inline: auto; }
+    .site-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .header-inner {
+      min-height: 4.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .45rem 1.25rem;
+      padding-block: .85rem;
+    }
+    .brand {
+      color: var(--accent-dark);
+      font: 600 1.35rem / 1.2 var(--serif);
+      letter-spacing: -.025em;
+    }
+    .workspace-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .25rem .75rem;
+      min-width: 0;
+      font-size: .87rem;
+    }
+    #workspace-name { font-weight: 650; overflow-wrap: anywhere; }
+    #workspace-status { color: var(--muted); }
+    #workspace-name:empty, #workspace-status:empty, #notice:empty, .error:empty { display: none; }
+    #notice {
+      margin-top: 1rem;
+      padding: .7rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: .3rem;
+      background: var(--tint);
+      overflow-wrap: anywhere;
+    }
+
+    .landing {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(17rem, .9fr);
+      align-items: center;
+      gap: clamp(2.5rem, 8vw, 8rem);
+      width: min(100%, 62rem);
+      margin-inline: auto;
+      padding-block: clamp(3.5rem, 12vh, 8.25rem);
+    }
+    .landing-intro { display: grid; gap: 1rem; }
+    .landing-intro h1 { max-width: 12ch; }
+    .landing-intro p { max-width: 40ch; color: var(--muted); font-size: 1.08rem; }
+    .landing-form {
+      display: grid;
+      gap: 1.1rem;
+      padding: clamp(1.2rem, 3vw, 2rem);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+    }
+    .landing-form > .separator {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: .1rem 0 0;
+    }
+    .landing-form > button { justify-self: start; }
+
+    .workspace-shell { padding-block: 1.1rem 3rem; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .65rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(13.75rem, 17rem) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .directory, .panel {
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--surface);
+    }
+    .directory { min-width: 0; padding: 1.15rem; }
+    .directory h2 { font-size: 1.35rem; }
+    .directory-filters {
+      display: grid;
+      gap: .65rem;
+      margin-block: .95rem 1.1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .directory-filters label { font-size: .9rem; }
+
+    #view { min-width: 0; }
+    .panel { padding: clamp(1.15rem, 4vw, 3rem); overflow-wrap: anywhere; }
+    .panel > * + * { margin-top: 1rem; }
+
+    .entry-list { margin: 0; padding: 0; list-style: none; }
+    .entry-list > li + li { margin-top: .3rem; }
+    .entry-link {
+      display: block;
+      width: 100%;
+      padding: .45rem .55rem;
+      border: 1px solid transparent;
+      border-radius: .3rem;
+      background: transparent;
+      color: var(--accent-dark);
+      text-align: left;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .entry-link:hover, .entry-link[aria-current], .entry-link[aria-selected="true"] {
+      color: var(--accent-dark);
+      background: var(--tint);
+      border-color: var(--line);
+    }
+    .entry-link[aria-current="false"] { background: transparent; border-color: transparent; }
+    .entry-link small { display: block; color: var(--muted); }
+
+    .editor-form { display: grid; gap: 1rem; align-items: start; }
+    .form-row { display: grid; gap: .3rem; }
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+      gap: .65rem;
+      align-items: end;
+      padding-block: .6rem;
+    }
+    .field-row + .field-row { border-top: 1px solid var(--line); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+    .muted { color: var(--muted); }
+    .eyebrow {
+      color: var(--accent);
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .empty { color: var(--muted); }
+    .article-body { max-width: 72ch; line-height: 1.7; white-space: pre-wrap; }
+    .article-facts {
+      display: grid;
+      gap: .55rem;
+      margin-inline: 0;
+      padding: 1rem;
+      border-radius: .3rem;
+      background: var(--tint);
+    }
+    .article-facts dt { font-weight: 700; }
+    .article-facts dd { margin: 0; }
+    .link-list { padding-left: 1.3rem; }
+    .link-list > li + li { margin-top: .28rem; }
+    .error { color: var(--danger); }
+
+    @media (max-width: 720px) {
+      .landing { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 2.35rem; }
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 420px) {
+      .page-width { width: calc(100% - 1.4rem); }
+      .directory-filters { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-inner">
+      <span class="brand">Lore Companion</span>
+      <div class="workspace-meta">
+        <span id="workspace-name"></span>
+        <span id="workspace-status" role="status"></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-width">
+    <div id="notice" role="status"></div>
+    <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
+    <section id="home" class="landing" aria-labelledby="home-title">
+      <div class="landing-intro">
+        <h1 id="home-title">Your lore wiki</h1>
+        <p>Create an offline workspace for your setting. Write entries, define your own article types, and link related lore.</p>
+      </div>
+      <form id="new-workspace" class="landing-form">
+        <h2>Start a workspace</h2>
+        <div class="form-row">
+          <label for="workspace-title">Workspace name</label>
+          <input id="workspace-title" name="title" type="text" maxlength="120" autocomplete="off" required>
+        </div>
+        <button type="submit">Create workspace</button>
+        <hr class="separator">
+        <button type="button" class="secondary" data-action="open-import">Import JSON backup</button>
+      </form>
+    </section>
+
+    <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
+      <div class="toolbar">
+        <div class="actions">
+          <button type="button" data-action="new-article">New article</button>
+          <button type="button" class="secondary" data-action="manage-types">Article types</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" data-action="save-html">Download wiki</button>
+          <button type="button" class="secondary" data-action="export-json">Export JSON</button>
+          <button type="button" class="secondary" data-action="open-import">Import JSON</button>
+          <button type="button" class="secondary" data-action="go-home">Home</button>
+        </div>
+      </div>
+      <div class="workspace-grid">
+        <aside class="directory" aria-labelledby="directory-title">
+          <h2 id="directory-title">Article directory</h2>
+          <div class="directory-filters">
+            <label for="search">Search articles
+              <input id="search" type="search" autocomplete="off">
+            </label>
+            <label for="type-filter">Article type
+              <select id="type-filter"><option value="">All types</option></select>
+            </label>
+          </div>
+          <nav aria-label="Articles">
+            <ul id="article-list" class="entry-list"></ul>
+          </nav>
+        </aside>
+        <main id="view" tabindex="-1"></main>
+      </div>
+    </section>
+  </div>
+
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <!-- WIKI_APP -->
+</body>
+</html>
