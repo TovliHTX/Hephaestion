@@ -3,8 +3,8 @@
 An offline, browser-based wiki for the Continent of Alerion.
 
 Open [wiki.html](wiki.html) directly in a browser. It opens Alerion's homepage
-with no setup, installation, or server. Type in the header search field and
-press Enter to search across articles.
+with no setup, installation, or server. Press Enter in the search field on
+the left to search across articles. Select the setting title to return home.
 
 1. Choose **Browse all articles** for the directory and its authoring and file
    tools. Use **Article types**
