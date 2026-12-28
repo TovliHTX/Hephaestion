@@ -82,7 +82,7 @@ current title. Use `[[article:ID|label]]` to supply your own link text. The ID
 is the part of the destination address after `#article/` and before any
 `?` parameters. Links to unpublished entries are removed from reader copies.
 
-The homepage **World history** widget shows milestones from oldest to newest.
+The homepage **World history** widget shows dated milestones from oldest to newest.
 Event articles show the current event alongside nearby milestones. Select
 a pin to open its article. **Full timeline** opens the complete history,
 where you can filter dated entries by category or an inclusive range in

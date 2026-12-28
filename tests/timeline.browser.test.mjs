@@ -84,7 +84,11 @@ test("homepage and article timeline pins navigate offline and Back restores the 
   assert.equal(await night.evaluate((link) => link === document.activeElement), true);
   await page.waitForFunction((previous) => Math.abs(window.scrollY - previous) <= 2, homeScroll);
 
-  await home.getByRole("link", { name: "Sample Undated Tradition", exact: true }).click();
+  assert.equal(await home.getByRole("heading", { name: "Undated and unplaced", exact: true }).count(), 0);
+  assert.equal(await home.getByRole("link", { name: "Sample Undated Tradition", exact: true }).count(), 0);
+  await home.getByRole("link", { name: "Full timeline", exact: true }).click();
+  const unplaced = page.getByRole("region", { name: "Undated and unplaced entries", exact: true });
+  await unplaced.getByRole("link", { name: "Sample Undated Tradition", exact: true }).click();
   await page.getByRole("heading", { name: "Sample Undated Tradition", exact: true }).waitFor();
   await miniature.getByText("This event is unplaced", { exact: true }).waitFor();
   await miniature.getByText("Date unknown", { exact: true }).waitFor();

@@ -58,19 +58,13 @@ const WikiTimeline = (() => {
   }
 
   function renderWidget(workspace, { html }) {
-    const { dated, unplaced } = eventEntries(workspace);
+    const { dated } = eventEntries(workspace);
     return `<section class="panel timeline-preview timeline-home" aria-labelledby="home-timeline-title">
       <div class="timeline-preview-header">
         <h2 id="home-timeline-title">World history</h2>
         <a class="widget-link" href="#timeline">Full timeline</a>
       </div>
       ${markers(milestones(dated, 5), null, html)}
-      ${unplaced.length ? `<div class="timeline-unplaced-preview">
-        <h3>Undated and unplaced</h3>
-        <ul class="link-list">${unplaced.slice(0, 3).map(({ article }) =>
-          `<li><a href="#article/${html(article.id)}">${html(article.title)}</a></li>`,
-        ).join("")}</ul>
-      </div>` : ""}
     </section>`;
   }
 

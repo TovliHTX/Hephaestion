@@ -103,8 +103,6 @@ a.timeline-marker:is(:hover, :focus-visible)::before,
   border-block-start: 1px solid var(--line);
 }
 
-.timeline-unplaced-preview ul { margin-block: .3rem 0; }
-
 .article-mini-timeline {
   padding: .75rem;
   border-block-start: 1px solid var(--line);
