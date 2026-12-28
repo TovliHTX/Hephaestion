@@ -6,7 +6,7 @@ const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
 const [shell, mapStyles, articleStyles, mediaStyles, ...scripts] = await Promise.all(
   ["shell.html", "map.css", "article.css", "media.css", "templates.js", "model.js", "article.js", "media.js",
-    "article-view.js", "offline.js", "map.js", "home.js", "retire.js", "app.js"].map(
+    "article-view.js", "offline.js", "map.js", "home.js", "retire.js", "search.js", "app.js"].map(
     (name) => readFile(new URL(name, source), "utf8"),
   ),
 );

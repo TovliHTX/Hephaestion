@@ -5,7 +5,8 @@ An offline, browser-based wiki for the Continent of Alerion.
 Open [wiki.html](wiki.html) directly in a browser. This is the reader edition,
 with a sample map and placeholder articles. Choose **Browse all articles**
 and expand a type to see its articles. Press Enter in the header search
-field to search, or select the setting title to return home.
+field to search. Exact titles and aliases appear before matches in article
+text. Select the setting title to return home.
 
 ## Authoring and publishing
 

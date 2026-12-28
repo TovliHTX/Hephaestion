@@ -167,18 +167,9 @@
       + workspace.types.map((type) => option(type.id, type.name, typeId)).join("");
   }
 
-  function matchingArticles(query, typeId = "") {
-    const term = query.trim().toLocaleLowerCase();
-    return workspace.articles.filter((article) => (
-      (!typeId || article.typeId === typeId)
-      && (!term || [article.title, article.summary, article.body, ...article.aliases]
-        .some((value) => value.toLocaleLowerCase().includes(term)))
-    ));
-  }
-
   function renderDirectory() {
-    const results = matchingArticles(search.value, typeFilter.value);
-    const list = sortByTitle(results).map((article) => {
+    const results = WikiSearch.rank(workspace.articles, search.value, typeFilter.value);
+    const list = results.map((article) => {
       const current = [articleHash(article.id), `#edit/${article.id}`].includes(activeHash);
       return `<li><a class="entry-link" href="${articleHash(article.id)}"${current ? ' aria-current="page"' : ""}>
         <span>${html(article.title)}</span><small>${html(workspaceType(article.typeId).name)}</small>
@@ -285,24 +276,32 @@
 
   function renderReaderDirectory(typeId, query) {
     const searchTerm = query.trim();
+    if (searchTerm) {
+      const results = WikiSearch.rank(workspace.articles, searchTerm, typeId);
+      const list = results.map((article) => `<li>${relatedLink(article)}</li>`).join("");
+      view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
+        <h1 id="reader-directory-title">Search results</h1>
+        <p class="muted">Matches for “${html(searchTerm)}”</p>
+        ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : '<p class="muted">No matching articles.</p>'}
+      </section>`;
+      return;
+    }
+
     const grouped = new Map(workspace.types.map((type) => [type.id, []]));
-    for (const article of sortByTitle(matchingArticles(searchTerm))) {
+    for (const article of sortByTitle(workspace.articles)) {
       grouped.get(article.typeId).push(article);
     }
     const groups = workspace.types.map((type) => {
       const articles = grouped.get(type.id);
-      if (searchTerm && !articles.length) return "";
-      const open = Boolean(searchTerm) || type.id === typeId;
       const list = articles.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
-      return `<details class="reader-directory-group"${open ? " open" : ""}>
+      return `<details class="reader-directory-group"${type.id === typeId ? " open" : ""}>
         <summary>${html(type.name)}</summary>
         ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
       </details>`;
     }).join("");
     view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
-      <h1 id="reader-directory-title">${searchTerm ? "Search results" : "Article directory"}</h1>
-      ${groups ? `<div class="reader-directory-groups">${groups}</div>`
-        : '<p class="muted">No matching articles.</p>'}
+      <h1 id="reader-directory-title">Article directory</h1>
+      <div class="reader-directory-groups">${groups}</div>
     </section>`;
   }
 

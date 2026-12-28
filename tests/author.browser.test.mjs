@@ -50,14 +50,50 @@ test("reader groups and search work while authoring routes stay unavailable", as
   await heading(page, "Article directory");
   await search.press("Enter");
   await heading(page, "Search results");
-  await groups.getByRole("link", { name: "Sample Event", exact: true }).waitFor();
-  assert.equal(await groups.count(), 1);
+  await page.locator(".reader-search-results").getByRole("link", { name: /Sample Event/ }).waitFor();
+  assert.equal(await groups.count(), 0);
 
   for (const route of ["new", "edit/sample-site-a", "types", "type/demo-place", "map-edit", "retire/sample-site-a"]) {
     await page.goto(readerURL + "#" + route);
     await heading(page, "Page unavailable");
     assert.equal(await page.locator("main form, [data-author-only], #import-file").count(), 0);
   }
+  assert.deepEqual(failures, []);
+});
+
+test("reader search ranks exact titles and aliases ahead of other references across types", async (t) => {
+  const { page, failures } = await openPage(t);
+  await page.goto(authorURL + "#directory");
+  const fixture = structuredClone(alerionPreview);
+  const entry = (id, typeId, title, fields = {}) => ({
+    id, typeId, title, summary: "", body: "", aliases: [], links: [], values: {}, ...fields,
+  });
+  fixture.articles.push(
+    entry("search-body", "demo-place", "Amber Archive", { body: "The word Sable is mentioned once." }),
+    entry("search-summary", "demo-faction", "Quill House", { summary: "Known around Sable." }),
+    entry("search-prefix", "demo-event", "Sable Visit"),
+    entry("search-alias", "demo-character", "Archive Broker", { aliases: ["Sable"] }),
+    entry("search-title", "demo-faction", "Sable"),
+  );
+  await page.locator("#import-file").setInputFiles({
+    name: "search.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture)),
+  });
+  await heading(page, "Continent of Alerion");
+  await page.getByRole("link", { name: "Browse all articles" }).click();
+  const published = await snapshot(t, page, "Publish reader copy", "search-reader.html");
+  await page.goto(published);
+  const search = page.getByRole("searchbox");
+  await search.fill(" sAbLe ");
+  await search.press("Enter");
+  await heading(page, "Search results");
+  const links = page.locator(".reader-search-results a");
+  await links.first().waitFor();
+  assert.deepEqual(await links.evaluateAll((entries) => entries.map((link) => link.getAttribute("href"))), [
+    "#article/search-title", "#article/search-alias", "#article/search-prefix",
+    "#article/search-summary", "#article/search-body",
+  ]);
+  await links.nth(1).click();
+  await heading(page, "Archive Broker");
   assert.deepEqual(failures, []);
 });
 
