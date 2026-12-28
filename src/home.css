@@ -107,6 +107,14 @@
 
 .featured-slot span:last-child { inline-size: 45%; }
 
+.home-glance-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.home-glance-links :is(ul, p) { margin-block: .45rem 0; }
+
 @media (max-width: 720px) {
   .home-widgets[data-codex-expanded],
   [data-codex-expanded] .world-codex .codex-layout {

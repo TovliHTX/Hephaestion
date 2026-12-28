@@ -2,10 +2,12 @@
   "use strict";
 
   const SETTING_TITLE = "Continent of Alerion";
+  const THEME_KEY = "hephastion-theme";
   const authoring = document.documentElement.dataset.edition === "author";
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
+  const themeToggle = document.querySelector(".theme-toggle");
   const searchForm = document.getElementById("global-search");
   const search = document.getElementById("search");
   const typeFilter = document.getElementById("type-filter");
@@ -27,6 +29,8 @@
   let renderedArticle = null;
   let renderedArticlePin = null;
   let mapReader = null;
+  let preferredTheme;
+  const codexHistory = new Map();
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -36,7 +40,6 @@
 
   function announce(message) {
     notice.textContent = message;
-    notice.hidden = !message;
   }
 
   function articleHash(id, section, pinIndex) {
@@ -82,6 +85,21 @@
     if (workspaceStatus) workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
   }
 
+  function loadTheme() {
+    try {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === "paper" || savedTheme === "ink") preferredTheme = savedTheme;
+    } catch {
+      // Some browsers restrict storage for local files.
+    }
+  }
+
+  function applyTheme() {
+    const theme = preferredTheme ?? workspace.appearance.theme;
+    document.documentElement.dataset.theme = theme;
+    themeToggle.setAttribute("aria-checked", String(theme === "ink"));
+  }
+
   function warnOnUnload(event) {
     event.preventDefault();
     event.returnValue = "";
@@ -108,8 +126,46 @@
       || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
+  function rememberCodexView() {
+    const { route } = currentRoute();
+    if (route && (authoring || route !== "directory")) return;
+
+    const state = { hash: activeHash, left: window.scrollX, top: window.scrollY };
+    if (route === "directory") {
+      state.openGroups = [...view.querySelectorAll("[data-codex-group][open]")]
+        .map((group) => group.dataset.codexGroup);
+    } else {
+      state.homeCategory = view.querySelector('[data-codex-category][aria-expanded="true"]')?.dataset.codexCategory;
+    }
+    codexHistory.set(activeHistoryIndex, state);
+  }
+
+  function restoreCodexScroll(state, focus) {
+    if (focus) view.focus({ preventScroll: true });
+    window.scrollTo(state.left, state.top);
+
+    // Home thumbnails can add height after the first layout, which may clamp the scroll position.
+    const { scrollX, scrollY } = window;
+    if (Math.abs(scrollX - state.left) <= 1 && Math.abs(scrollY - state.top) <= 1) return;
+    const pending = [...view.querySelectorAll("img")].filter((image) => !image.complete);
+    if (!pending.length) return;
+    const index = activeHistoryIndex;
+    Promise.allSettled(pending.map((image) => image.decode())).then(() => {
+      if (index === activeHistoryIndex && state.hash === activeHash &&
+          scrollX === window.scrollX && scrollY === window.scrollY) {
+        window.scrollTo(state.left, state.top);
+      }
+    });
+  }
+
   function writeRoute(hash, replace) {
-    if (!replace) activeHistoryIndex += 1;
+    if (!replace) {
+      for (const index of codexHistory.keys()) {
+        if (index > activeHistoryIndex) codexHistory.delete(index);
+      }
+      activeHistoryIndex += 1;
+    }
+    codexHistory.delete(activeHistoryIndex);
     history[replace ? "replaceState" : "pushState"]({ wikiIndex: activeHistoryIndex }, "", hash || "#");
     activeHash = location.hash;
   }
@@ -117,6 +173,7 @@
   function navigate(hash, replace = false, focus = true) {
     if (hash !== activeHash) {
       if (!canLeaveEditor()) return;
+      rememberCodexView();
       writeRoute(hash, replace);
     } else if (hasEditorChanges) {
       return;
@@ -144,16 +201,22 @@
       }
       return;
     }
+    rememberCodexView();
     activeHash = location.hash;
     activeHistoryIndex = historyIndex ?? activeHistoryIndex + 1;
-    if (historyIndex === undefined) history.replaceState({ wikiIndex: activeHistoryIndex }, "");
-    if (workspace) renderView(true);
+    if (historyIndex === undefined) {
+      codexHistory.delete(activeHistoryIndex);
+      history.replaceState({ wikiIndex: activeHistoryIndex }, "");
+    }
+    const state = codexHistory.get(activeHistoryIndex);
+    if (workspace) renderView(true, state?.hash === activeHash ? state : undefined);
   }
 
   function showWorkspace(next, keepRoute = false) {
     workspace = next;
+    codexHistory.clear();
     hasUndownloadedChanges = false;
-    document.documentElement.dataset.theme = workspace.appearance.theme;
+    applyTheme();
     document.documentElement.dataset.background = workspace.appearance.background;
     workspaceShell.hidden = false;
     search.value = "";
@@ -190,7 +253,7 @@
       ? "No matching articles." : "No articles yet."}</li>`;
   }
 
-  function renderView(focus) {
+  function renderView(focus, codexState) {
     const { route, id, query, section, codexCategory, mapLocation, pinIndex } = currentRoute();
     const article = (route === "article" || (authoring && (route === "edit" || route === "retire")))
       ? workspace.articles.find((entry) => entry.id === id)
@@ -222,16 +285,19 @@
     else if (authoring && route === "type" && (type || !id)) renderTypeEditor(type ?? null);
     else if (route === "directory") {
       if (authoring) renderBrowse(codexCategory);
-      else renderReaderDirectory(id, query, codexCategory);
+      else renderReaderDirectory(id, query, codexCategory, codexState?.openGroups);
     } else if (route === "map") view.innerHTML = WikiMap.renderPage(workspace, { html });
-    else if (route === "timeline") view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
-    else if (authoring && route === "map-edit") renderMapEditor();
+    else if (route === "timeline") {
+      view.innerHTML = WikiTimeline.render(workspace, { html, relatedLink });
+      WikiTimeline.mount(view);
+    } else if (authoring && route === "map-edit") renderMapEditor();
     else if (authoring && route === "registry") WikiRegistry.mount(view);
     else if (route) renderMissing();
-    else renderOverview();
+    else renderOverview(codexState?.homeCategory);
 
     if (authoring && typeFilter && articleList) renderDirectory();
-    focusArticleSection(renderedArticle ? section : "", focus);
+    if (codexState) restoreCodexScroll(codexState, focus);
+    else focusArticleSection(renderedArticle ? section : "", focus);
     if (route === "map") {
       mapReader = WikiMap.mountReader(view, workspace, { html });
       mapReader?.select(mapLocation, pinIndex, focus);
@@ -264,9 +330,9 @@
     }
   }
 
-  function renderOverview() {
+  function renderOverview(activeCategory) {
     view.innerHTML = WikiHome.render(workspace, { html, relatedLink });
-    WikiHome.mount(view, workspace, { html, relatedLink });
+    WikiHome.mount(view, workspace, { html, relatedLink, activeCategory });
   }
 
   function renderMapEditor() {
@@ -294,16 +360,17 @@
     </section>`;
   }
 
-  function renderReaderDirectory(typeId, query, category) {
+  function renderReaderDirectory(typeId, query, category, openGroups) {
     const searchTerm = query.trim();
     if (searchTerm) {
       const results = WikiSearch.rank(articlesInCodex(category), searchTerm, typeId);
       const list = results.map((article) => `<li>${relatedLink(article)}</li>`).join("");
+      const count = results.length === 0 ? "No matches" : `${results.length} ${results.length === 1 ? "match" : "matches"}`;
       view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
         <h1 id="reader-directory-title">Search results</h1>
         ${codexCategoryNotice(category)}
-        <p class="muted">Matches for “${html(searchTerm)}”</p>
-        ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : '<p class="muted">No matching articles.</p>'}
+        <p class="muted">${count} for “${html(searchTerm)}”</p>
+        ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : ""}
       </section>`;
       return;
     }
@@ -319,13 +386,14 @@
     const categories = category ? [category] : [...WikiCodex.categories];
     if (!category && grouped.has("")) categories.push({ id: "", label: "Uncategorized" });
     const selectedType = types.get(typeId);
+    const restoredGroups = openGroups ? new Set(openGroups) : null;
     const groups = categories.map(({ id, label }) => {
       const entries = grouped.get(id) ?? [];
-      const open = category || (selectedType && (
+      const open = restoredGroups ? restoredGroups.has(id) : category || (selectedType && (
         WikiCodex.categoryFor(selectedType) === id || entries.some((article) => article.typeId === selectedType.id)
       ));
       const list = entries.map((article) => `<li><a href="${articleHash(article.id)}">${html(article.title)}</a></li>`).join("");
-      return `<details class="reader-directory-group"${open ? " open" : ""}>
+      return `<details class="reader-directory-group" data-codex-group="${html(id)}"${open ? " open" : ""}>
         <summary>${html(label)}</summary>
         ${list ? `<ul>${list}</ul>` : '<p class="muted">No articles in this category yet.</p>'}
       </details>`;
@@ -360,12 +428,13 @@
 
   function renderRemovalReview(articleId, pinIndex) {
     const { target, inbound, pinCount } = WikiRetire.review(workspace, articleId);
-    const items = [...inbound].sort((a, b) => a.article.title.localeCompare(b.article.title)).map(({ article, linked, fields }) => {
+    const items = [...inbound].sort((a, b) => a.article.title.localeCompare(b.article.title)).map(({ article, linked, inlineLinked, fields }) => {
       const references = fields.map((field) => html(field.name)).join(", ");
       return `<li>
         ${relatedLink(article)}
         <ul>
           ${linked ? "<li>Ordinary article link</li>" : ""}
+          ${inlineLinked ? "<li>Inline article link</li>" : ""}
           ${references ? `<li>Reference ${fields.length === 1 ? "field" : "fields"} ${references}</li>` : ""}
         </ul>
       </li>`;
@@ -544,7 +613,8 @@
           <p id="alias-hint" class="muted">Enter one alternate name per line.</p></div>
         <div class="form-row"><label for="article-body">Body</label>
           <p id="body-heading-hint" class="muted">Start a line with <code>## Heading</code> or <code>### Subheading</code>. For deeper sections, use up to six <code>#</code> characters.</p>
-          <textarea id="article-body" name="body" rows="9" aria-describedby="body-heading-hint">\n${html(article?.body ?? "")}</textarea></div>
+          <p id="body-link-hint" class="muted">Use <code>[[article:ID]]</code> to link to another article, or <code>[[article:ID|label]]</code> for different link text. Copy the ID after <code>#article/</code> in its address.</p>
+          <textarea id="article-body" name="body" rows="9" aria-describedby="body-heading-hint body-link-hint">\n${html(article?.body ?? "")}</textarea></div>
         <div data-section-starters></div>
         <div data-article-media-editor></div>
         <div id="article-fields"></div>
@@ -847,6 +917,16 @@
     }
   }
 
+  themeToggle.addEventListener("click", () => {
+    if (!workspace) return;
+    preferredTheme = document.documentElement.dataset.theme === "ink" ? "paper" : "ink";
+    applyTheme();
+    try {
+      localStorage.setItem(THEME_KEY, preferredTheme);
+    } catch {
+      // Keep the selection usable for the open page even without storage.
+    }
+  });
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     navigate(directoryHash("", search.value.trim()));
@@ -874,6 +954,7 @@
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
+  loadTheme();
   updateHeaderHeight();
   if (typeof ResizeObserver === "function") new ResizeObserver(updateHeaderHeight).observe(siteHeader);
 

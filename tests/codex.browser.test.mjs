@@ -36,7 +36,7 @@ test("homepage Codex expands beside its rail, moves the other widgets below, and
   assert.equal((await featured.boundingBox()).y, (await map.boundingBox()).y);
 
   await codex.getByRole("button", { name: "Groups", exact: true }).click();
-  await content.getByText("There are no featured articles in this category yet.").waitFor();
+  await content.getByRole("link", { name: "Sample Survey Group", exact: true }).waitFor();
   assert.equal(await character.getAttribute("aria-expanded"), "false");
   await codex.getByRole("button", { name: "History", exact: true }).click();
   await content.getByRole("link", { name: "Sample Undated Tradition" }).waitFor();

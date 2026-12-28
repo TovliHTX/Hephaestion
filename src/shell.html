@@ -21,7 +21,7 @@
       --accent-dark: #153e2c;
       --tint: #ecf1e9;
       --button-text: #fffefa;
-      --input-border: #aeb8ab;
+      --input-border: #7d897b;
       --texture-ink: #23564014;
       --map-grid: #23564022;
       --amber-text: #8f470b;
@@ -54,7 +54,7 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html { scroll-padding-block-start: 8rem; }
+    html { scroll-padding-block-start: calc(var(--wiki-header-height, 7rem) + .75rem); }
 
     body {
       margin: 0;
@@ -159,14 +159,43 @@
       padding-block: .75rem;
     }
     .identity { min-width: 0; text-align: end; }
+    .identity-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: end;
+      gap: .28rem .45rem;
+      margin-bottom: .15rem;
+    }
     .brand {
       display: block;
-      margin-bottom: .15rem;
       color: var(--accent-dark);
       font-size: .72rem;
       font-weight: 700;
       letter-spacing: .1em;
       text-transform: uppercase;
+    }
+    button.theme-toggle {
+      min-height: 1.85rem;
+      gap: .1rem;
+      padding: .12rem;
+      border-color: var(--input-border);
+      border-radius: 2rem;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: .7rem;
+      white-space: nowrap;
+    }
+    button.theme-toggle:hover { border-color: var(--accent); color: var(--ink); }
+    .theme-toggle span { padding: .12rem .28rem; border-radius: 1rem; }
+    .theme-toggle[aria-checked="false"] span:first-child,
+    .theme-toggle[aria-checked="true"] span:last-child {
+      background: var(--accent);
+      color: var(--button-text);
+    }
+    @media (forced-colors: active) {
+      .theme-toggle[aria-checked="false"] span:first-child,
+      .theme-toggle[aria-checked="true"] span:last-child { outline: 1px solid currentColor; }
     }
     .global-search { position: relative; min-width: 0; }
     .global-search input::placeholder { color: var(--muted); opacity: 1; }
@@ -196,8 +225,8 @@
       color: var(--muted);
       font-size: .78rem;
     }
-    #workspace-name:empty, #workspace-status:empty, #notice:empty, .error:empty { display: none; }
-    #notice {
+    #workspace-name:empty, #workspace-status:empty, .error:empty { display: none; }
+    #notice:not(:empty) {
       margin-top: 1rem;
       padding: .7rem .9rem;
       border: 1px solid var(--line);
@@ -453,7 +482,12 @@
         <span class="search-hint" aria-hidden="true">Search...</span>
       </form>
       <div class="identity">
-        <span class="brand">Hephastion</span>
+        <div class="identity-top">
+          <span class="brand">Hephastion</span>
+          <button class="theme-toggle" type="button" role="switch" aria-label="Dark theme" aria-checked="false">
+            <span>Light</span><span>Dark</span>
+          </button>
+        </div>
         <a href="#" id="workspace-name"></a>
         <span id="workspace-status" role="status"></span>
       </div>

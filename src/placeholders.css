@@ -1,0 +1,62 @@
+.featured-slots .featured-slot,
+.map-placeholder[aria-hidden="true"] {
+  --placeholder-mark: color-mix(in srgb, var(--accent) 38%, var(--line));
+}
+
+.featured-slots .featured-slot {
+  grid-template-columns: minmax(0, 1.6rem) minmax(0, 1fr);
+  grid-template-rows: repeat(2, .45rem);
+  align-content: center;
+  min-block-size: 3.4rem;
+  gap: .4rem .65rem;
+  background: linear-gradient(115deg, var(--surface), var(--tint));
+}
+
+.featured-slots .featured-slot::before {
+  content: "";
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  inline-size: 1.05rem;
+  max-inline-size: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--placeholder-mark);
+  border-radius: .12rem;
+  background:
+    repeating-linear-gradient(to bottom, var(--placeholder-mark) 0 1px, transparent 1px 4px)
+      center / 55% 44% no-repeat,
+    var(--surface);
+}
+
+.featured-slots .featured-slot > span {
+  grid-column: 2;
+  background: color-mix(in srgb, var(--accent) 15%, var(--tint));
+}
+
+.featured-slots .featured-slot > span:last-child {
+  block-size: .32rem;
+  align-self: center;
+}
+
+.map-placeholder[aria-hidden="true"] {
+  background:
+    linear-gradient(var(--map-grid) 1px, transparent 1px) center / 20px 20px,
+    linear-gradient(90deg, var(--map-grid) 1px, transparent 1px) center / 20px 20px,
+    radial-gradient(ellipse at center, var(--surface), var(--tint));
+}
+
+.map-placeholder[aria-hidden="true"]::before {
+  content: "";
+  inline-size: min(2.55rem, 100%);
+  aspect-ratio: 1;
+  border: 1px solid var(--placeholder-mark);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--placeholder-mark) 0 1.5px, transparent 2px),
+    linear-gradient(var(--placeholder-mark), var(--placeholder-mark)) center / 1px 76% no-repeat,
+    linear-gradient(var(--placeholder-mark), var(--placeholder-mark)) center / 76% 1px no-repeat,
+    var(--surface);
+}
+
+.article-mini-map .map-placeholder[aria-hidden="true"]::before {
+  inline-size: min(1.25rem, 100%);
+}

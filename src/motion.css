@@ -1,0 +1,92 @@
+@media (forced-colors: none) {
+  .world-codex button.codex-category { border-inline-start: 3px solid transparent; }
+  .world-codex button.codex-category[aria-expanded="true"] { border-inline-start-color: var(--accent); }
+  .world-codex button.codex-category:active {
+    background-color: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  }
+
+  :is(
+    .home-glance-links a,
+    .article-outline a,
+    .reader-directory a,
+    .timeline-entry h3 > a,
+    .codex-category-links > .widget-link,
+    .wiki-timeline > .widget-link
+  ) {
+    --nav-highlight: color-mix(in srgb, var(--amber-text) 12%, transparent);
+    border-radius: .15rem;
+    text-decoration: none;
+
+    &:not(.widget-link)::after {
+      content: "";
+      display: inline-block;
+      width: .4em;
+      height: .4em;
+      margin-inline-start: .45em;
+      border-block-start: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      vertical-align: .1em;
+      transform: rotate(45deg);
+    }
+
+    &:focus-visible {
+      background-color: var(--nav-highlight);
+    }
+
+    &:active {
+      background-color: color-mix(in srgb, var(--amber-text) 22%, var(--surface));
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:active) {
+        background-color: var(--nav-highlight);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 160ms ease-out, text-shadow 160ms ease-out;
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:focus-visible, :active) {
+          text-shadow: 0 0 .2em var(--amber-glow);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .codex-category-content:not([hidden]) > * {
+      animation: codex-content-reveal 180ms ease-out;
+    }
+
+    @keyframes codex-content-reveal {
+      from { opacity: .88; transform: translateY(.16rem); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    :is(.codex-category-links > .widget-link, .home-glance-links a):hover:not(:focus-visible, :active) {
+      background-color: transparent;
+      background-image: linear-gradient(100deg,
+        var(--accent-dark) 39%, var(--amber-text) 48% 52%, var(--accent-dark) 61%);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: search-sweep 1.2s ease-out;
+
+      &::after {
+        border-color: var(--accent);
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .codex-category-links > .widget-link {
+    text-decoration: underline;
+  }
+}

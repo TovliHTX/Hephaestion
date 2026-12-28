@@ -7,8 +7,9 @@ const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
 const files = [
   "shell.html", "map.css", "article.css", "media.css", "home.css", "timeline.css", "registry.css",
+  "placeholders.css", "motion.css",
   "templates.js", "codex.js", "model.js", "article.js", "media.js", "article-view.js", "offline.js",
-  "map.js", "home.js", "timeline.js", "registry.js", "retire.js", "search.js", "app.js",
+  "map.js", "glance.js", "home.js", "timeline.js", "registry.js", "retire.js", "search.js", "app.js",
 ];
 const content = new Map(await Promise.all(
   files.map(async (name) => [name, await readFile(new URL(name, source), "utf8")]),
@@ -18,7 +19,8 @@ const shell = content.get("shell.html");
 const mapStyles = content.get("map.css");
 const articleStyles = content.get("article.css");
 const mediaStyles = content.get("media.css");
-const codexStyles = ["home.css", "timeline.css", "registry.css"].map((name) => content.get(name)).join("\n\n");
+const codexStyles = ["home.css", "timeline.css", "registry.css", "placeholders.css", "motion.css"]
+  .map((name) => content.get(name)).join("\n\n");
 const presetData = JSON.stringify(articleTemplates).replace(/</g, "\\u003c");
 const presets = `const WIKI_ARTICLE_TEMPLATES = ${presetData};`;
 const script = [presets, ...scripts].join("\n\n");

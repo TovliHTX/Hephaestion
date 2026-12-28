@@ -55,18 +55,19 @@ const WikiArticleView = (() => {
     </aside>`;
   }
 
-  function renderBody({ intro, sections }, html) {
+  function renderBody({ intro, sections }, html, titleFor) {
+    const prose = (text) => WikiArticle.inlineText(text, titleFor, html);
     if (!sections.length) {
       return intro.trim()
-        ? `<div class="article-body">${html(intro)}</div>`
+        ? `<div class="article-body">${prose(intro)}</div>`
         : '<p class="muted">This article has no body text yet.</p>';
     }
 
     return `<div class="article-body article-sectioned">
-      ${intro.trim() ? `<div class="article-paragraphs">${html(intro)}</div>` : ""}
+      ${intro.trim() ? `<div class="article-paragraphs">${prose(intro)}</div>` : ""}
       ${sections.map((section) => `<section class="article-section">
         ${heading(section, html)}
-        ${section.body.trim() ? `<div class="article-paragraphs">${html(section.body)}</div>` : ""}
+        ${section.body.trim() ? `<div class="article-paragraphs">${prose(section.body)}</div>` : ""}
       </section>`).join("")}
     </div>`;
   }
@@ -88,9 +89,11 @@ const WikiArticleView = (() => {
 
   function render(workspace, article, { html, relatedLink, sectionHref, pinIndex, authoring = false }) {
     const summary = WikiArticle.summary(workspace, article);
-    const content = WikiArticle.content(article.body);
     const byTitle = (a, b) => a.title.localeCompare(b.title);
     const articlesById = new Map(workspace.articles.map((entry) => [entry.id, entry]));
+    const titleFor = (id) => articlesById.get(id)?.title;
+    const content = WikiArticle.content(article.body);
+    for (const section of content.sections) section.title = WikiArticle.inlineText(section.title, titleFor);
     const outgoing = WikiModel.getOutgoing(workspace, article).map((id) => articlesById.get(id)).filter(Boolean).sort(byTitle);
     const backlinks = WikiModel.getBacklinks(workspace, article.id).sort(byTitle);
     const relations = [
@@ -124,7 +127,7 @@ const WikiArticleView = (() => {
       <div class="article-reading-grid">
         ${renderInfobox(summary, featuredMedia, miniMap, html, character)}
         <div class="article-prose">
-          ${renderBody(content, html)}
+          ${renderBody(content, html, titleFor)}
           ${otherMedia.length ? renderMedia(mediaSection, otherMedia, html) : ""}
           ${renderRelations(relations, html, relatedLink)}
         </div>

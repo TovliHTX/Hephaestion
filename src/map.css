@@ -1,6 +1,60 @@
 .map-widget-link { display: block; color: var(--ink); text-decoration: none; }
 .map-widget-link:hover { border-color: var(--accent); color: var(--ink); }
 
+.map-browser { max-width: 56rem; }
+
+.map-filter-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: end;
+  gap: .7rem;
+}
+
+.map-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  margin-block-start: .55rem;
+  padding: .3rem .65rem .45rem;
+}
+
+.map-layers label {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 1.8rem;
+  overflow-wrap: anywhere;
+}
+
+.map-layers input { margin: 0; }
+.map-browser [data-map-results-status]:not(:empty) { margin-block-start: .55rem; }
+
+.map-pin-results {
+  max-height: 9rem;
+  margin-block: .25rem 0;
+  padding-block: .2rem;
+  overflow: auto;
+}
+
+.map-pin-results a:focus-visible { outline-offset: 0; }
+
+.map-camera,
+.map-pan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.map-camera button { min-width: 2.45rem; padding-inline: .5rem; }
+.map-camera button[aria-disabled="true"] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: default;
+}
+.map-camera [data-map-zoom-status] { min-width: 3.1rem; text-align: center; font-variant-numeric: tabular-nums; }
+
 .map-reader {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -40,6 +94,7 @@
 }
 .map-detail-close:hover { background: var(--tint); }
 .map-detail-summary { margin-top: .75rem; }
+.map-detail-filter-note { margin-block-start: .6rem; font-weight: 650; }
 .map-detail-pane .map-lore-facts { gap: .4rem .7rem; font-size: .9rem; }
 
 .article-mini-map {
@@ -76,6 +131,17 @@
 }
 
 .map-stage { position: relative; }
+
+.map-viewport { inline-size: 100%; }
+
+.map-viewport[data-map-zoomed] {
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.map-viewport:focus-visible { outline-offset: -.15rem; }
+.map-viewport[data-map-zoomed] .map-image { cursor: grab; }
+.map-viewport[data-map-dragging] .map-image { cursor: grabbing; }
 
 .map-image {
   display: block;
@@ -121,6 +187,7 @@
 
 .map-pin:hover .map-pin-number,
 .map-pin:focus-visible .map-pin-number { background: var(--accent); }
+.map-pin[data-map-layer="geography"] .map-pin-number { background: var(--amber-text); }
 .map-pin[aria-current="location"] .map-pin-number,
 .map-cluster-trigger[data-map-cluster-selected] .map-pin-number {
   box-shadow: 0 0 0 2px var(--accent-dark), 0 0 0 4px var(--surface);

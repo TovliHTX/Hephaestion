@@ -61,7 +61,7 @@ test("reader groups and search work while authoring routes stay unavailable", as
   assert.equal(await history.getByRole("link", { name: "Sample Event", exact: true }).count(), 0);
   const races = groups.filter({ has: page.getByText("Races", { exact: true }) });
   await races.locator("summary").click();
-  await races.getByText("No articles in this category yet.").waitFor();
+  await races.getByRole("link", { name: "Sample Race", exact: true }).waitFor();
   await groups.locator("summary").filter({ hasText: "Faction" }).click();
   await groups.getByRole("link", { name: "Sample Faction", exact: true }).waitFor();
 
@@ -70,6 +70,7 @@ test("reader groups and search work while authoring routes stay unavailable", as
   await heading(page, "World Codex");
   await search.press("Enter");
   await heading(page, "Search results");
+  await page.getByText(/^\d+ match(?:es)? for “Sample Event”$/).waitFor();
   await page.locator(".reader-search-results").getByRole("link", { name: /Sample Event/ }).waitFor();
   assert.equal(await groups.count(), 0);
 
@@ -123,6 +124,7 @@ test("author removal can be canceled, then reflected in an editable save and rea
   await page.getByRole("button", { name: "Review removal" }).click();
   await heading(page, "Review removal");
   await page.getByRole("link", { name: "Sample Site B", exact: true }).waitFor();
+  await page.getByText("Inline article link", { exact: true }).waitFor();
   await page.getByText("Reference field Nearby sample", { exact: true }).waitFor();
   await page.getByText("1 linked map pin will be removed.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
@@ -143,7 +145,8 @@ test("author removal can be canceled, then reflected in an editable save and rea
   await heading(page, "Map");
   const pins = page.locator("[data-map-pin]");
   await pins.first().waitFor();
-  assert.deepEqual(await pins.evaluateAll((markers) => markers.map((marker) => marker.dataset.mapPin)), ["sample-site-b"]);
+  assert.deepEqual(await pins.evaluateAll((markers) => markers.map((marker) => marker.dataset.mapPin)),
+    ["sample-site-b", "sample-region", "demo-beacon-harbor"]);
   assert.equal(await page.locator("[data-author-only]").count(), 0);
   await page.goto(published + "#article/sample-site-b");
   await heading(page, "Sample Site B");
@@ -221,7 +224,8 @@ test("source-aware publishing excludes unpublished entries, links, pins, and pri
   assert.equal(Object.hasOwn(publicA, "editorial"), false);
   assert.deepEqual(publicA.links, ["sample-faction"]);
   assert.equal(Object.hasOwn(publicA.values, "demo-related"), false);
-  assert.deepEqual(payload.map.pins.map(({ articleId }) => articleId), [a.id]);
+  assert.deepEqual(payload.map.pins.map(({ articleId }) => articleId),
+    [a.id, "sample-region", "demo-beacon-harbor"]);
   assert.deepEqual(failures, []);
 });
 

@@ -1,4 +1,6 @@
 import { articleTemplates } from "./article-templates.mjs";
+import { showcasePeople } from "./showcase-people.mjs";
+import { showcasePlaces } from "./showcase-places.mjs";
 
 // Small raster diagram drawn for this fixture. It depicts no setting geography.
 const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAB6CAMAAAD5/S3OAAAAD1BMVEXk8O/w9vbs4L2gmHTWxJolmOwQAAAEHUlEQVR42u2c61bDIAyAu5L3f2aPR20h5AYE6Gb4pXO4fCXkAsmO14eN43WU491/D6AACqAACqAACqAACqAACqB5QJEPhcoFUAAFUAD9V6BEjgcBETJJ70/c2A4kiCTMTymd1LDOnwd0YRAiiUAnM2zzpwFRT/qSiJ/P8+REe4BokeT5SQK6kTYA8TtBmq/wXEjrgVjJZIHKWXAP9B+W50OYJxfpWx52WoVSz/8hWpsPJUKykoicf00rVoR4qdnRDgIVPIRIWJzbxP+9lVJWCWk6ECVDSZSouEDiQXp3miMPj1DnpDWnVDuChFU4bZGmAglPmiBSpJb+2BA5jADJmiNKW72DMNoYaTZQvhP0rS3+/UYpkZDBTDOBch26PhY9ZJko4+EfQ000CSjfEhkPkoEhwtziypZIk4ASyXMCtTVOKsJRNBPpXVMo1BWM5haL0hyCiCARVtHg1fyASgNM7wTCfln8jW2RfIHw8oCq+WbLLRp1NrgbA0rc8kihQh8PMuGs2g0BsTjkztZpoMnz2mK7oynzSerzMwZqAMYlZIgc8iFe2wR/w6AYNxi7SPIKmSMDi+9jtaqZRCLyAeKUX5ESulEEtRMOIs2hTpu2uY46TPIE6vM3XkS/Pw0DkScHq3AKtQNsuLuA6DOadTh5TIh1rhNoN88dynsAUZn2YpwsancE4iLR+TCCnesAqhdoIQ/2YTAOdFuE9bYN2CB+CAgfHSyjERxSP1ClcLDUCLA8w0AAe2IDhac5H9qzQEziYbh3elmvS7byQMNthHqGsMEi4OPgkm/gkIS4x1mzQILdPrUbPbGOIJHn6usia+CrBTqA0q4cCFp47EAsz2wi3j+kkbNtgWcyEb1dr6KoPqAk8sw1DlB9QlHh1QVE35asIQKcJtjL1fQMVbidm0QEVSLnUnhRrVB2BzpzI1F5nE/xUknE3JsCHp7pgjOQVP0FQ9cJ/EUenBSPX3mZQAR9Fz6A7vHLxSafmieQNxF/FVGvGNwmwbN/yJVIuntkV7K5WE7JhwqipDrbvssvaS/5l2j+MtS1VI1EXTinqXKk8UyhrCwviHirDZ08eDPNADpKVy2W8jLFO+gEmfNY1avG2p7BOgUbEelT6rISUHDW1G1LSHngJ/BUXrbWtZWtAiaiO5YFbSeBhLOkEF0k4jeG0TLsaLdpIGq0dLsaosgmJtlBgRXnKS1rSiU24HSa1bXH9ODJFcKYp+LqNtMTgRKdqyOeF9d+5ySPX1MhKgbKG07yY0ImtHKTx7FLst4YKCBw2SMLv09B69lKPenN1u9TUJvqjnfrNFb6Ho83BGJ8TEMzxrN6wdlGIT+zvKO5vcZqaGh6brd+e2/4w4EKrONjgOIbLwIogAIogAJoUT4U3y8XKhdAARRAARRAHwf0BaTCVFipnKLlAAAAAElFTkSuQmCC";
@@ -39,12 +41,35 @@ function sampleType(id, templateId, sampleFields) {
   return { id, name: template.name, fields: [...sampleFields, ...additional] };
 }
 
+const additionalTopics = [
+  {
+    type: { id: "demo-group", name: "Group", fields: [] },
+    article: { id: "sample-group", title: "Sample Survey Group", summary: "A non-canon example of an informal group.", related: "sample-profession" },
+  },
+  {
+    type: { id: "demo-race", name: "Race", fields: [] },
+    article: { id: "sample-race", title: "Sample Race", summary: "A non-canon example of a people described in the Codex.", related: "sample-region" },
+  },
+  {
+    type: { id: "demo-geography", name: "Geography", fields: [] },
+    article: { id: "sample-region", title: "Sample Survey Region", summary: "A non-canon region on the demonstration map.", related: "sample-group", aliases: ["Test Basin"] },
+  },
+  {
+    type: { id: "demo-fauna", name: "Fauna", fields: [] },
+    article: { id: "sample-fauna", title: "Sample Field Creature", summary: "A non-canon example of a fauna entry.", related: "sample-region" },
+  },
+  {
+    type: { id: "demo-profession", name: "Profession", fields: [] },
+    article: { id: "sample-profession", title: "Sample Surveyor", summary: "A non-canon example of a profession.", related: "sample-group" },
+  },
+];
+
 export const mapDemo = {
   schemaVersion: 1,
   id: "map-demo",
   title: "Hephastion Map Demo",
   appearance: {
-    introduction: "This example workspace demonstrates the map and its article links using sample data.",
+    introduction: "This demonstration uses non-canon articles, locations, and map art.",
     theme: "paper",
     background: "grain",
   },
@@ -65,13 +90,14 @@ export const mapDemo = {
       { id: "demo-purpose", name: "Purpose", kind: "text" },
       { id: "demo-contact", name: "Contact", kind: "reference" },
     ]),
+    ...additionalTopics.map(({ type }) => type),
   ],
   articles: [
     sampleEntry("sample-character", "demo-character", "Sample Character", "Example of an article with a role and linked location.", [
       "## Background",
       "This sample stands in for a character's biography.",
       "### Connections",
-      "The location is linked in the infobox.",
+      "For an example of a link in the article text, open [[article:sample-site-a]].",
       "## Current Status",
       "An optional section for a current figure.",
     ], { "demo-role": "Example role", "demo-character-location": "sample-site-a", "character-era": "Example era" }),
@@ -99,8 +125,25 @@ export const mapDemo = {
       codexCategory: "history",
       chronology: { label: "Date unknown", start: null, end: null, approximate: true },
     },
+    {
+      ...sampleEntry("sample-survey-entry", "demo-event", "Sample Early Survey", "A dated, non-canon history entry.", [
+        "## Account",
+        "This example represents a dated research note in the historical record.",
+      ], {}),
+      codexCategory: "history",
+      chronology: { label: "240 years ago", start: 240, end: null, approximate: false },
+    },
     samplePlace("sample-site-a", "Sample Site A", "The example pin on the west side of the map.", "western", "sample-site-b", [still, animation]),
     samplePlace("sample-site-b", "Sample Site B", "The example pin on the east side of the map.", "eastern", "sample-site-a", [animation]),
+    ...additionalTopics.map(({ type, article }) => ({
+      ...sampleEntry(article.id, type.id, article.title, article.summary, [
+        "## Overview", "This article is a demo fixture for browsing and linking.",
+      ], {}),
+      aliases: article.aliases ?? [],
+      links: [article.related],
+    })),
+    ...showcasePeople,
+    ...showcasePlaces,
   ],
   map: {
     image,
@@ -108,6 +151,8 @@ export const mapDemo = {
     pins: [
       { articleId: "sample-site-a", x: 0.35, y: 0.51 },
       { articleId: "sample-site-b", x: 0.66, y: 0.42 },
+      { articleId: "sample-region", x: 0.88, y: 0.20 },
+      { articleId: "demo-beacon-harbor", x: 0.54, y: 0.86 },
     ],
   },
 };
@@ -121,6 +166,6 @@ export const alerionPreview = {
   title: "Continent of Alerion",
   appearance: {
     ...mapDemo.appearance,
-    introduction: "This preview uses a sample map and placeholder articles for Alerion’s lore.",
+    introduction: "The map and sample articles in this preview are non-canon.",
   },
 };

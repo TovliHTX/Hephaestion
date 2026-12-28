@@ -42,6 +42,21 @@ const WikiArticle = (() => {
     return start?.trim().split(/\n[\t ]*\n/, 1)[0] ?? "";
   }
 
+  function inlineText(text, titleFor, html) {
+    const escape = html ?? String;
+    let result = "";
+    let end = 0;
+    for (const match of WikiModel.inlineLinks(text)) {
+      const [markup, id, label] = match;
+      const title = titleFor(id);
+      const caption = escape(label?.trim() || title || WikiModel.UNAVAILABLE_LINK);
+      result += escape(text.slice(end, match.index));
+      result += html && title ? `<a href="#article/${html(id)}">${caption}</a>` : caption;
+      end = match.index + markup.length;
+    }
+    return result + escape(text.slice(end));
+  }
+
   function summary(workspace, article) {
     const type = workspace.types.find((entry) => entry.id === article.typeId);
     const facts = type.fields.flatMap((field) => {
@@ -56,11 +71,14 @@ const WikiArticle = (() => {
     return {
       title: article.title,
       type: type.name,
-      text: article.summary.trim() || firstParagraph(article.body),
+      text: article.summary.trim() || inlineText(
+        firstParagraph(article.body),
+        (id) => workspace.articles.find((entry) => entry.id === id)?.title,
+      ),
       aliases: [...article.aliases],
       facts,
     };
   }
 
-  return { content, summary };
+  return { content, inlineText, summary };
 })();

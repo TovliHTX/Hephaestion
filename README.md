@@ -4,10 +4,16 @@ An offline, browser-based wiki for the Continent of Alerion.
 
 Open [wiki.html](wiki.html) directly in a browser. This is the reader edition,
 with a sample map and placeholder articles. Choose a **World Codex**
-category to see its featured entries and a link to its full listing.
-Press Enter in the header search field. Exact titles and
-aliases appear before matches in article text. Select the setting title to
-return home.
+category to see its featured entries and a link to its full listing. Browser
+Back restores the open Codex categories and their scroll position.
+**At a glance** links to approved Geography, Faction, and Character articles.
+Press Enter in the header search field. Exact titles and aliases appear before
+matches in article text. Select the setting title to return home.
+Use the header's **Light / Dark** switch to change the reading theme.
+Hephastion remembers the choice when the browser allows local file storage.
+
+Try **Iona Vale** under **People** to follow the non-canon beacon survey
+through linked character, location, faction, profession, and event articles.
 
 ## Authoring and publishing
 
@@ -36,7 +42,7 @@ copies stay available.
 **Preview registry JSON** opens a local character file for review without
 adding any articles. The preview preserves source IDs and flags duplicate
 names, missing IDs, additional field names, and text relationships that
-need review.
+need review. [See an example mapping with a synthetic record](examples/registry-mapping.md).
 
 ## Map and pins
 
@@ -46,8 +52,8 @@ up to 3 MB. Add a short map description, choose an existing location article,
 and set its position on the image. Apply the map changes and save an author
 copy to keep the image and pins.
 
-[Open the map demo](examples/map-demo.html) to try two pins with sample
-articles. It is a separate workspace with its own sample content.
+[Open the map demo](examples/map-demo.html) to try location and region pins
+with clearly labeled non-canon articles.
 
 Click the homepage map widget to open the full map. Hover over a pin there
 for a brief lore card drawn from the linked article’s
@@ -57,6 +63,11 @@ pin, click elsewhere on the map, or use **×**. Click a pin to open its detail
 pane, then click the location name to read the article. Click the article's
 mini map to return to the same pin and reopen both the card and pane.
 Where pins overlap, choose a location from the temporary map picker.
+On the full map, zoom, pan, or reset the view. Search pins by article name or
+alias, filter by category, and toggle the marker layers. Choosing a search
+result opens the corresponding pin and its article link.
+If a filter hides your selected pin, its detail pane shows that it falls
+outside the filter. The map preview returns when the pin matches again.
 
 ## Article layout
 
@@ -66,8 +77,14 @@ deeper levels. These headings appear in the left-hand article outline.
 The infobox uses the populated fields from the article's type, including
 references to other articles.
 
-Location and event entries can be browsed through the Codex. Choose
-**View timeline** from Event or History to read dated and undated entries.
+In body prose, use `[[article:ID]]` to display a link with the destination's
+current title. Use `[[article:ID|label]]` to supply your own link text. The ID
+is the part of the destination address after `#article/` and before any
+`?` parameters. Links to unpublished entries are removed from reader copies.
+
+Choose **View timeline** from Event or History. Filter dated entries by
+category or an inclusive range in years ago. Undated and unplaced entries stay
+available alongside the filtered results.
 In the author copy, keep the source's wording in **Date label**. Add
 numeric years before present only when known. The older start sorts before
 the later end, and entries with no sortable start appear separately.

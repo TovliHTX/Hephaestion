@@ -8,10 +8,11 @@ const WikiRetire = (() => {
     for (const article of workspace.articles) {
       if (article.id === articleId) continue;
       const linked = article.links.includes(articleId);
+      const inlineLinked = [...WikiModel.inlineLinks(article.body)].some(([, id]) => id === articleId);
       const fields = fieldsByType.get(article.typeId).filter((field) =>
         field.kind === "reference" && article.values[field.id] === articleId,
       );
-      if (linked || fields.length) inbound.push({ article, linked, fields });
+      if (linked || inlineLinked || fields.length) inbound.push({ article, linked, inlineLinked, fields });
     }
 
     const pinCount = workspace.map?.pins.filter((pin) => pin.articleId === articleId).length ?? 0;
@@ -31,6 +32,7 @@ const WikiRetire = (() => {
       for (const field of entry.fields) delete values[field.id];
       return {
         ...article,
+        body: entry.inlineLinked ? WikiModel.removeInlineLinks(article.body, (id) => id === articleId) : article.body,
         links: entry.linked ? article.links.filter((id) => id !== articleId) : article.links,
         values,
       };

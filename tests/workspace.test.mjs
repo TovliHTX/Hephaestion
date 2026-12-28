@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { articleTemplates } from "../scripts/article-templates.mjs";
-import { alerionPreview } from "../scripts/map-demo.mjs";
+import { alerionPreview, mapDemo } from "../scripts/map-demo.mjs";
 
 const modules = await Promise.all(["templates.js", "codex.js", "model.js", "retire.js"].map(
   (file) => readFile(new URL(`../src/${file}`, import.meta.url), "utf8"),
@@ -18,7 +18,8 @@ test("canonical and seeded types have optional starter fields and writing prompt
   const seeded = WikiModel.validateWorkspace(alerionPreview);
   assert.deepEqual(Array.from(workspace.types, (type) => type.name), ["Location", "Character", "Event", "Faction"]);
 
-  for (const type of [...workspace.types, ...seeded.types]) {
+  assert.deepEqual(Array.from(seeded.types.slice(0, 4), (type) => type.name), ["Location", "Character", "Event", "Faction"]);
+  for (const type of [...workspace.types, ...seeded.types.slice(0, 4)]) {
     const template = WikiTemplates.forType(type);
     assert.equal(template.name, type.name);
     assert.ok(type.fields.some(({ kind }) => kind === "reference"));
@@ -52,7 +53,8 @@ test("retirement reports and clears only inbound links, reference fields, and ma
   assert.equal(updatedNeighbor.values["demo-position"], target);
   assert.equal(updatedNeighbor.values["demo-related"], undefined);
   assert.equal(copy.map.image, original.map.image);
-  assert.deepEqual(Array.from(copy.map.pins, ({ articleId }) => articleId), [neighbor.id]);
+  assert.deepEqual(Array.from(copy.map.pins, ({ articleId }) => articleId),
+    [neighbor.id, "sample-region", "demo-beacon-harbor"]);
   assert.equal(JSON.stringify(original), savedBeforeRemoval);
   assert.equal(WikiRetire.review(copy, target), null);
 });
@@ -72,9 +74,48 @@ test("reader projection keeps approved facts and strips editorial data and unpub
   assert.equal(entry.values["demo-related"], undefined);
   assert.equal(entry.values["demo-position"], a.values["demo-position"]);
   assert.deepEqual(Array.from(entry.links), ["sample-faction"]);
-  assert.deepEqual(Array.from(reader.map.pins, ({ articleId }) => articleId), [a.id]);
+  assert.deepEqual(Array.from(reader.map.pins, ({ articleId }) => articleId),
+    [a.id, "sample-region", "demo-beacon-harbor"]);
   assert.equal(WikiModel.validateWorkspace(reader).articles.length, fixture.articles.length - 2);
   assert.equal(fixture.articles.find(({ id }) => id === a.id).editorial.notes, "internal-note-test");
+});
+
+test("workspace validation rejects malformed and dangling link, reference, and pin IDs before publication", () => {
+  const testCases = [
+    [/ link must be a safe identifier/, (entry) => { entry.links = ["bad/target"]; }],
+    [/refers to unknown article "missing-link"/, (entry) => { entry.links = ["missing-link"]; }],
+    [/field "Nearby sample" must be a safe identifier/, (entry) => { entry.values["demo-related"] = "bad/target"; }],
+    [/refers to unknown article "missing-reference"/, (entry) => { entry.values["demo-related"] = "missing-reference"; }],
+    [/Map pin 1 article ID must be a safe identifier/, (_entry, pin) => { pin.articleId = "bad/target"; }],
+    [/Map pin 1 links to an unknown article/, (_entry, pin) => { pin.articleId = "missing-pin"; }],
+  ];
+  for (const [error, introduceBrokenId] of testCases) {
+    const fixture = structuredClone(mapDemo);
+    const location = fixture.articles.find(({ id }) => id === "sample-site-a");
+    location.editorial = { status: "draft" };
+    introduceBrokenId(location, fixture.map.pins[0]);
+    assert.throws(() => WikiModel.validateWorkspace(fixture), error);
+    assert.throws(() => WikiModel.forReader(fixture), error);
+  }
+});
+
+test("retiring the last pinned article leaves an empty map that can still be published", () => {
+  const fixture = structuredClone(mapDemo);
+  const [lastPin] = fixture.map.pins;
+  fixture.map.pins = [lastPin];
+  const source = fixture.articles.find(({ id }) => id === "sample-site-b");
+  source.links = [lastPin.articleId];
+  const workspace = WikiModel.validateWorkspace(fixture);
+
+  const remaining = WikiRetire.remove(workspace, lastPin.articleId);
+  const reader = WikiModel.forReader(remaining);
+  assert.equal(reader.map.pins.length, 0);
+  assert.equal(reader.map.image, fixture.map.image);
+  assert.equal(reader.articles.some(({ id }) => id === lastPin.articleId), false);
+  const publicSource = reader.articles.find(({ id }) => id === source.id);
+  assert.equal(publicSource.links.length, 0);
+  assert.equal(Object.hasOwn(publicSource.values, "demo-related"), false);
+  assert.equal(workspace.map.pins[0].articleId, lastPin.articleId);
 });
 
 test("chronology keeps source wording and rejects reversed bounds", () => {

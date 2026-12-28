@@ -7,6 +7,8 @@ const WikiModel = (() => {
   const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
   const MAX_WORKSPACE_MEDIA_BYTES = 10 * 1024 * 1024;
   const DEFAULT_APPEARANCE = { introduction: "", theme: "paper", background: "grain" };
+  const INLINE_LINK = /\[\[article:([A-Za-z0-9_-]{1,128})(?:\|([^\[\]\r\n]*))?\]\]/g;
+  const UNAVAILABLE_LINK = "[…]";
 
   function createId() {
     const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
@@ -198,7 +200,18 @@ const WikiModel = (() => {
         links.add(value);
       }
     }
+    for (const [, targetId] of inlineLinks(article.body)) links.add(targetId);
     return [...links];
+  }
+
+  function inlineLinks(text) {
+    return text.matchAll(INLINE_LINK);
+  }
+
+  function removeInlineLinks(text, shouldRemove) {
+    return text.replace(INLINE_LINK, (markup, targetId) =>
+      shouldRemove(targetId) ? UNAVAILABLE_LINK : markup,
+    );
   }
 
   function normalizeAppearance(input) {
@@ -362,7 +375,7 @@ const WikiModel = (() => {
         typeId: article.typeId,
         title: article.title,
         summary: article.summary,
-        body: article.body,
+        body: removeInlineLinks(article.body, (id) => !publicIds.has(id)),
         aliases: article.aliases,
         links: article.links.filter((id) => publicIds.has(id)),
         values: Object.fromEntries(Object.entries(article.values).filter(([id, value]) =>
@@ -378,6 +391,6 @@ const WikiModel = (() => {
 
   return {
     MAX_MAP_BYTES, MAX_MAP_PINS, MAX_ARTICLE_MEDIA, MAX_MEDIA_BYTES, createId, createWorkspace,
-    validateWorkspace, getOutgoing, getBacklinks, forReader,
+    UNAVAILABLE_LINK, validateWorkspace, getOutgoing, getBacklinks, forReader, inlineLinks, removeInlineLinks,
   };
 })();

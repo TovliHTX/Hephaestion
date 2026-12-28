@@ -71,6 +71,7 @@ const WikiHome = (() => {
         </section>
         ${WikiMap.renderWidget(workspace, { html })}
       </div>
+      ${WikiGlance.render(workspace, { html })}
     </div>`;
   }
 
@@ -84,19 +85,26 @@ const WikiHome = (() => {
     const types = new Map(workspace.types.map((type) => [type.id, type]));
     let active = null;
 
-    rail.addEventListener("click", (event) => {
-      const trigger = event.target.closest("[data-codex-category]");
-      if (!trigger) return;
-      const category = categories.get(trigger.dataset.codexCategory);
-      if (!category) return;
-
+    function showCategory(trigger) {
+      const category = categories.get(trigger?.dataset.codexCategory);
       active?.setAttribute("aria-expanded", "false");
-      active = trigger === active ? null : trigger;
+      active = category ? trigger : null;
       active?.setAttribute("aria-expanded", "true");
       widgets.toggleAttribute("data-codex-expanded", Boolean(active));
       content.hidden = !active;
       content.innerHTML = active ? renderCategory(workspace, types, category, options) : "";
+    }
+
+    rail.addEventListener("click", (event) => {
+      const trigger = event.target.closest("[data-codex-category]");
+      if (trigger) showCategory(trigger === active ? null : trigger);
     });
+
+    if (options.activeCategory) {
+      const trigger = [...rail.querySelectorAll("[data-codex-category]")]
+        .find((button) => button.dataset.codexCategory === options.activeCategory);
+      showCategory(trigger);
+    }
   }
 
   return { render, mount };

@@ -1,5 +1,21 @@
 .wiki-timeline .timeline-group { margin-block-start: 1.65rem; }
 
+.timeline-filters {
+  display: grid;
+  gap: .75rem;
+  max-inline-size: 46rem;
+  padding-block: .95rem;
+  border-block: 1px solid var(--line);
+}
+
+.timeline-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.timeline-group [data-timeline-status] { margin-block-start: .4rem; }
+
 .timeline-entries {
   margin: .65rem 0 0;
   padding: 0;
@@ -30,6 +46,8 @@
 .timeline-entry p { margin-block-start: .4rem; }
 
 @media (max-width: 540px) {
+  .timeline-filter-fields { grid-template-columns: minmax(0, 1fr); }
+
   .timeline-entries li {
     grid-template-columns: minmax(0, 1fr);
     gap: .35rem;
