@@ -109,6 +109,7 @@ const WikiArticleView = (() => {
         ${article.summary.trim() ? `<p class="article-summary">${html(article.summary)}</p>` : ""}
         ${authoring ? `<div class="actions">
           <button type="button" class="secondary" data-action="edit-article" data-id="${html(article.id)}">Edit article</button>
+          <button type="button" class="secondary" data-action="review-removal" data-id="${html(article.id)}">Review removal</button>
         </div>` : ""}
       </header>
       ${renderOutline(outline, html, sectionHref)}

@@ -190,7 +190,7 @@
 
   function renderView(focus) {
     const { route, id, query, section, mapLocation, pinIndex } = currentRoute();
-    const article = (route === "article" || (authoring && route === "edit"))
+    const article = (route === "article" || (authoring && (route === "edit" || route === "retire")))
       ? workspace.articles.find((entry) => entry.id === id)
       : null;
     if (route === "article" && article && article === renderedArticle && pinIndex === renderedArticlePin) {
@@ -213,6 +213,7 @@
     if (authoring && typeFilter) setDirectoryType(route === "directory" ? type?.id ?? "" : typeFilter.value);
     if (route === "directory") search.value = query;
     if (route === "article" && article) renderArticle(article, pinIndex);
+    else if (authoring && route === "retire" && article) renderRemovalReview(article.id, pinIndex);
     else if (authoring && route === "edit" && article) renderArticleEditor(article);
     else if (authoring && route === "new") renderArticleEditor(null);
     else if (authoring && route === "types") renderTypes();
@@ -326,6 +327,33 @@
     });
   }
 
+  function renderRemovalReview(articleId, pinIndex) {
+    const { target, inbound, pinCount } = WikiRetire.review(workspace, articleId);
+    const items = [...inbound].sort((a, b) => a.article.title.localeCompare(b.article.title)).map(({ article, linked, fields }) => {
+      const references = fields.map((field) => html(field.name)).join(", ");
+      return `<li>
+        ${relatedLink(article)}
+        <ul>
+          ${linked ? "<li>Ordinary article link</li>" : ""}
+          ${references ? `<li>Reference ${fields.length === 1 ? "field" : "fields"} ${references}</li>` : ""}
+        </ul>
+      </li>`;
+    }).join("");
+
+    view.innerHTML = `<section class="panel" aria-labelledby="removal-title">
+      <h1 id="removal-title">Review removal</h1>
+      <p>Remove <strong>${html(target.title)}</strong> from this workspace?</p>
+      <h2>Articles affected</h2>
+      ${items ? `<ul class="link-list">${items}</ul>` : '<p class="muted">No other articles link to this entry.</p>'}
+      <p>${pinCount} linked map ${pinCount === 1 ? "pin" : "pins"} will be removed.</p>
+      <p class="muted">Save an author copy or publish a reader copy to carry this change forward.</p>
+      <div class="actions">
+        <button type="button" class="danger" data-action="confirm-removal" data-id="${html(articleId)}">Remove article</button>
+        <a class="button secondary" href="${html(articleHash(articleId, "", pinIndex))}">Cancel</a>
+      </div>
+    </section>`;
+  }
+
   function articlesById(ids) {
     const wanted = new Set(ids);
     return workspace.articles.filter((article) => wanted.has(article.id));
@@ -361,6 +389,46 @@
     ).join("");
   }
 
+  function sectionStarters(form) {
+    return WikiTemplates.forType(workspaceType(form.elements.typeId.value))?.sections ?? [];
+  }
+
+  function updateInsertStartersButton(form) {
+    const insertButton = form.querySelector('[data-action="insert-section-starters"]');
+    if (insertButton) insertButton.disabled = Boolean(form.elements.body.value.trim());
+  }
+
+  function renderSectionStarters(form) {
+    const host = form.querySelector("[data-section-starters]");
+    const sections = sectionStarters(form);
+    host.hidden = !sections.length;
+    if (!sections.length) {
+      host.replaceChildren();
+      return;
+    }
+
+    const isOpen = host.querySelector("details")?.open;
+    const items = sections.map(({ title, prompt }) => `<li><strong>${html(title)}</strong> <span class="muted">${html(prompt)}</span></li>`).join("");
+    host.innerHTML = `<details${isOpen ? " open" : ""}>
+      <summary>Section starters</summary>
+      <ul class="link-list">${items}</ul>
+      <button type="button" class="secondary" data-action="insert-section-starters" aria-describedby="section-starters-hint">Insert section starters</button>
+      <p id="section-starters-hint" class="muted">Available for an empty body. Inserts headings for you to fill in.</p>
+    </details>`;
+    updateInsertStartersButton(form);
+  }
+
+  function insertSectionStarters(form) {
+    const body = form.elements.body;
+    if (body.value.trim()) return;
+    const sections = sectionStarters(form);
+    if (!sections.length) return;
+    body.value = `${sections.map(({ level, title }) => `${"#".repeat(level)} ${title}`).join("\n\n")}\n`;
+    updateInsertStartersButton(form);
+    setEditorChanged(true);
+    body.focus();
+  }
+
   function editLinkRow(article) {
     return `<li data-target="${article.id}">
       <span>${html(article.title)} <small class="muted">${html(workspaceType(article.typeId).name)}</small></span>
@@ -389,6 +457,7 @@
         <div class="form-row"><label for="article-body">Body</label>
           <p id="body-heading-hint" class="muted">Start a line with <code>## Heading</code> or <code>### Subheading</code>. For deeper sections, use up to six <code>#</code> characters.</p>
           <textarea id="article-body" name="body" rows="9" aria-describedby="body-heading-hint">\n${html(article?.body ?? "")}</textarea></div>
+        <div data-section-starters></div>
         <div data-article-media-editor></div>
         <div id="article-fields"></div>
         <div class="form-row">
@@ -414,10 +483,13 @@
     const drafts = new Map([[typeId, article?.values ?? {}]]);
     let currentTypeId = typeId;
     updateArticleFields(form, typeId, drafts.get(typeId));
+    renderSectionStarters(form);
+    form.elements.body.addEventListener("input", () => updateInsertStartersButton(form));
     form.elements.typeId.addEventListener("change", () => {
       drafts.set(currentTypeId, readFields(form));
       currentTypeId = form.elements.typeId.value;
       updateArticleFields(form, currentTypeId, drafts.get(currentTypeId) ?? {});
+      renderSectionStarters(form);
     });
   }
 
@@ -593,6 +665,21 @@
     switch (action) {
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
+      case "review-removal": {
+        const { pinIndex } = currentRoute();
+        navigate(`#retire/${id}${pinIndex === null ? "" : `?${new URLSearchParams({ pin: pinIndex })}`}`);
+        break;
+      }
+      case "confirm-removal": {
+        const route = currentRoute();
+        if (route.route !== "retire" || route.id !== id) return;
+        try {
+          commitChange(WikiRetire.remove(workspace, id), "#directory", "Article removed from the open workspace. Save an author copy to keep your changes.");
+        } catch (error) {
+          announce(error.message);
+        }
+        break;
+      }
       case "edit-map": navigate("#map-edit"); break;
       case "cancel-article": navigate(id ? articleHash(id) : "#directory", true); break;
       case "manage-types": navigate("#types"); break;
@@ -601,6 +688,7 @@
       case "save-html": downloadWorkspace("author"); break;
       case "publish-reader": downloadWorkspace("reader"); break;
       case "export-json": downloadWorkspace("json"); break;
+      case "insert-section-starters": insertSectionStarters(button.form); break;
       case "add-link": addLink(button); break;
       case "add-field": addField(button); break;
       case "remove-link": {

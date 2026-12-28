@@ -14,16 +14,19 @@
 
 .map-detail-pane {
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: .35rem;
-  background: var(--surface);
+  padding: .35rem .45rem .35rem 0;
   overflow-wrap: anywhere;
 }
 
 .map-detail-heading { position: relative; padding-inline-end: 2rem; }
-.map-detail-heading h2 { margin-top: .3rem; font-size: 1.55rem; }
+.map-detail-heading h2 { font-size: 1.55rem; }
 .map-detail-heading a { scroll-margin-top: calc(var(--wiki-header-height, 5rem) + 1rem); }
+[data-map-detail-title] { color: var(--ink); font-weight: 700; text-decoration: none; }
+.map-detail-heading [data-map-detail-title]:hover { color: var(--accent-dark); }
+.map-detail-heading [data-map-detail-title]:focus-visible { outline-offset: .12rem; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .map-detail-heading [data-map-detail-title]:hover { animation: title-glow 900ms ease-out forwards; }
+}
 .map-detail-close {
   position: absolute;
   inset: -.2rem -.2rem auto auto;
@@ -118,8 +121,23 @@
 
 .map-pin:hover .map-pin-number,
 .map-pin:focus-visible .map-pin-number { background: var(--accent); }
-.map-pin[aria-current="location"] .map-pin-number {
+.map-pin[aria-current="location"] .map-pin-number,
+.map-cluster-trigger[data-map-cluster-selected] .map-pin-number {
   box-shadow: 0 0 0 2px var(--accent-dark), 0 0 0 4px var(--surface);
+}
+
+.map-cluster-trigger,
+.map-cluster-trigger:hover {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.map-cluster-trigger .map-pin-number {
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  box-shadow: .16rem .13rem 0 var(--accent-dark), 0 0 0 1px var(--accent-dark);
 }
 
 .map-lore-card {
@@ -134,6 +152,39 @@
   background: var(--surface);
   box-shadow: 0 .3rem 1rem #1114;
 }
+
+.map-cluster-chooser {
+  position: absolute;
+  z-index: 5;
+  width: 17rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--surface);
+  box-shadow: 0 .3rem 1rem #1114;
+}
+
+.map-cluster-chooser header { min-height: 2.75rem; padding: .75rem 3rem .4rem .6rem; }
+.map-cluster-chooser h3 { font-size: 1.05rem; }
+.map-cluster-chooser [data-map-cluster-close] { width: 2.25rem; min-height: 2.25rem; }
+.map-cluster-chooser ul { min-height: 0; margin: 0; padding: .15rem; overflow: auto; list-style: none; }
+.map-cluster-chooser li a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  gap: .55rem;
+  padding: .35rem .5rem;
+  border-radius: .25rem;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.map-cluster-chooser li a:hover,
+.map-cluster-chooser li a[aria-current] { background: var(--tint); }
+.map-cluster-chooser li a:focus-visible { outline-offset: -.15rem; }
+.map-cluster-choice-number { flex: 0 0 1.5rem; color: var(--muted); text-align: center; }
 
 .map-lore-content {
   position: relative;

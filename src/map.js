@@ -113,7 +113,6 @@ const WikiMap = (() => {
 
   function renderDetailPane(summary, articleId, pinIndex, html) {
     return `<div class="map-detail-heading">
-      <p class="eyebrow">${html(summary.type)}</p>
       <h2><a data-map-detail-title href="#article/${html(articleId)}?pin=${html(pinIndex)}">${html(summary.title)}</a></h2>
       <a class="map-detail-close" href="#map" aria-label="Close location details">×</a>
     </div>
@@ -121,25 +120,73 @@ const WikiMap = (() => {
     ${renderFacts(summary.facts.slice(0, 8), html, false)}`;
   }
 
+  function overlappingPins(pins, map, stage) {
+    if (pins.length < 2) return [];
+    const { width, height } = stage.getBoundingClientRect();
+    if (!width || !height) return [];
+
+    const pinSize = getComputedStyle(pins[0]);
+    const hitWidth = parseFloat(pinSize.width) || 44;
+    const hitHeight = parseFloat(pinSize.height) || 44;
+    const points = pins.map((pin) => map.pins[Number(pin.dataset.mapPinIndex)]);
+    const parents = pins.map((_, index) => index);
+
+    function root(index) {
+      while (parents[index] !== index) {
+        parents[index] = parents[parents[index]];
+        index = parents[index];
+      }
+      return index;
+    }
+
+    for (let left = 0; left < points.length; left += 1) {
+      for (let right = left + 1; right < points.length; right += 1) {
+        const x = Math.abs(points[left].x - points[right].x) * width;
+        const y = Math.abs(points[left].y - points[right].y) * height;
+        if (x < hitWidth && y < hitHeight) parents[root(right)] = root(left);
+      }
+    }
+
+    const groups = new Map();
+    pins.forEach((pin, index) => {
+      const key = root(index);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(pin);
+    });
+    return [...groups.values()].filter((group) => group.length > 1);
+  }
+
   function mountReader(view, workspace, { html }) {
     const pane = view.querySelector("[data-map-pane]");
     if (!pane) return null;
     const pins = [...view.querySelectorAll("[data-map-pin]")];
+    const stage = view.querySelector(".map-stage");
+    const frame = stage.closest(".map-frame");
     const dwell = 1500;
     const crossingGrace = 155;
     const articles = new Map(workspace.articles.map((article) => [article.id, article]));
     let active = null;
     let selected = null;
+    let chooser = null;
     let resizeFrame = 0;
     let restoringFocus = false;
+    let clusterSignature = "";
+    const clusterEntries = new Map();
+    const clusterForPin = new Map();
 
     function contains(state, target) {
-      return target instanceof Node && (state.pin.contains(target) || state.card.contains(target));
+      return target instanceof Node && (state.anchor.contains(target) || state.card.contains(target));
+    }
+
+    function preventFocusPreview(node) {
+      restoringFocus = true;
+      node.focus({ preventScroll: true });
+      restoringFocus = false;
     }
 
     function dismiss(restoreFocus = false) {
       if (!active) return;
-      const { pin, card, latchTimer, leaveTimer } = active;
+      const { pin, anchor, card, latchTimer, leaveTimer } = active;
       const shouldRestore = restoreFocus && card.contains(document.activeElement);
       active = null;
       clearTimeout(latchTimer);
@@ -147,27 +194,24 @@ const WikiMap = (() => {
       card.remove();
       pin.removeAttribute("aria-expanded");
       pin.removeAttribute("aria-controls");
-      if (shouldRestore && pin.isConnected) {
-        restoringFocus = true;
-        pin.focus({ preventScroll: true });
-        restoringFocus = false;
-      }
+      if (shouldRestore && anchor.isConnected) preventFocusPreview(anchor);
     }
 
-    function positionCard() {
-      if (!active) return;
-      const { card, frame, pin, stage } = active;
+    function positionPopover(card, anchor) {
       const viewport = document.documentElement;
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
       const bounds = frame.getBoundingClientRect();
-      const pinRect = pin.getBoundingClientRect();
+      const pinRect = anchor.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const gap = 6;
+      const isChooser = card.hasAttribute("data-map-cluster-chooser");
       const left = Math.max(bounds.left + gap, gap);
       const right = Math.min(bounds.right - gap, viewport.clientWidth - gap);
-      const top = Math.max(bounds.top + gap, sticky + gap);
-      const bottom = Math.min(bounds.bottom - gap, viewport.clientHeight - gap);
-      card.hidden = right <= left || bottom <= top;
+      const top = isChooser ? sticky + gap : Math.max(bounds.top + gap, sticky + gap);
+      const bottom = isChooser ? viewport.clientHeight - gap
+        : Math.min(bounds.bottom - gap, viewport.clientHeight - gap);
+      card.hidden = right <= left || bottom <= top
+        || bounds.bottom < sticky || bounds.top > viewport.clientHeight;
       if (card.hidden) return;
 
       card.style.maxWidth = `${right - left}px`;
@@ -187,7 +231,7 @@ const WikiMap = (() => {
         const below = bottom - pinRect.bottom - gap;
         const placeBelow = below >= card.offsetHeight || below >= above;
         const room = placeBelow ? below : above;
-        if (room >= 72) card.style.maxHeight = `${room}px`;
+        if (room >= (isChooser ? 110 : 72)) card.style.maxHeight = `${room}px`;
         x = clamp(pinRect.left + (pinRect.width - width) / 2, left, right - width);
         const height = card.offsetHeight;
         y = clamp(placeBelow ? pinRect.bottom + gap : pinRect.top - gap - height, top, bottom - height);
@@ -198,11 +242,121 @@ const WikiMap = (() => {
     }
 
     function queuePosition() {
-      if (!active || resizeFrame) return;
+      if ((!active && !chooser) || resizeFrame) return;
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = 0;
-        positionCard();
+        if (active) positionPopover(active.card, active.anchor);
+        if (chooser) positionPopover(chooser.panel, chooser.trigger);
       });
+    }
+
+    function closeChooser(restoreFocus = false) {
+      if (!chooser) return;
+      const { panel, trigger } = chooser;
+      chooser = null;
+      panel.remove();
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.removeAttribute("aria-controls");
+      if (restoreFocus && trigger.isConnected) preventFocusPreview(trigger);
+    }
+
+    function showChooser(trigger) {
+      if (chooser?.trigger === trigger) {
+        closeChooser(true);
+        return;
+      }
+      const group = clusterEntries.get(trigger);
+      if (!group) return;
+      closeChooser();
+      dismiss();
+      const panel = document.createElement("section");
+      panel.id = "map-cluster-chooser";
+      panel.className = "map-cluster-chooser";
+      panel.dataset.mapClusterChooser = "";
+      panel.setAttribute("aria-labelledby", "map-cluster-title");
+      const entries = group.map((pin) => {
+        const number = Number(pin.dataset.mapPinIndex) + 1;
+        const title = articles.get(pin.dataset.mapPin).title;
+        return `<li><a data-map-cluster-choice="${number - 1}" href="${html(pin.getAttribute("href"))}"
+          ${pin === selected ? 'aria-current="location"' : ""}>
+          <span class="map-cluster-choice-number">${number}</span><span>${html(title)}</span>
+        </a></li>`;
+      }).join("");
+      panel.innerHTML = `<header><h3 id="map-cluster-title">Overlapping pins</h3>
+        <button type="button" class="map-lore-close secondary" data-map-cluster-close
+          aria-label="Close pin chooser">×</button></header>
+        <ul>${entries}</ul>`;
+      stage.append(panel);
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.setAttribute("aria-controls", panel.id);
+      chooser = { panel, trigger };
+      positionPopover(panel, trigger);
+      panel.querySelector("[data-map-cluster-choice]").focus({ preventScroll: true });
+    }
+
+    function markSelectedCluster() {
+      for (const [trigger, group] of clusterEntries) {
+        trigger.toggleAttribute("data-map-cluster-selected", group.includes(selected));
+      }
+    }
+
+    function refreshClusters() {
+      const groups = overlappingPins(pins, workspace.map, stage);
+      const signature = groups.map((group) => group.map((pin) => pin.dataset.mapPinIndex).join("-")).join(",");
+      if (signature === clusterSignature) return;
+      clusterSignature = signature;
+      const focused = document.activeElement;
+      const previousGroup = clusterEntries.get(focused)
+        ?? (chooser?.panel.contains(focused) ? clusterEntries.get(chooser.trigger) : null);
+      const focusedPin = previousGroup?.[0] ?? (pins.includes(focused) ? focused : null);
+      closeChooser();
+      for (const trigger of clusterEntries.keys()) trigger.remove();
+      clusterEntries.clear();
+      clusterForPin.clear();
+
+      for (const group of groups) {
+        const original = group[0];
+        const point = workspace.map.pins[Number(original.dataset.mapPinIndex)];
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "map-pin map-cluster-trigger";
+        trigger.dataset.mapCluster = "";
+        trigger.style.cssText = markerStyle(point.x, point.y);
+        const near = articles.get(original.dataset.mapPin).title;
+        trigger.setAttribute("aria-label", `Choose among ${group.length} overlapping map pins near ${near}`);
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.innerHTML = `<span class="map-pin-number" aria-hidden="true">+${group.length}</span>`;
+        for (const pin of group) clusterForPin.set(pin, trigger);
+        stage.append(trigger);
+        clusterEntries.set(trigger, group);
+      }
+      for (const pin of pins) pin.hidden = clusterForPin.has(pin);
+      markSelectedCluster();
+
+      if (active) {
+        const { pin, card } = active;
+        const anchor = clusterForPin.get(pin) ?? pin;
+        if (anchor !== active.anchor) {
+          active.anchor = anchor;
+          anchor.insertAdjacentElement("afterend", card);
+        }
+        if (anchor === pin) {
+          pin.setAttribute("aria-controls", card.id);
+          pin.setAttribute("aria-expanded", "true");
+        } else {
+          pin.removeAttribute("aria-controls");
+          pin.removeAttribute("aria-expanded");
+        }
+      }
+      if (focusedPin) {
+        const nextFocus = clusterForPin.get(focusedPin) ?? focusedPin;
+        if (nextFocus !== focused) preventFocusPreview(nextFocus);
+      }
+    }
+
+    function geometryChanged() {
+      refreshClusters();
+      queuePosition();
     }
 
     function latch(state) {
@@ -219,9 +373,7 @@ const WikiMap = (() => {
       }
       const article = articles.get(pin.dataset.mapPin);
       if (!article) return;
-      const frame = pin.closest(".map-frame");
-      const stage = pin.closest(".map-stage");
-      if (!frame || !stage) return;
+      const anchor = clusterForPin.get(pin) ?? pin;
       dismiss();
 
       const card = document.createElement("section");
@@ -232,13 +384,15 @@ const WikiMap = (() => {
       card.setAttribute("aria-labelledby", "map-lore-title");
       card.style.setProperty("--map-lore-dwell", `${dwell}ms`);
       card.innerHTML = renderPreviewCard(WikiArticle.summary(workspace, article), html);
-      pin.insertAdjacentElement("afterend", card);
-      pin.setAttribute("aria-controls", card.id);
-      pin.setAttribute("aria-expanded", "true");
+      anchor.insertAdjacentElement("afterend", card);
+      if (anchor === pin) {
+        pin.setAttribute("aria-controls", card.id);
+        pin.setAttribute("aria-expanded", "true");
+      }
 
-      const state = { pin, card, frame, stage, pointerInside: false, latchTimer: 0, leaveTimer: 0 };
+      const state = { pin, anchor, card, pointerInside: false, latchTimer: 0, leaveTimer: 0 };
       active = state;
-      positionCard();
+      positionPopover(card, anchor);
       if (keepOpen) {
         latch(state);
         return;
@@ -254,6 +408,7 @@ const WikiMap = (() => {
     }
 
     function select(location, index, focus = false) {
+      closeChooser();
       const matching = pins.filter((pin) => pin.dataset.mapPin === location);
       const pin = matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0];
       if (pin !== selected) {
@@ -270,6 +425,8 @@ const WikiMap = (() => {
           pane.replaceChildren();
         }
       }
+      refreshClusters();
+      markSelectedCluster();
       if (!pin) {
         dismiss();
         if (focus) view.focus({ preventScroll: true });
@@ -301,7 +458,7 @@ const WikiMap = (() => {
     function pointerOver(event) {
       if (event.pointerType === "touch") return;
       const pin = event.target.closest("[data-map-pin]");
-      if (pin) show(pin);
+      if (pin && !chooser) show(pin);
       if (!active || !contains(active, event.target)) return;
       active.pointerInside = true;
       enterPreview(active);
@@ -316,7 +473,7 @@ const WikiMap = (() => {
 
     function focusIn(event) {
       const pin = event.target.closest("[data-map-pin]");
-      if (pin && !restoringFocus) show(pin);
+      if (pin && !restoringFocus && !chooser) show(pin);
       if (active && contains(active, event.target)) enterPreview(active);
     }
 
@@ -327,16 +484,32 @@ const WikiMap = (() => {
     }
 
     function click(event) {
+      const cluster = event.target.closest("[data-map-cluster]");
+      if (cluster) {
+        showChooser(cluster);
+        return;
+      }
+      if (event.target.closest("[data-map-cluster-close]")) {
+        closeChooser(true);
+        return;
+      }
+      if (chooser && !chooser.panel.contains(event.target)) closeChooser();
       if (!active) return;
       if (event.target.closest("[data-map-lore-close]")) {
         dismiss(true);
-      } else if (active.frame.contains(event.target) && !contains(active, event.target)) {
+      } else if (frame.contains(event.target) && !contains(active, event.target)) {
         dismiss();
       }
     }
 
     function keydown(event) {
-      if (event.key !== "Escape" || !active) return;
+      if (event.key !== "Escape") return;
+      if (chooser) {
+        if (chooser.panel.contains(event.target)) event.preventDefault();
+        closeChooser(true);
+        return;
+      }
+      if (!active) return;
       if (contains(active, event.target)) event.preventDefault();
       dismiss(true);
     }
@@ -346,22 +519,30 @@ const WikiMap = (() => {
     view.addEventListener("focusin", focusIn);
     view.addEventListener("focusout", focusOut);
     view.addEventListener("click", click);
-    view.addEventListener("load", queuePosition, true);
+    view.addEventListener("load", geometryChanged, true);
     document.addEventListener("keydown", keydown);
-    window.addEventListener("resize", queuePosition);
+    window.addEventListener("resize", geometryChanged);
     window.addEventListener("scroll", queuePosition, { passive: true });
+    const geometry = new ResizeObserver(geometryChanged);
+    geometry.observe(stage);
+    refreshClusters();
 
     function dispose() {
+      closeChooser();
       dismiss();
       cancelAnimationFrame(resizeFrame);
+      geometry.disconnect();
+      for (const trigger of clusterEntries.keys()) trigger.remove();
+      for (const pin of pins) pin.hidden = false;
+      selected?.removeAttribute("aria-current");
       view.removeEventListener("pointerover", pointerOver);
       view.removeEventListener("pointerout", pointerOut);
       view.removeEventListener("focusin", focusIn);
       view.removeEventListener("focusout", focusOut);
       view.removeEventListener("click", click);
-      view.removeEventListener("load", queuePosition, true);
+      view.removeEventListener("load", geometryChanged, true);
       document.removeEventListener("keydown", keydown);
-      window.removeEventListener("resize", queuePosition);
+      window.removeEventListener("resize", geometryChanged);
       window.removeEventListener("scroll", queuePosition);
     }
 
@@ -408,7 +589,7 @@ const WikiMap = (() => {
           <label for="map-upload">Map image</label>
           <input id="map-upload" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
             aria-describedby="map-upload-hint">
-          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Pins retain their positions when you replace the image.</p>
+          <p id="map-upload-hint" class="muted">PNG, JPEG, or WebP up to 3 MB. Replacing the image keeps each pin’s percentage position. Check the preview and remove or re-add pins that no longer line up before applying changes.</p>
         </div>
         <div class="form-row">
           <label for="map-alt">Map description</label>

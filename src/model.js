@@ -20,9 +20,7 @@ const WikiModel = (() => {
       title: name(title, "Workspace title"),
       appearance: { ...DEFAULT_APPEARANCE },
       map: null,
-      types: ["Location", "Character", "Event", "Faction"].map((name) => ({
-        id: name.toLowerCase(), name, fields: [],
-      })),
+      types: WikiTemplates.createTypes(),
       articles: [],
     };
   }

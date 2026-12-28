@@ -18,6 +18,11 @@ session. Keep that snapshot or export JSON for backup. **Publish reader
 copy** downloads a separate HTML file for reading and sharing. Both editions
 work offline.
 
+Use **Review removal** on an article before retiring it. The review lists
+the articles, reference fields, and map pins that would be affected.
+Confirming removes those references from the open workspace. Existing saved
+copies stay available.
+
 ## Map and pins
 
 The homepage uses a placeholder in workspaces without a map. In the author
@@ -36,6 +41,7 @@ preview. Once the bar fills, the card stays until you hover over another
 pin, click elsewhere on the map, or use **×**. Click a pin to open its detail
 pane, then click the location name to read the article. Click the article's
 mini map to return to the same pin and reopen both the card and pane.
+Where pins overlap, choose a location from the temporary map picker.
 
 ## Article layout
 
@@ -44,6 +50,10 @@ Use `## Heading` in the article body for a major section and
 deeper levels. These headings appear in the left-hand article outline.
 The infobox uses the populated fields from the article's type, including
 references to other articles.
+
+The four standard types include optional fields and a **Section starters**
+guide in the author editor. Insert those headings into an empty body, or
+write your own outline. Existing text stays in place.
 
 ### Article images
 
@@ -77,3 +87,8 @@ breaks. Older backups without this object use the defaults shown above.
 The standalone HTML is built from `src/` using Node.js. After changing a
 source file, run `node scripts/build.mjs` to regenerate the reader, author, and
 demo files.
+
+Run `npm ci` and `npm test` with Node.js 22 or newer to check the generated
+files and run the offline browser suite. The tests use an installed Chrome,
+Edge, or Chromium. If the executable is in a custom location, set
+`HEPHASTION_BROWSER` to its path. The HTML files require no test dependencies.

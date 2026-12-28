@@ -1,15 +1,17 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { articleTemplates } from "./article-templates.mjs";
 import { alerionPreview, mapDemo } from "./map-demo.mjs";
 
 const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
 const [shell, mapStyles, articleStyles, mediaStyles, ...scripts] = await Promise.all(
-  ["shell.html", "map.css", "article.css", "media.css", "model.js", "article.js", "media.js", "article-view.js",
-    "offline.js", "map.js", "home.js", "app.js"].map(
+  ["shell.html", "map.css", "article.css", "media.css", "templates.js", "model.js", "article.js", "media.js",
+    "article-view.js", "offline.js", "map.js", "home.js", "retire.js", "app.js"].map(
     (name) => readFile(new URL(name, source), "utf8"),
   ),
 );
-const script = scripts.join("\n\n");
+const presetData = JSON.stringify(articleTemplates).replace(/</g, "\\u003c");
+const script = [`const WIKI_ARTICLE_TEMPLATES = ${presetData};`, ...scripts].join("\n\n");
 
 if (/<\/script[\s/>]/i.test(script)) {
   throw new Error("Inline JavaScript cannot contain a literal closing script tag.");
