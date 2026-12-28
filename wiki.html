@@ -138,33 +138,6 @@
       overflow-wrap: anywhere;
     }
 
-    .landing {
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(17rem, .9fr);
-      align-items: center;
-      gap: clamp(2.5rem, 8vw, 8rem);
-      width: min(100%, 62rem);
-      margin-inline: auto;
-      padding-block: clamp(3.5rem, 12vh, 8.25rem);
-    }
-    .landing-intro { display: grid; gap: 1rem; }
-    .landing-intro h1 { max-width: 12ch; }
-    .landing-intro p { max-width: 40ch; color: var(--muted); font-size: 1.08rem; }
-    .landing-form {
-      display: grid;
-      gap: 1.1rem;
-      padding: clamp(1.2rem, 3vw, 2rem);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: .5rem;
-    }
-    .landing-form > .separator {
-      border: 0;
-      border-top: 1px solid var(--line);
-      margin: .1rem 0 0;
-    }
-    .landing-form > button { justify-self: start; }
-
     .workspace-shell { padding-block: 1.1rem 3rem; }
     .toolbar {
       display: flex;
@@ -259,7 +232,6 @@
     .error { color: var(--danger); }
 
     @media (max-width: 720px) {
-      .landing { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 2.35rem; }
       .workspace-grid { grid-template-columns: minmax(0, 1fr); }
       .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -284,23 +256,6 @@
   <div class="page-width">
     <div id="notice" role="status"></div>
     <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
-    <section id="home" class="landing" aria-labelledby="home-title">
-      <div class="landing-intro">
-        <h1 id="home-title">Your lore wiki</h1>
-        <p>Create an offline workspace for your setting. Write entries, define your own article types, and link related lore.</p>
-      </div>
-      <form id="new-workspace" class="landing-form">
-        <h2>Start a workspace</h2>
-        <div class="form-row">
-          <label for="workspace-title">Workspace name</label>
-          <input id="workspace-title" name="title" type="text" maxlength="120" autocomplete="off" required>
-        </div>
-        <button type="submit">Create workspace</button>
-        <hr class="separator">
-        <button type="button" class="secondary" data-action="open-import">Import JSON backup</button>
-      </form>
-    </section>
-
     <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
       <div class="toolbar">
         <div class="actions">
@@ -311,7 +266,6 @@
           <button type="button" class="secondary" data-action="save-html">Download wiki</button>
           <button type="button" class="secondary" data-action="export-json">Export JSON</button>
           <button type="button" class="secondary" data-action="open-import">Import JSON</button>
-          <button type="button" class="secondary" data-action="go-home">Home</button>
         </div>
       </div>
       <div class="workspace-grid">
@@ -621,7 +575,7 @@ const WikiOffline = (() => {
 (() => {
   "use strict";
 
-  const home = document.getElementById("home");
+  const SETTING_TITLE = "Continent of Alerion";
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
@@ -631,7 +585,6 @@ const WikiOffline = (() => {
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
-  const workspaceForm = document.getElementById("new-workspace");
 
   let workspace = null;
   let hasUndownloadedChanges = false;
@@ -667,10 +620,8 @@ const WikiOffline = (() => {
   }
 
   function updateStatus() {
-    workspaceName.textContent = workspace?.title ?? "";
-    workspaceStatus.textContent = hasUndownloadedChanges
-      ? "Undownloaded changes"
-      : workspace ? "Workspace open" : "";
+    workspaceName.textContent = workspace.title;
+    workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
   }
 
   function warnOnUnload(event) {
@@ -694,9 +645,9 @@ const WikiOffline = (() => {
     return !hasEditorChanges || window.confirm("Discard the unapplied changes in this editor?");
   }
 
-  function canLeaveWorkspace() {
+  function canRestoreBackup() {
     return !(hasUndownloadedChanges || hasEditorChanges)
-      || window.confirm("Leave this workspace and discard changes you haven’t downloaded?");
+      || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
   function navigate(hash, replace = false) {
@@ -718,12 +669,10 @@ const WikiOffline = (() => {
     if (workspace) renderView(true);
   }
 
-  function showWorkspace(next, dirty, keepRoute = false) {
+  function showWorkspace(next, keepRoute = false) {
     workspace = next;
-    hasUndownloadedChanges = dirty;
-    setEditorChanged(false);
-    home.hidden = Boolean(workspace);
-    workspaceShell.hidden = !workspace;
+    hasUndownloadedChanges = false;
+    workspaceShell.hidden = false;
     search.value = "";
     typeFilter.value = "";
     announce("");
@@ -731,12 +680,7 @@ const WikiOffline = (() => {
 
     if (!keepRoute && location.hash) history.replaceState(null, "", "#");
     activeHash = location.hash;
-    if (workspace) {
-      renderDirectory();
-      renderView(!keepRoute);
-    } else {
-      workspaceForm.elements.title.focus();
-    }
+    renderView(!keepRoute);
   }
 
   function renderDirectory() {
@@ -779,15 +723,10 @@ const WikiOffline = (() => {
 
   function renderOverview() {
     view.innerHTML = `<section class="panel empty" aria-labelledby="overview-title">
-      <p class="eyebrow">Workspace</p>
       <h1 id="overview-title">${html(workspace.title)}</h1>
       <p>${workspace.articles.length
         ? "Browse the directory or search for an article."
-        : "Create your first article or set up an article type with fields of your own."}</p>
-      <div class="actions">
-        <button type="button" data-action="new-article">New article</button>
-        <button type="button" class="secondary" data-action="manage-types">Article types</button>
-      </div>
+        : "The article directory is empty. Use New article to add the first entry."}</p>
     </section>`;
   }
 
@@ -1085,9 +1024,6 @@ const WikiOffline = (() => {
     if (!workspace) return;
 
     switch (action) {
-      case "go-home":
-        if (canLeaveWorkspace()) showWorkspace(null, false);
-        break;
       case "overview": navigate(""); break;
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
@@ -1116,17 +1052,6 @@ const WikiOffline = (() => {
     }
   });
 
-  workspaceForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    try {
-      const next = WikiModel.createWorkspace(workspaceForm.elements.title.value.trim());
-      showWorkspace(WikiModel.validateWorkspace(next), true);
-      workspaceForm.reset();
-    } catch (error) {
-      announce(error.message);
-    }
-  });
-
   view.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
@@ -1151,9 +1076,9 @@ const WikiOffline = (() => {
     importing = true;
     try {
       const next = WikiModel.validateWorkspace(await WikiOffline.readJson(file));
-      if (canLeaveWorkspace()) {
-        showWorkspace(next, false);
-        announce(`Imported ${next.title}.`);
+      if (canRestoreBackup()) {
+        showWorkspace(next);
+        announce(`Restored ${next.title} from backup.`);
       }
     } catch (error) {
       announce(error.message);
@@ -1169,9 +1094,12 @@ const WikiOffline = (() => {
 
   try {
     const embedded = WikiOffline.readEmbedded();
-    if (embedded !== null) showWorkspace(WikiModel.validateWorkspace(embedded), false, true);
+    const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
+      : WikiModel.validateWorkspace(embedded);
+    showWorkspace(initial, true);
   } catch (error) {
-    announce(error.message);
+    showWorkspace(WikiModel.createWorkspace(SETTING_TITLE));
+    announce(`${error.message} Import a JSON backup to restore your articles.`);
   }
 })();
 

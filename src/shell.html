@@ -138,33 +138,6 @@
       overflow-wrap: anywhere;
     }
 
-    .landing {
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(17rem, .9fr);
-      align-items: center;
-      gap: clamp(2.5rem, 8vw, 8rem);
-      width: min(100%, 62rem);
-      margin-inline: auto;
-      padding-block: clamp(3.5rem, 12vh, 8.25rem);
-    }
-    .landing-intro { display: grid; gap: 1rem; }
-    .landing-intro h1 { max-width: 12ch; }
-    .landing-intro p { max-width: 40ch; color: var(--muted); font-size: 1.08rem; }
-    .landing-form {
-      display: grid;
-      gap: 1.1rem;
-      padding: clamp(1.2rem, 3vw, 2rem);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: .5rem;
-    }
-    .landing-form > .separator {
-      border: 0;
-      border-top: 1px solid var(--line);
-      margin: .1rem 0 0;
-    }
-    .landing-form > button { justify-self: start; }
-
     .workspace-shell { padding-block: 1.1rem 3rem; }
     .toolbar {
       display: flex;
@@ -259,7 +232,6 @@
     .error { color: var(--danger); }
 
     @media (max-width: 720px) {
-      .landing { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 2.35rem; }
       .workspace-grid { grid-template-columns: minmax(0, 1fr); }
       .directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -284,23 +256,6 @@
   <div class="page-width">
     <div id="notice" role="status"></div>
     <noscript><p>This wiki needs JavaScript enabled in your browser.</p></noscript>
-    <section id="home" class="landing" aria-labelledby="home-title">
-      <div class="landing-intro">
-        <h1 id="home-title">Your lore wiki</h1>
-        <p>Create an offline workspace for your setting. Write entries, define your own article types, and link related lore.</p>
-      </div>
-      <form id="new-workspace" class="landing-form">
-        <h2>Start a workspace</h2>
-        <div class="form-row">
-          <label for="workspace-title">Workspace name</label>
-          <input id="workspace-title" name="title" type="text" maxlength="120" autocomplete="off" required>
-        </div>
-        <button type="submit">Create workspace</button>
-        <hr class="separator">
-        <button type="button" class="secondary" data-action="open-import">Import JSON backup</button>
-      </form>
-    </section>
-
     <section id="workspace" class="workspace-shell" aria-label="Workspace" hidden>
       <div class="toolbar">
         <div class="actions">
@@ -311,7 +266,6 @@
           <button type="button" class="secondary" data-action="save-html">Download wiki</button>
           <button type="button" class="secondary" data-action="export-json">Export JSON</button>
           <button type="button" class="secondary" data-action="open-import">Import JSON</button>
-          <button type="button" class="secondary" data-action="go-home">Home</button>
         </div>
       </div>
       <div class="workspace-grid">

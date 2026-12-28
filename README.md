@@ -1,10 +1,9 @@
 # Hephastion
 
-An offline, browser-based wiki for fictional settings. The Continent of Alerion
-is the first intended workspace. The platform is reusable across settings.
+An offline, browser-based wiki for the Continent of Alerion.
 
-Open [wiki.html](wiki.html) directly in a browser to create a blank workspace.
-It runs offline with no installation or server.
+Open [wiki.html](wiki.html) directly in a browser. It opens straight into
+Alerion's article directory with no setup, installation, or server.
 
 1. Use **Article types** to add a type or edit the default Note type. Types can
    have optional text and article-reference fields.

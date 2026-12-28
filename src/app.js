@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const home = document.getElementById("home");
+  const SETTING_TITLE = "Continent of Alerion";
   const workspaceShell = document.getElementById("workspace");
   const workspaceName = document.getElementById("workspace-name");
   const workspaceStatus = document.getElementById("workspace-status");
@@ -11,7 +11,6 @@
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
-  const workspaceForm = document.getElementById("new-workspace");
 
   let workspace = null;
   let hasUndownloadedChanges = false;
@@ -47,10 +46,8 @@
   }
 
   function updateStatus() {
-    workspaceName.textContent = workspace?.title ?? "";
-    workspaceStatus.textContent = hasUndownloadedChanges
-      ? "Undownloaded changes"
-      : workspace ? "Workspace open" : "";
+    workspaceName.textContent = workspace.title;
+    workspaceStatus.textContent = hasUndownloadedChanges ? "Undownloaded changes" : "";
   }
 
   function warnOnUnload(event) {
@@ -74,9 +71,9 @@
     return !hasEditorChanges || window.confirm("Discard the unapplied changes in this editor?");
   }
 
-  function canLeaveWorkspace() {
+  function canRestoreBackup() {
     return !(hasUndownloadedChanges || hasEditorChanges)
-      || window.confirm("Leave this workspace and discard changes you haven’t downloaded?");
+      || window.confirm("Restore this backup and discard changes you haven’t downloaded?");
   }
 
   function navigate(hash, replace = false) {
@@ -98,12 +95,10 @@
     if (workspace) renderView(true);
   }
 
-  function showWorkspace(next, dirty, keepRoute = false) {
+  function showWorkspace(next, keepRoute = false) {
     workspace = next;
-    hasUndownloadedChanges = dirty;
-    setEditorChanged(false);
-    home.hidden = Boolean(workspace);
-    workspaceShell.hidden = !workspace;
+    hasUndownloadedChanges = false;
+    workspaceShell.hidden = false;
     search.value = "";
     typeFilter.value = "";
     announce("");
@@ -111,12 +106,7 @@
 
     if (!keepRoute && location.hash) history.replaceState(null, "", "#");
     activeHash = location.hash;
-    if (workspace) {
-      renderDirectory();
-      renderView(!keepRoute);
-    } else {
-      workspaceForm.elements.title.focus();
-    }
+    renderView(!keepRoute);
   }
 
   function renderDirectory() {
@@ -159,15 +149,10 @@
 
   function renderOverview() {
     view.innerHTML = `<section class="panel empty" aria-labelledby="overview-title">
-      <p class="eyebrow">Workspace</p>
       <h1 id="overview-title">${html(workspace.title)}</h1>
       <p>${workspace.articles.length
         ? "Browse the directory or search for an article."
-        : "Create your first article or set up an article type with fields of your own."}</p>
-      <div class="actions">
-        <button type="button" data-action="new-article">New article</button>
-        <button type="button" class="secondary" data-action="manage-types">Article types</button>
-      </div>
+        : "The article directory is empty. Use New article to add the first entry."}</p>
     </section>`;
   }
 
@@ -465,9 +450,6 @@
     if (!workspace) return;
 
     switch (action) {
-      case "go-home":
-        if (canLeaveWorkspace()) showWorkspace(null, false);
-        break;
       case "overview": navigate(""); break;
       case "new-article": navigate("#new"); break;
       case "edit-article": navigate(`#edit/${id}`); break;
@@ -496,17 +478,6 @@
     }
   });
 
-  workspaceForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    try {
-      const next = WikiModel.createWorkspace(workspaceForm.elements.title.value.trim());
-      showWorkspace(WikiModel.validateWorkspace(next), true);
-      workspaceForm.reset();
-    } catch (error) {
-      announce(error.message);
-    }
-  });
-
   view.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
@@ -531,9 +502,9 @@
     importing = true;
     try {
       const next = WikiModel.validateWorkspace(await WikiOffline.readJson(file));
-      if (canLeaveWorkspace()) {
-        showWorkspace(next, false);
-        announce(`Imported ${next.title}.`);
+      if (canRestoreBackup()) {
+        showWorkspace(next);
+        announce(`Restored ${next.title} from backup.`);
       }
     } catch (error) {
       announce(error.message);
@@ -549,8 +520,11 @@
 
   try {
     const embedded = WikiOffline.readEmbedded();
-    if (embedded !== null) showWorkspace(WikiModel.validateWorkspace(embedded), false, true);
+    const initial = embedded === null ? WikiModel.createWorkspace(SETTING_TITLE)
+      : WikiModel.validateWorkspace(embedded);
+    showWorkspace(initial, true);
   } catch (error) {
-    announce(error.message);
+    showWorkspace(WikiModel.createWorkspace(SETTING_TITLE));
+    announce(`${error.message} Import a JSON backup to restore your articles.`);
   }
 })();
