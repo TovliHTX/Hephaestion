@@ -20,6 +20,8 @@
       --input-border: #aeb8ab;
       --texture-ink: #23564014;
       --map-grid: #23564022;
+      --amber-text: #8f470b;
+      --amber-glow: #b8773077;
       --focus: #0369a1;
       --danger: #9f3026;
       --serif: Georgia, "Times New Roman", serif;
@@ -40,6 +42,8 @@
       --input-border: #72847b;
       --texture-ink: #b2d5bb18;
       --map-grid: #b2d5bb28;
+      --amber-text: #ffce85;
+      --amber-glow: #f5b75a99;
       --focus: #9bd1f2;
       --danger: #f4a69e;
     }
@@ -160,7 +164,19 @@
       letter-spacing: .1em;
       text-transform: uppercase;
     }
-    .global-search { min-width: 0; }
+    .global-search { position: relative; min-width: 0; }
+    .global-search input::placeholder { color: var(--muted); opacity: 1; }
+    .search-hint {
+      display: none;
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: calc(.65rem + 1px);
+      max-inline-size: calc(100% - 1.3rem - 2px);
+      overflow: hidden;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
     #workspace-name {
       display: inline-block;
       color: var(--ink);
@@ -170,7 +186,6 @@
     }
     #workspace-name:hover {
       color: var(--accent-dark);
-      text-decoration: underline;
     }
     #workspace-status {
       display: block;
@@ -242,6 +257,13 @@
     .home-widget { min-width: 0; padding: clamp(1rem, 2.3vw, 1.6rem); }
     .home-widget h2 { font-size: 1.55rem; }
     .home-widget > * + * { margin-top: .65rem; }
+    .home-widget a { text-decoration: none; }
+    .home-widget :is(.article-summary-card, .link-list) a {
+      border-radius: .15rem;
+      font-weight: 600;
+    }
+    .home-widget .article-summary-card a:hover { background: var(--surface); }
+    .home-widget .link-list a:hover { background: var(--tint); }
     .widget-link { display: inline-block; margin-top: .65rem; font-weight: 650; }
     .widget-link::after {
       content: "";
@@ -348,9 +370,36 @@
       @keyframes directory-arrow {
         50% { transform: translateX(.22em) rotate(45deg) scale(1.16); }
       }
+      @keyframes title-glow {
+        from { text-shadow: 0 0 .08em transparent; }
+        55% { text-shadow: 0 0 .65em var(--amber-glow); }
+        to { text-shadow: 0 0 .32em var(--amber-glow); }
+      }
       .widget-link:focus-visible::after { animation: directory-arrow 350ms ease-out; }
       @media (hover: hover) and (pointer: fine) {
         .widget-link:hover::after { animation: directory-arrow 350ms ease-out; }
+        #workspace-name:hover { animation: title-glow 900ms ease-out forwards; }
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+      @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+        @keyframes search-sweep {
+          from { background-position: 100% 50%; }
+          to { background-position: 0% 50%; }
+        }
+        #search:hover:placeholder-shown::placeholder { color: transparent; }
+        #search:hover:placeholder-shown + .search-hint {
+          display: block;
+          color: transparent;
+          background-image: linear-gradient(100deg,
+            var(--muted) 39%, var(--amber-text) 48% 52%, var(--muted) 61%);
+          background-size: 260% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          filter: drop-shadow(0 0 .16em var(--amber-glow));
+          animation: search-sweep 2.7s linear infinite;
+        }
       }
     }
 
@@ -373,6 +422,7 @@
     <div class="page-width header-inner">
       <form id="global-search" class="global-search" role="search" aria-label="Search the wiki">
         <input id="search" type="search" aria-label="Search articles" placeholder="Search the wiki" autocomplete="off" enterkeyhint="search">
+        <span class="search-hint" aria-hidden="true">Search the wiki</span>
       </form>
       <div class="identity">
         <span class="brand">Hephastion</span>
