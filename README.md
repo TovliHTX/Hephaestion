@@ -2,6 +2,10 @@
 
 An offline, browser-based wiki for the Continent of Alerion.
 
+[Open the latest QA-approved reader](https://hephastion.creativechameleon9.chatgpt.site).
+Anyone with this link can read it in a browser. Refresh the page to pick up a
+new build. The working reader can advance between downloadable releases.
+
 ## Alpha v0.2a reader
 
 [Download the reader ZIP](downloads/Hephastion-Reader-Alpha-v0.2a.zip), extract it,
@@ -227,3 +231,10 @@ regenerate the HTML and run the offline browser suite. The tests use an
 installed Chromium-family browser. If the executable is in a custom location,
 set `HEPHASTION_BROWSER` to its path. The standalone reader opens without
 test dependencies.
+
+### Updating the working reader
+
+After Reader QA approves a standalone build, the orchestrator publishes
+that exact file to the existing Site. The [publication workflow](AGENTS.md)
+covers staging, deployment and verification. Local builds and test runs
+do not publish anything on their own.
