@@ -6,7 +6,7 @@ An offline, browser-based wiki for the Continent of Alerion.
 
 Download the reader ZIP, extract it, and open `Hephastion.html` in your browser.
 The file includes its map and article media for offline use. This alpha
-contains non-canon sample content. [Reader ZIP](https://github.com/TovliHTX/Hephastion/releases/download/v0.16a/Hephastion-Reader-Alpha-v0.16a.zip) · [Alpha v0.16a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.16a)
+contains non-canon sample content. [Reader ZIP](downloads/Hephastion-Reader-Alpha-v0.16a.zip) · [Alpha v0.16a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.16a)
 
 If you cloned the repository, you can open the current reader directly. [Hephastion.html](Hephastion.html)
 Choose a **World Codex** category to see its featured entries, then select that category’s
