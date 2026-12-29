@@ -102,6 +102,7 @@
     const theme = preferredTheme ?? workspace.appearance.theme;
     document.documentElement.dataset.theme = theme;
     themeToggle.setAttribute("aria-checked", String(theme === "ink"));
+    /* @alerion */ WikiCapitalHome.refreshTheme();
   }
 
   function warnOnUnload(event) {
@@ -312,6 +313,8 @@
     }
 
     setEditorChanged(false);
+    /* @alerion */ WikiCapitalHome.dispose();
+    /* @alerion */ WikiFactionArticle.dispose();
     mapReader?.dispose();
     mapReader = null;
     readTimelineFilters = null;
@@ -394,6 +397,7 @@
   function renderOverview(activeCategory, openFactionGroups) {
     view.innerHTML = WikiHome.render(workspace, { html });
     WikiHome.mount(view, workspace, { html, authoring, activeCategory, openFactionGroups });
+    /* @alerion */ WikiCapitalHome.mount(view);
   }
 
   function renderMapEditor() {
@@ -644,6 +648,7 @@
       directoryHref: (id) => directoryHash("", "", id),
     });
     if (!authoring) WikiMedia.mountReader(view);
+    /* @alerion */ WikiFactionArticle.mount(view, article, factionByArticle[article.id]);
   }
 
   function renderRemovalReview(articleId, pinIndex) {

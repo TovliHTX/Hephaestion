@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { articleTemplates } from "./article-templates.mjs";
+import { factionByArticle } from "./faction-samples.mjs";
 import { alerionPreview, alerionReaderPreview, mapDemo } from "./map-demo.mjs";
 import { mapScaleDemo } from "./map-scale-demo.mjs";
 
@@ -10,10 +11,13 @@ const files = [
   "shell.html", "map.css", "article.css", "media.css", "home.css", "timeline.css", "registry.css",
   "placeholders.css", "motion.css",
   "templates.js", "codex.js", "model.js", "article.js", "media.js", "article-view.js", "offline.js",
-  "map.js", "glance.js", "home.js", "timeline.js", "registry.js", "retire.js", "search.js", "app.js",
+  "map.js", "glance.js", "home.js", "timeline.js", "registry.js", "retire.js", "search.js",
 ];
+const readerStyles = ["reader-palette.css", "capital-home.css", "faction-article.css"];
+const readerScripts = ["capital-art.js", "capital-home.js", "faction-article.js"];
 const content = new Map(await Promise.all(
-  files.map(async (name) => [name, await readFile(new URL(name, source), "utf8")]),
+  [...files, ...readerStyles, ...readerScripts, "app.js"].map(async (name) =>
+    [name, await readFile(new URL(name, source), "utf8")]),
 ));
 const scripts = files.filter((name) => name.endsWith(".js")).map((name) => content.get(name));
 const shell = content.get("shell.html");
@@ -22,18 +26,15 @@ const articleStyles = content.get("article.css");
 const mediaStyles = content.get("media.css");
 const codexStyles = ["home.css", "timeline.css", "registry.css", "placeholders.css", "motion.css"]
   .map((name) => content.get(name)).join("\n\n");
-const presetData = JSON.stringify(articleTemplates).replace(/</g, "\\u003c");
-const presets = `const WIKI_ARTICLE_TEMPLATES = ${presetData};`;
-const script = [presets, ...scripts].join("\n\n");
+const inlineJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
+const presets = `const WIKI_ARTICLE_TEMPLATES = ${inlineJson(articleTemplates)};`;
 const model = runInNewContext(
   [presets, ...["templates.js", "codex.js", "model.js"].map((name) => content.get(name)), "WikiModel"].join("\n"),
   { atob, crypto },
 );
 
-if (/<\/script[\s/>]/i.test(script)) {
-  throw new Error("Inline JavaScript cannot contain a literal closing script tag.");
-}
-if ([mapStyles, articleStyles, mediaStyles, codexStyles].some((css) => /<\/style[\s/>]/i.test(css))) {
+const paletteStyles = readerStyles.map((name) => content.get(name)).join("\n\n");
+if ([mapStyles, articleStyles, mediaStyles, codexStyles, paletteStyles].some((css) => /<\/style[\s/>]/i.test(css))) {
   throw new Error("Inline styles cannot contain a literal closing style tag.");
 }
 
@@ -48,11 +49,48 @@ const mapStyled = replaceMarker(shell, "<!-- WIKI_MAP_STYLES -->", `<style>\n${m
 const articleStyled = replaceMarker(mapStyled, "<!-- WIKI_ARTICLE_STYLES -->", `<style>\n${articleStyles}\n</style>`);
 const mediaStyled = replaceMarker(articleStyled, "<!-- WIKI_MEDIA_STYLES -->", `<style>\n${mediaStyles}\n</style>`);
 const styled = replaceMarker(mediaStyled, "<!-- WIKI_CODEX_STYLES -->", `<style>\n${codexStyles}\n</style>`);
-const template = replaceMarker(styled, "<!-- WIKI_APP -->", `<script>\n${script}\n</script>`);
+
+async function illustration(file, faction, alt) {
+  const data = await readFile(new URL(`artwork/${file}`, source), "base64");
+  return { faction, alt, image: `data:image/png;base64,${data}` };
+}
+
+const factionArt = {
+  mistmere: await illustration("mistmere.png", "Mistmere Dominion", "Books, reeds and a lamp on a library table."),
+  pella: await illustration("pellaspont.png", "Holy Pellaspont Empire", "Crimson banners bearing a golden sunburst."),
+  valdris: await illustration("valdris.png", "Trade Republic of Valdris", "A brass sextant, coins and a nautical chart."),
+};
+for (const [id, key] of Object.entries(factionByArticle)) {
+  if (!Object.hasOwn(factionArt, key) || !alerionReaderPreview.articles.some((article) => article.id === id)) {
+    throw new Error(`Invalid faction artwork binding: ${id} → ${key}`);
+  }
+}
+
+// Only the main reader ships Alerion art. Strip its controller calls from the
+// author and generic map examples so those files remain independent of it.
+function createTemplate(alerion) {
+  const app = content.get("app.js").replace(/^( *)\/\* @alerion \*\/ (.*)\r?\n/gm,
+    (_, indent, call) => alerion ? indent + call + "\n" : "");
+  const extensions = alerion ? [
+    `const WikiFactionArt = ${inlineJson(factionArt)};`,
+    `const factionByArticle = ${inlineJson(factionByArticle)};`,
+    ...readerScripts.map((name) => content.get(name)),
+  ] : [];
+  const script = [presets, ...scripts, ...extensions, app].join("\n\n");
+  if (/<\/script[\s/>]/i.test(script)) {
+    throw new Error("Inline JavaScript cannot contain a literal closing script tag.");
+  }
+  const page = alerion ? replaceMarker(styled, "</head>", `<style>\n${paletteStyles}\n</style>\n</head>`) : styled;
+  return replaceMarker(page, "<!-- WIKI_APP -->", `<script>\n${script}\n</script>`);
+}
+
+const baseTemplate = createTemplate(false);
+const readerTemplate = createTemplate(true);
 
 function render(workspace, edition) {
+  const template = workspace === alerionReaderPreview ? readerTemplate : baseTemplate;
   const snapshot = edition === "reader" ? model.forReader(workspace) : model.validateWorkspace(workspace);
-  const data = JSON.stringify(snapshot).replace(/</g, "\\u003c");
+  const data = inlineJson(snapshot);
   const marked = replaceMarker(template, "<!-- WIKI_EDITION -->", edition);
   const shell = edition === "reader"
     ? marked.replace(/<!-- WIKI_AUTHOR_START -->[\s\S]*?<!-- WIKI_AUTHOR_END -->\s*/g, "")
@@ -68,8 +106,10 @@ const outputs = [
 ];
 
 const check = process.argv.includes("--check");
-if (!check) await mkdir(examples, { recursive: true });
+const readerOnly = process.argv.includes("--reader");
+if (!check && !readerOnly) await mkdir(examples, { recursive: true });
 for (const { file, name, workspace, edition } of outputs) {
+  if (readerOnly && workspace !== alerionReaderPreview) continue;
   const html = render(workspace, edition).replace(/\r\n/g, "\n");
   if (check) {
     const built = await readFile(file, "utf8");

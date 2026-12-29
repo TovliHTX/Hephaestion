@@ -2,11 +2,39 @@
 
 An offline, browser-based wiki for the Continent of Alerion.
 
-## Alpha v0.17a reader
+## Alpha v0.2a reader
 
-Download the reader ZIP, extract it, and open `Hephastion.html` in your browser.
-The file includes its map and article media for offline use. This alpha
-contains non-canon sample content. [Reader ZIP](downloads/Hephastion-Reader-Alpha-v0.17a.zip) · [Alpha v0.17a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.17a)
+[Download the reader ZIP](downloads/Hephastion-Reader-Alpha-v0.2a.zip), extract it,
+and open `Hephastion.html` in your browser. The single file includes the artwork,
+map and articles for offline use. The map and sample articles are non-canon.
+[Alpha v0.2a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.2a)
+
+### Capital scenes and faction articles
+
+Each visit to the homepage draws one of eight animated scenes at random.
+Reload or return home to see another. The reader avoids consecutive repeats
+within a tab when session storage is available. The scene stays in place while
+you browse the homepage or switch between **Light** and **Dark**.
+
+The scenes show Mistmere, Pella, Valdris, Karak Karandrim, Port Miraleth,
+the City of Acadia, Wraithtown and Thornspire Keep. The background loops
+automatically on the homepage. It rests while the tab is hidden and stays
+still when the device requests reduced motion.
+
+Search for a city or character below, or browse **Location** and **Character**
+in the World Codex. Each sample links to its companion article.
+
+| Faction | Location | Character | Artwork |
+| --- | --- | --- | --- |
+| Mistmere Dominion | Mistmere | Vaelen Stormward | A lamplit library table |
+| Holy Pellaspont Empire | Pella | Saint Lysander | Crimson sunburst banners |
+| Trade Republic of Valdris | Valdris | Ilyas Fenmar | A sextant, coins and a chart |
+
+The illustration sets the palette for the whole page in both modes. Article
+titles sit over shaded artwork on wide screens. On smaller screens, the scene
+fades into the title panel so the illustration and text stay readable.
+
+### Exploring the reader
 
 If you cloned the repository, you can open the current reader directly. [Hephastion.html](Hephastion.html)
 Choose a **World Codex** category to see its featured entries, then select that category’s
@@ -166,6 +194,9 @@ the files for offline reading.
 
 ## Homepage appearance
 
+The capital scenes and faction illustrations ship with the main Alerion reader.
+The author edition, its exports and the map demos keep their existing appearance.
+
 The homepage reads the optional `appearance` object in the workspace JSON. To
 preview a change, export a JSON backup from the author copy, edit this object
 in a text editor, and import the updated JSON. Save or publish the result.
@@ -187,6 +218,9 @@ breaks. Older backups without this object use the defaults shown above.
 The standalone HTML is built from `src/` using Node.js. After changing a
 source file, run `node scripts/build.mjs` to regenerate the reader, author, and
 demo files, including the scale demo.
+
+To work on the primary reader alone, run `node scripts/build.mjs --reader`.
+Check that file with `node scripts/build.mjs --reader --check`.
 
 With Node.js 22 or newer, run `npm ci`, `npm run build`, and `npm test` to
 regenerate the HTML and run the offline browser suite. The tests use an

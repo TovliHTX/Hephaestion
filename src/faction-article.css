@@ -1,0 +1,168 @@
+:root[data-palette="article-mistmere"] {
+  --paper: #eaf0e8; --surface: #f8f8ef; --ink: #172d2d; --muted: #42605a;
+  --line: #bac8bc; --accent: #235c5c; --accent-dark: #153e42; --tint: #deebe2;
+  --button-text: #fbfff7; --input-border: #66817a; --focus: #0d6677; --accent-alt: #73501c;
+  --header: #e2eee5; --rim: #809b88; --foil: #aa7a3d; --shadow: #244c4525; --texture-ink: #31564716;
+  --study-shade: 9 32 34; --study-on-art: #f7f7e7; --study-light: #fadd9f; --study-art-line: #b49965;
+  --study-focal-x: 82%;
+}
+
+:root[data-palette="article-mistmere"][data-theme="ink"] {
+  --paper: #121e20; --surface: #1c2d2c; --ink: #eff6e9; --muted: #bad0c4;
+  --line: #536c64; --accent: #a5ded1; --accent-dark: #d4f2e3; --tint: #28413b;
+  --button-text: #102c28; --input-border: #7c9d90; --focus: #ffd89a; --accent-alt: #f2cf98;
+  --header: #203734; --rim: #678979; --foil: #d7ae71; --shadow: #080f0e5c; --texture-ink: #b1d4bd17;
+}
+
+:root[data-palette="article-pella"] {
+  --paper: #f4eadc; --surface: #fff8e9; --ink: #39231c; --muted: #6b4e44;
+  --line: #d5b9ab; --accent: #81283b; --accent-dark: #652233; --tint: #f3e2d4;
+  --button-text: #fff8eb; --input-border: #a17268; --focus: #963344; --accent-alt: #775111;
+  --header: #f4ded3; --rim: #b77d73; --foil: #a67b2b; --shadow: #76354329; --texture-ink: #84534216;
+  --study-shade: 43 15 24; --study-on-art: #fff4dc; --study-light: #f9d889; --study-art-line: #c99e5a;
+  --study-focal-x: 71%;
+}
+
+:root[data-palette="article-pella"][data-theme="ink"] {
+  --paper: #24171d; --surface: #342229; --ink: #f8efdc; --muted: #e2c8ba;
+  --line: #7b5960; --accent: #ffb3c0; --accent-dark: #ffd8c9; --tint: #4a3038;
+  --button-text: #361724; --input-border: #b08489; --focus: #ffda91; --accent-alt: #f8cc87;
+  --header: #42252e; --rim: #a47274; --foil: #e3b66b; --shadow: #15081166; --texture-ink: #e9ac7f15;
+}
+
+:root[data-palette="article-valdris"] {
+  --paper: #e8efef; --surface: #f4f8f6; --ink: #152c37; --muted: #435c66;
+  --line: #b3c7c8; --accent: #175d66; --accent-dark: #18434f; --tint: #dcebed;
+  --button-text: #f4fffa; --input-border: #66848d; --focus: #0c687c; --accent-alt: #74511c;
+  --header: #dcebed; --rim: #71979c; --foil: #9b793e; --shadow: #28515c2c; --texture-ink: #2d637415;
+  --study-shade: 10 28 44; --study-on-art: #eef9f6; --study-light: #f4d591; --study-art-line: #b99c61;
+  --study-focal-x: 74%;
+}
+
+:root[data-palette="article-valdris"][data-theme="ink"] {
+  --paper: #101d2a; --surface: #192a36; --ink: #ebf4ef; --muted: #acc8cd;
+  --line: #4c6975; --accent: #97ded8; --accent-dark: #cdf2e8; --tint: #243e4b;
+  --button-text: #10303a; --input-border: #7aa1a9; --focus: #f9d28d; --accent-alt: #f2d095;
+  --header: #1b3544; --rim: #628995; --foil: #d4af6a; --shadow: #080c155c; --texture-ink: #a2ced61a;
+}
+
+.faction-article .article-heading {
+  border-top: 3px solid var(--foil);
+  border-inline: 1px solid var(--line);
+  padding-block-start: clamp(.9rem, 2.2vw, 1.65rem);
+  container-type: inline-size;
+}
+
+.faction-article .article-reading-grid {
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 .35rem .35rem;
+}
+
+.faction-article .article-outline {
+  padding: .65rem;
+  border: 1px solid var(--rim);
+  border-inline-start: 3px solid var(--foil);
+  border-radius: .35rem;
+  background: var(--tint);
+}
+
+.faction-article .article-outline summary { color: var(--accent-alt); }
+.faction-article .article-outline a[aria-current] { background: var(--surface); }
+.faction-article .article-breadcrumb { color: var(--muted); }
+.faction-article .article-breadcrumb a { color: var(--accent-dark); }
+.faction-article .article-section h2 { color: var(--accent-dark); border-color: var(--rim); }
+.faction-article .article-infobox { border-color: var(--rim); }
+.faction-article .article-infobox h2,
+.faction-article .article-section-permalink { color: var(--accent-alt); }
+
+.faction-article-hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  isolation: isolate;
+  min-height: 15rem;
+  padding: clamp(1rem, 3vw, 1.9rem);
+  border-radius: .3rem;
+  background: rgb(var(--study-shade));
+  overflow: hidden;
+}
+
+.faction-article-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: .3rem;
+  background: rgb(var(--study-shade));
+}
+
+.faction-article-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--study-focal-x, 75%) center;
+  image-rendering: pixelated;
+}
+
+.faction-article-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, rgb(var(--study-shade) / .97) 0%, rgb(var(--study-shade) / .93) 60%,
+    rgb(var(--study-shade) / .16) 73%, rgb(var(--study-shade) / .045) 100%);
+}
+
+.faction-article-copy {
+  min-width: 0;
+  max-width: 58%;
+  color: var(--study-on-art);
+}
+
+.faction-article-copy .eyebrow { color: var(--study-light); }
+.faction-article-copy h1 { border-color: var(--study-art-line); }
+.faction-article-copy .article-summary { margin-block-end: 0; }
+.faction-article-copy :focus-visible { outline-color: var(--study-light); }
+
+/* Stack the artwork before the copy when a side-by-side crop would obscure its subject. */
+@media (max-width: 1024px) and (forced-colors: none) {
+  .faction-article-hero {
+    --study-reveal: clamp(8.6rem, 46cqw, 13rem);
+    min-height: 0;
+    padding: calc(var(--study-reveal) + .65rem) clamp(1rem, 3.5cqw, 1.65rem) 1.18rem;
+  }
+
+  .faction-article-art img {
+    height: var(--study-reveal);
+    object-position: right center;
+  }
+
+  .faction-article-hero::before {
+    background: linear-gradient(180deg, rgb(var(--study-shade) / .035) 0,
+      rgb(var(--study-shade) / .07) calc(var(--study-reveal) - 1.8rem),
+      rgb(var(--study-shade) / .48) calc(var(--study-reveal) - .55rem),
+      rgb(var(--study-shade) / .92) var(--study-reveal),
+      rgb(var(--study-shade)) calc(var(--study-reveal) + .6rem));
+  }
+
+  .faction-article-copy { max-width: 64ch; }
+}
+
+@media (max-width: 720px) {
+  .faction-article .article-outline { border-radius: 0; }
+}
+
+@media (forced-colors: active) {
+  .faction-article-hero { gap: 1rem; min-height: 0; padding: 0; background: none; }
+  .faction-article-hero::before { display: none; }
+  .faction-article-art { position: static; z-index: auto; }
+  .faction-article-art img { height: auto; }
+  .faction-article-copy { max-width: none; color: CanvasText; }
+  .faction-article-copy .eyebrow { color: CanvasText; }
+  .faction-article-copy h1 { border-color: CanvasText; }
+  .faction-article-copy :focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,352 @@
+/* Each palette borrows a light field, dark field, and accent pair from its illustration. */
+:root[data-palette^="home-"] {
+  --texture-ink: color-mix(in srgb, var(--accent) 15%, transparent);
+  --shadow: color-mix(in srgb, var(--ink) 19%, transparent);
+  --map-grid: color-mix(in srgb, var(--accent-alt) 20%, transparent);
+  --amber-text: var(--accent-alt);
+  --amber-glow: color-mix(in srgb, var(--foil) 50%, transparent);
+}
+:root[data-theme="ink"][data-palette^="home-"] {
+  --shadow: color-mix(in srgb, var(--paper) 78%, transparent);
+  --texture-ink: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+
+/* Pella: sunlit limestone, red roofs and gilt. */
+:root[data-palette="home-pella"] {
+  --paper: #ead8bd; --surface: #fff0d5; --header: #f8e6c7; --tint: #efdfbc;
+  --ink: #392c22; --muted: #6e5541; --accent: #8a382c; --accent-dark: #68281f; --accent-alt: #6e561c;
+  --line: #b49a72; --rim: #a97843; --foil: #d2a950; --input-border: #8c6c48; --focus: #823b36; --button-text: #fff4dc;
+}
+:root[data-theme="ink"][data-palette="home-pella"] {
+  --paper: #2b201b; --surface: #3d2b24; --header: #38261f; --tint: #49352a;
+  --ink: #fff0d5; --muted: #e0c7a3; --accent: #f3b58a; --accent-dark: #ffd4a0; --accent-alt: #eac36d;
+  --line: #88684f; --rim: #b18a57; --foil: #e4bd62; --input-border: #b58d6e; --focus: #ffc477; --button-text: #2b1b16;
+}
+
+/* Mistmere: cool fog, slate marsh water and colored lantern glass. */
+:root[data-palette="home-mistmere"] {
+  --paper: #ccd8d9; --surface: #eaf0e9; --header: #dce7df; --tint: #dce7df;
+  --ink: #253b3d; --muted: #425a5b; --accent: #315b62; --accent-dark: #224750; --accent-alt: #624665;
+  --line: #8fa6a2; --rim: #708f8d; --foil: #baa166; --input-border: #5c7370; --focus: #664a77; --button-text: #f4f8ef;
+}
+:root[data-theme="ink"][data-palette="home-mistmere"] {
+  --paper: #1c3036; --surface: #263f43; --header: #24363d; --tint: #314d4f;
+  --ink: #eaf4e6; --muted: #bfd4ca; --accent: #aad6d1; --accent-dark: #cce5ca; --accent-alt: #f1c2e7;
+  --line: #6d9390; --rim: #8ca49e; --foil: #dfbc7e; --input-border: #98b5ad; --focus: #f5c5e4; --button-text: #182e32;
+}
+
+/* Valdris: turquoise coves, green terraces and copper at the quays. */
+:root[data-palette="home-valdris"] {
+  --paper: #c4ddd6; --surface: #e5f3e6; --header: #d2e8dc; --tint: #cfe9df;
+  --ink: #173d39; --muted: #3d6260; --accent: #1c5e62; --accent-dark: #174940; --accent-alt: #79442f;
+  --line: #7cac9c; --rim: #8d8060; --foil: #c4956a; --input-border: #50796e; --focus: #9a4b32; --button-text: #f4fbeb;
+}
+:root[data-theme="ink"][data-palette="home-valdris"] {
+  --paper: #112e30; --surface: #1c4143; --header: #193b39; --tint: #285156;
+  --ink: #e5f8e8; --muted: #b9dbcd; --accent: #8edacf; --accent-dark: #bce8d4; --accent-alt: #f1b793;
+  --line: #6aa193; --rim: #bb8c6b; --foil: #dbab82; --input-border: #81b0a1; --focus: #ffc599; --button-text: #123132;
+}
+
+/* Karak Karandrim: purple-gray stone with warm highlights from the furnaces. */
+:root[data-palette="home-karandrim"] {
+  --paper: #d9d2d0; --surface: #f0e7da; --header: #e2d9d5; --tint: #e5d9cd;
+  --ink: #392e37; --muted: #62515a; --accent: #704d38; --accent-dark: #56362a; --accent-alt: #5e4b73;
+  --line: #a49493; --rim: #9a775d; --foil: #bd9463; --input-border: #806c67; --focus: #65497c; --button-text: #fff4df;
+}
+:root[data-theme="ink"][data-palette="home-karandrim"] {
+  --paper: #232231; --surface: #322e3d; --header: #2d2b3c; --tint: #403645;
+  --ink: #f7e9de; --muted: #d7c5cd; --accent: #f5b771; --accent-dark: #fbd59f; --accent-alt: #d4c3f1;
+  --line: #7f6d79; --rim: #b08b66; --foil: #f0b777; --input-border: #ab929d; --focus: #dbbafc; --button-text: #291f27;
+}
+
+/* Port Miraleth: sandstone terraces and the teal waters of Victory Quays. */
+:root[data-palette="home-miraleth"] {
+  --paper: #e4d1a7; --surface: #fbebc5; --header: #f1dcb0; --tint: #e5dfb3;
+  --ink: #3c3826; --muted: #65583c; --accent: #295c54; --accent-dark: #214741; --accent-alt: #844b35;
+  --line: #ad9d6c; --rim: #969064; --foil: #bb9152; --input-border: #726e4a; --focus: #246759; --button-text: #fff5d7;
+}
+:root[data-theme="ink"][data-palette="home-miraleth"] {
+  --paper: #25281f; --surface: #343a2c; --header: #353226; --tint: #414839;
+  --ink: #fff0cc; --muted: #dfcda5; --accent: #9ed3bd; --accent-dark: #c7ebc8; --accent-alt: #f9c286;
+  --line: #828767; --rim: #a9a173; --foil: #ddaf66; --input-border: #a0a88b; --focus: #b7efd4; --button-text: #182d27;
+}
+
+/* City of Acadia: worn stucco, olive hills and faded red roof tiles. */
+:root[data-palette="home-acadia"] {
+  --paper: #dedbc4; --surface: #f5f1db; --header: #e6e6ce; --tint: #e9e5cc;
+  --ink: #373c2e; --muted: #555d49; --accent: #535d31; --accent-dark: #404b24; --accent-alt: #795044;
+  --line: #a6a58c; --rim: #878d66; --foil: #bfad78; --input-border: #707458; --focus: #765346; --button-text: #fff7e6;
+}
+:root[data-theme="ink"][data-palette="home-acadia"] {
+  --paper: #323429; --surface: #414536; --header: #3c412f; --tint: #48503d;
+  --ink: #faf3d9; --muted: #d6d1af; --accent: #cad59c; --accent-dark: #e0e9ae; --accent-alt: #ebbaa9;
+  --line: #818569; --rim: #abb080; --foil: #d3c58c; --input-border: #9c9f81; --focus: #ffc7b2; --button-text: #242b1a;
+}
+
+/* Wraithtown: plum-gray roofs, night docks and candlelit windows. */
+:root[data-palette="home-wraithtown"] {
+  --paper: #dbd4e0; --surface: #f1e8ed; --header: #e6dde7; --tint: #e6dbe5;
+  --ink: #382d41; --muted: #62546a; --accent: #66486e; --accent-dark: #53365f; --accent-alt: #61502d;
+  --line: #a193a9; --rim: #8c7899; --foil: #b89974; --input-border: #79687f; --focus: #5b4787; --button-text: #fff3f5;
+}
+:root[data-theme="ink"][data-palette="home-wraithtown"] {
+  --paper: #221e2c; --surface: #352b3e; --header: #30273b; --tint: #43374e;
+  --ink: #f7ebf5; --muted: #d9c6dd; --accent: #dbbde2; --accent-dark: #ecd3ef; --accent-alt: #f3cc9d;
+  --line: #806b8b; --rim: #aa8db8; --foil: #d1aa82; --input-border: #a991af; --focus: #f6cfaa; --button-text: #291f31;
+}
+
+/* Thornspire: bright snow, slate peaks and dark pine valleys. */
+:root[data-palette="home-thornspire"] {
+  --paper: #cfdae6; --surface: #edf3f8; --header: #e0eaf3; --tint: #dce8f3;
+  --ink: #26364a; --muted: #495c73; --accent: #375a84; --accent-dark: #294a71; --accent-alt: #3d6258;
+  --line: #8d9eb5; --rim: #738fa9; --foil: #9fb8ca; --input-border: #5e7491; --focus: #345e92; --button-text: #f3faff;
+}
+:root[data-theme="ink"][data-palette="home-thornspire"] {
+  --paper: #172633; --surface: #23384b; --header: #213243; --tint: #2e455a;
+  --ink: #f0f7fa; --muted: #c3d6e8; --accent: #a9cff7; --accent-dark: #cde4ff; --accent-alt: #add9c7;
+  --line: #6e8ca7; --rim: #8faec5; --foil: #bacfdb; --input-border: #8caac0; --focus: #b7d9ff; --button-text: #192f45;
+}
+
+
+:root[data-palette^="home-"] :is(.home-widget, .timeline-home, .home-glance) {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--rim);
+  border-radius: .26rem;
+  background-color: var(--surface);
+  box-shadow: 0 2px .55rem var(--shadow);
+}
+
+:root[data-palette^="home-"] :is(.home-widget, .timeline-home, .home-glance) h2 {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--accent-dark);
+}
+
+:root[data-palette^="home-"] :is(.home-widget, .timeline-home, .home-glance) h2 > * { margin-top: 0; }
+
+:root[data-palette^="home-"] .study-glyph {
+  display: inline-block;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+:root[data-palette^="home-"] .brand { display: inline-flex; gap: .4rem; align-items: center; }
+:root[data-palette^="home-"] .brand .study-glyph { inline-size: 1.7rem; block-size: 1.7rem; }
+
+:root[data-palette^="home-"] .featured-articles .article-summary-card {
+  display: flow-root;
+  background: var(--tint);
+  border-radius: .13rem;
+  border-inline-start: 2px solid var(--rim);
+}
+
+:root[data-palette^="home-"] .featured-articles .media-thumbnail {
+  float: inline-end;
+  inline-size: 4.6rem;
+  max-block-size: 3.2rem;
+  margin-inline-start: .5rem;
+  margin-block: .2rem 0;
+  border: 1px solid var(--line);
+  image-rendering: pixelated;
+}
+
+:root[data-palette^="home-"] .featured-articles .article-summary-card:is(:hover, :focus-visible) { border-color: var(--accent); }
+:root[data-palette^="home-"] .timeline-home .timeline-marker-date { color: var(--accent-alt); }
+:root[data-palette^="home-"] .timeline-home .timeline-marker::before { border-color: var(--accent-alt); }
+
+:root[data-palette^="home-"] .map-widget-link .map-frame {
+  padding: .4rem;
+  border-color: var(--rim);
+  border-radius: .1rem;
+  background: color-mix(in srgb, var(--tint) 80%, var(--foil));
+  box-shadow: inset 0 0 0 1px var(--surface);
+}
+
+:root[data-palette^="home-"] .map-widget-link:is(:hover, :focus-visible) .map-frame { border-color: var(--accent); }
+
+/* Only the built-in survey thumbnail takes the palette wash. */
+@media (forced-colors: none) {
+  :root[data-palette^="home-"] .map-widget-link .map-stage[data-capital-survey] {
+    --survey-wash: brightness(.62) contrast(4) brightness(1.3);
+    --survey-pin-ink: 0%;
+    background: color-mix(in srgb, var(--accent) 55%, var(--paper));
+    isolation: isolate;
+  }
+
+  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] > .map-image {
+    mix-blend-mode: luminosity;
+    filter: grayscale(1) var(--survey-wash);
+  }
+
+  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] .map-pin-number {
+    --chart-marker: var(--accent-alt);
+    --chart-pin: color-mix(in srgb, var(--ink) var(--survey-pin-ink), var(--chart-marker));
+    background: var(--chart-pin);
+    border-color: var(--button-text);
+    box-shadow: 0 0 0 1px var(--chart-pin);
+  }
+
+  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] [data-pin-kind="capital"] .map-pin-number {
+    --chart-marker: var(--accent-dark);
+  }
+
+  :root[data-theme="ink"][data-palette^="home-"] .map-widget-link .map-stage[data-capital-survey] {
+    --survey-wash: brightness(.60) contrast(8) brightness(.39);
+    --survey-pin-ink: 24%;
+  }
+}
+
+:root[data-palette^="home-"] .home-intro {
+  --hero-ink: color-mix(in srgb, var(--foil) 17%, #fff9f2);
+  --hero-muted: color-mix(in srgb, var(--foil) 31%, #fff9f2);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(19rem, 33vw, 25rem);
+  padding: clamp(2.5rem, 4.5vw, 4.5rem);
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--scene-case);
+  color: var(--hero-ink);
+  border: 1px solid var(--rim);
+  border-radius: .32rem;
+  box-shadow: 0 5px 1rem var(--shadow);
+}
+
+:root[data-palette^="home-"] .home-intro::before {
+  position: absolute;
+  inset: .55rem;
+  border: 1px solid color-mix(in srgb, var(--foil) 76%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--scene-case) 50%, transparent);
+  outline-offset: 2px;
+  content: "";
+  pointer-events: none;
+}
+
+:root[data-palette^="home-"] .home-intro::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(90deg, var(--scene-case) 0%,
+    color-mix(in srgb, var(--scene-case) 93%, transparent) 20%,
+    color-mix(in srgb, var(--scene-case) 87%, transparent) 42%, transparent 66%);
+}
+
+.home-intro > .study-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  object-position: var(--focus-art) center;
+  image-rendering: pixelated;
+  z-index: -2;
+}
+
+.home-intro .study-hero-copy {
+  position: relative;
+  width: 39%;
+  min-width: 0;
+  margin: 0;
+  z-index: 1;
+}
+
+.study-hero-copy::before {
+  content: "";
+  display: block;
+  inline-size: 5.7rem;
+  block-size: .65rem;
+  margin-block-end: .7rem;
+  background: linear-gradient(var(--foil), var(--foil)) left 2px center / 2rem 1px no-repeat,
+    linear-gradient(var(--foil), var(--foil)) right 2px center / 2rem 1px no-repeat,
+    conic-gradient(from 45deg, transparent 0 25%, var(--foil) 25% 50%, transparent 50% 75%, var(--foil) 75%) center / .65rem .65rem no-repeat;
+}
+
+:root[data-palette^="home-"] .home-intro h1 {
+  max-width: 11ch;
+  font-size: clamp(2.35rem, 4.85vw, 4rem);
+  color: var(--hero-ink);
+  line-height: 1.035;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  text-shadow: 0 2px 12px var(--scene-case);
+}
+
+:root[data-palette^="home-"] .home-intro .intro-copy {
+  max-width: 39ch;
+  margin: 1.05rem 0 0;
+  color: var(--hero-muted);
+  font-size: clamp(1rem, 1.27vw, 1.085rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+@media (max-width: 900px) {
+  :root[data-palette^="home-"] .brand > .study-glyph { display: none; }
+}
+
+@media (max-width: 64rem) and (min-width: 45.0625rem) {
+  :root[data-palette^="home-"] .home-intro {
+    padding-inline: 3.6%;
+    padding-block: 2rem;
+    min-height: 19.25rem;
+  }
+
+  .home-intro .study-hero-copy { width: 43%; }
+  :root[data-palette^="home-"] .home-intro::after {
+    background: linear-gradient(90deg, var(--scene-case),
+      color-mix(in srgb, var(--scene-case) 87%, transparent) 47%, transparent 67%);
+  }
+}
+
+@media (max-width: 45rem) {
+  :root[data-palette^="home-"] .home-intro {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 0 1.25rem;
+    min-height: 0;
+  }
+
+  :root[data-palette^="home-"] .home-intro::after { display: none; }
+
+  .home-intro > .study-scene {
+    position: relative;
+    inset: auto;
+    height: clamp(8.5rem, 39vw, 14rem);
+    object-position: var(--mobile-art) center;
+    mask-image: linear-gradient(#000 0%, #000 74%, transparent 100%);
+  }
+
+  .home-intro .study-hero-copy { width: auto; padding: .15rem clamp(1.25rem, 6vw, 2.2rem) 0; }
+  .study-hero-copy::before { display: none; }
+
+  :root[data-palette^="home-"] .home-intro h1 {
+    max-width: 100%;
+    font-size: clamp(1.72rem, 7.2vw, 2.5rem);
+    line-height: 1.1;
+  }
+
+  :root[data-palette^="home-"] .home-intro .intro-copy {
+    max-width: 50ch;
+    margin-top: .6rem;
+    font-size: 1rem;
+    line-height: 1.48;
+  }
+
+}
+
+@media (forced-colors: active) {
+  :root[data-palette^="home-"] .home-intro::before,
+  :root[data-palette^="home-"] .home-intro::after,
+  .study-hero-copy::before { display: none; }
+
+  :root[data-palette^="home-"] .home-intro h1 { text-shadow: none; }
+  .home-intro .study-hero-copy { background: Canvas; }
+
+  :root[data-palette^="home-"] .home-intro :is(h1, .intro-copy) { color: CanvasText; }
+}

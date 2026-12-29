@@ -1,4 +1,5 @@
 import { articleTemplates, loreArticleTemplates } from "./article-templates.mjs";
+import { withFactionSamples } from "./faction-samples.mjs";
 import { primaryMapFixture, readerMapFixture } from "./map-scale-fixture.mjs";
 import { showcasePeople } from "./showcase-people.mjs";
 import { showcasePlaces } from "./showcase-places.mjs";
@@ -177,4 +178,11 @@ function alerionFixture({ articles, map }) {
 }
 
 export const alerionPreview = alerionFixture(primaryMapFixture);
-export const alerionReaderPreview = alerionFixture(readerMapFixture);
+const readerPreview = alerionFixture(readerMapFixture);
+export const alerionReaderPreview = withFactionSamples({
+  ...readerPreview,
+  appearance: {
+    ...readerPreview.appearance,
+    introduction: "From the reed beds of Fen Veloth to the Dwarven halls beneath the mountains, explore Alerion through its people and places. This preview uses a non-canon map and sample articles.",
+  },
+});
