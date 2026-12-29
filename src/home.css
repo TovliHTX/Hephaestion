@@ -6,16 +6,16 @@
 
 .home-widgets[data-codex-expanded] .world-codex { grid-column: 1 / -1; }
 
-#widget-codex > .codex-directory-link {
+:is(#widget-codex, #codex-category-title) > .codex-directory-link {
   margin: 0;
   font-weight: inherit;
 }
 
-[data-edition="reader"] #widget-codex > .codex-directory-link::after { content: none; }
-[data-edition="reader"] #widget-codex > .codex-directory-link:is(:hover, :focus-visible) { text-decoration: underline; }
+[data-edition="reader"] :is(#widget-codex, #codex-category-title) > .codex-directory-link::after { content: none; }
+[data-edition="reader"] :is(#widget-codex, #codex-category-title) > .codex-directory-link:is(:hover, :focus-visible) { text-decoration: underline; }
 
 @media (forced-colors: active) {
-  [data-edition="reader"] #widget-codex > .codex-directory-link { text-decoration: underline; }
+  [data-edition="reader"] :is(#widget-codex, #codex-category-title) > .codex-directory-link { text-decoration: underline; }
 }
 
 .world-codex .codex-layout { display: grid; gap: 1.25rem; }

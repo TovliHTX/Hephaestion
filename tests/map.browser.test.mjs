@@ -88,7 +88,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
         });
       }
       assert.equal(await page.getByRole("region", { name: "Map viewport" }).count(), 1);
-      assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
+      assert.equal(await page.getByRole("region", { name: "Map viewport" }).evaluate((map) => map.tabIndex), 0);
     }
     await page.goBack();
     await page.goForward();
@@ -107,26 +107,23 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
       const frame = page.locator(".map-reader > .map-frame");
       assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
       assert.equal(await frame.evaluate((element) => getComputedStyle(element, "::after").content), "none");
-      assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
+      assert.equal(await page.getByRole("region", { name: "Map viewport" }).evaluate((map) => map.tabIndex), 0);
     }
   });
 
-  await t.test("a map below the fold waits to unfold until it enters the viewport", async (t) => {
-    const page = await offlinePage(t, browser, { viewport: { width: 320, height: 260 }, reducedMotion: "no-preference" });
+  await t.test("a short reader opens the map in view without scrolling", async (t) => {
+    const page = await offlinePage(t, browser, { viewport: { width: 320, height: 480 }, reducedMotion: "no-preference" });
     await page.goto(readerURL);
     await page.getByRole("link", { name: "Map", exact: true }).press("Enter");
     await page.waitForURL((url) => url.hash === "#map");
     const frame = page.locator(".map-reader > .map-frame");
-    assert.equal(await frame.evaluate((element) => element.getBoundingClientRect().top >= innerHeight), true);
-    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
-    assert.equal(await page.getByRole("button", { name: "Zoom in" }).isEnabled(), true);
-    await frame.scrollIntoViewIfNeeded();
     await frame.and(page.locator(".map-unfold")).waitFor();
-    assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "map-paper-unfold");
+    assert.equal(await frame.evaluate((element) => element.getBoundingClientRect().top < innerHeight), true);
+    assert.equal(await page.getByRole("region", { name: "Map viewport" }).evaluate((map) => map.tabIndex), 0);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
 
     await page.goBack();
     await page.goForward();
-    await frame.scrollIntoViewIfNeeded();
     assert.equal(await frame.evaluate((element) => getComputedStyle(element).animationName), "none");
   });
 
@@ -203,7 +200,8 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
       const style = getComputedStyle(element);
       return { border: style.borderTopStyle, background: style.backgroundColor };
     });
-    assert.deepEqual(paneStyle, { border: "none", background: "rgba(0, 0, 0, 0)" }, "The location pane is open text");
+    assert.equal(paneStyle.border, "solid");
+    assert.notEqual(paneStyle.background, "rgba(0, 0, 0, 0)", "The overlay is legible over the terrain");
     await articleLink.hover();
     const titleStyle = await articleLink.evaluate((element) => {
       const style = getComputedStyle(element);

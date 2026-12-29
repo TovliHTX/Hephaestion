@@ -52,9 +52,9 @@ function fillTerrain(pixels, { points }, color) {
   }
 }
 
-// Indexed raster terrain shared by both demos. Political and regional lines are
-// omitted from the image so those boundaries can be toggled independently.
-function chartImage() {
+// The chart variants share the same coastline and grid. Political and regional
+// boundaries are separate from both raster images.
+function chartImage({ terrain }) {
   const palette = Buffer.from([
     "c6dbdb", "e2e4c9", "b1cacb", "a5b991", "eae7d1",
     "a4c5cd", "c2b398", "e1d3ab", "aec6a5",
@@ -72,10 +72,12 @@ function chartImage() {
         : (grid ? 2 : 0);
     }
   }
-  fillTerrain(pixels, lake, 5);
-  fillTerrain(pixels, range, 6);
-  fillTerrain(pixels, pass, 7);
-  fillTerrain(pixels, forest, 8);
+  if (terrain) {
+    fillTerrain(pixels, lake, 5);
+    fillTerrain(pixels, range, 6);
+    fillTerrain(pixels, pass, 7);
+    fillTerrain(pixels, forest, 8);
+  }
   return indexedPngDataUrl(width, height, palette, pixels);
 }
 
@@ -138,7 +140,7 @@ function terrainArticle(outline, title, kind, description, links = []) {
   };
 }
 
-const image = chartImage();
+const image = chartImage({ terrain: true });
 const alt = "A 2400 by 1500 survey chart with a coastline, a lake, a wooded area, and a mountain range";
 
 export const scaleSurveyArticles = sites.map(({ article }) => article);
@@ -152,12 +154,12 @@ const terrainArticles = [
   terrainArticle(forest, "Silverwood", "Forest", "A broad wooded area between the lake and the southern channel.", [lake.articleId]),
 ];
 
-function chartFixture(surveySettlements) {
+function chartFixture(surveySettlements, raster = { image, alt }) {
   const [first, ...others] = surveySettlements;
   return {
     articles: [...surveySettlements.map(({ article }) => article), ...terrainArticles],
     map: {
-      image, alt,
+      ...raster,
       pins: [
         { articleId: "sample-site-a", x: .35, y: .51, kind: "city" },
         { articleId: "sample-site-b", x: .66, y: .42, kind: "city" },
@@ -173,4 +175,7 @@ function chartFixture(surveySettlements) {
 // Keep examples from all five zoom tiers, plus two close capital/city pairs.
 const readerSiteNumbers = new Set([1, 8, 13, 27, 31, 48, 53, 61, 67, 71, 87, 116]);
 export const primaryMapFixture = chartFixture(settlements);
-export const readerMapFixture = chartFixture(settlements.filter((_, index) => readerSiteNumbers.has(index + 1)));
+export const readerMapFixture = chartFixture(settlements.filter((_, index) => readerSiteNumbers.has(index + 1)), {
+  image: chartImage({ terrain: false }),
+  alt: "A 2400 by 1500 survey chart with a coastline and grid",
+});

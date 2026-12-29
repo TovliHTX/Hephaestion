@@ -199,6 +199,13 @@
     }
     .global-search { position: relative; min-width: 0; }
     .global-search input::placeholder { color: var(--muted); opacity: 1; }
+    :root[data-edition="reader"] .global-search {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .4rem;
+    }
+    :root[data-edition="reader"] .global-search button { padding-inline: .55rem; }
     .search-hint {
       display: none;
       position: absolute;
@@ -219,6 +226,10 @@
     }
     #workspace-name:hover {
       color: var(--accent-dark);
+    }
+    :root[data-edition="reader"] #workspace-name {
+      text-decoration: underline;
+      text-decoration-thickness: .065em;
     }
     #workspace-status {
       display: block;
@@ -292,6 +303,8 @@
       gap: .65rem 1rem;
     }
     .reader-search-tools label { flex: 0 1 16rem; min-width: 0; }
+    .reader-search-pending:empty { margin-block-start: 0; }
+    #reader-search-count + p { margin-block-start: .45rem; }
     .reader-search-results { max-width: 58rem; }
     .reader-search-results li { padding-block: .55rem; border-block-end: 1px solid var(--line); }
     .reader-search-results li > a { font-weight: 650; }

@@ -22,7 +22,11 @@ function heading(page, name) {
 
 async function openCodexCategory(page, name) {
   await page.getByRole("button", { name, exact: true }).click();
-  await page.getByRole("link", { name: `Browse ${name}`, exact: true }).click();
+  if (await page.locator("html").getAttribute("data-edition") === "reader") {
+    await page.getByRole("heading", { name, exact: true }).getByRole("link").click();
+  } else {
+    await page.getByRole("link", { name: `Browse ${name}`, exact: true }).click();
+  }
 }
 
 async function snapshot(t, page, label, fileName) {

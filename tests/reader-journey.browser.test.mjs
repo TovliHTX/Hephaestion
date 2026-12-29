@@ -17,7 +17,7 @@ test("the offline reader can browse, follow an inline link, explore the map, and
   // Start in the Codex and return from an article to the expanded directory.
   await page.goto(demoURL);
   await button("Character").click();
-  await link("Browse Character").click();
+  await page.getByRole("heading", { name: "Character", exact: true }).getByRole("link").click();
   await link("All categories").click();
   await page.getByText("Professions", { exact: true }).click();
   await link("Sample Surveyor").click();
@@ -42,8 +42,9 @@ test("the offline reader can browse, follow an inline link, explore the map, and
   await link("View Beacon Harbor on the map").click();
   const pane = page.getByRole("complementary", { name: "Location details" });
   await pane.getByRole("link", { name: "Beacon Harbor", exact: true }).waitFor();
-  await button("Zoom in").click();
+  await page.getByRole("region", { name: "Map viewport" }).press("=");
   await pane.getByRole("link", { name: "Beacon Harbor", exact: true }).waitFor();
+  await page.getByText("Map filters", { exact: true }).click();
   await page.getByLabel("Search map pins", { exact: true }).fill("Test Basin");
   const matching = page.getByRole("list", { name: "Matching pins" });
   await matching.getByRole("link", { name: "Sample Survey Region", exact: true }).click();
@@ -54,8 +55,8 @@ test("the offline reader can browse, follow an inline link, explore the map, and
 
   // Date filters affect the dated rows and leave entries without dates available to read.
   await home.click();
-  await button("History").click();
-  await link("View timeline").click();
+  await page.getByRole("region", { name: "The Book of Time", exact: true })
+    .getByRole("link", { name: "Full timeline", exact: true }).click();
   await heading("The Book of Time");
   await page.getByLabel("Category", { exact: true }).selectOption({ label: "Event" });
   await page.getByLabel("Minimum years ago", { exact: true }).fill("61");

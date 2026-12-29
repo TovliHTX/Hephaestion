@@ -2,22 +2,25 @@
 
 An offline, browser-based wiki for the Continent of Alerion.
 
-## Alpha v0.15a reader
+## Alpha v0.16a reader
 
-Download the reader ZIP, extract it, and open `wiki.html` in your browser.
+Download the reader ZIP, extract it, and open `Hephastion.html` in your browser.
 The file includes its map and article media for offline use. This alpha
-contains non-canon sample content. [Reader ZIP](downloads/Hephastion-Reader-Alpha-v0.15a.zip) · [Alpha v0.15a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.15a)
+contains non-canon sample content. [Reader ZIP](https://github.com/TovliHTX/Hephastion/releases/download/v0.16a/Hephastion-Reader-Alpha-v0.16a.zip) · [Alpha v0.16a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.16a)
 
-If you cloned the repository, you can open [wiki.html](wiki.html) directly.
-Choose a **World Codex** category to see its featured entries and a link to its full listing, or click
-the **World Codex** heading to browse all categories. Use the local filter
+If you cloned the repository, you can open the current reader directly. [Hephastion.html](Hephastion.html)
+Choose a **World Codex** category to see its featured entries, then select that category’s
+heading to browse its full listing. Select **World Codex** to browse all categories. Use the local filter
 to narrow the listing by title. Browser Back restores the filter, open groups,
 and focus on the originating article link.
 In the reader, **Geography** groups recognized feature types under **Oceans and Seas**,
 **Lakes and Rivers**, **Landmarks**, **Mountains**, **Forests**, and **Swamps & Wetlands**. Articles without a
 recognized type stay under Geography, and the map continues to use its Geography layer.
+**Browse all Events** includes Event articles filed under History. The nested **Events**
+list shows entries filed there. **Browse all Groups** lists all groups, and the **Faction** directory
+shows affiliated groups under their factions.
 **At a glance** links to approved Geography, Faction, and Character articles.
-Press Enter in the header search field to find articles by title or alternate
+Click **Search** or press Enter in the header search field to find articles by title or alternate
 name. Exact titles appear first. Results show an excerpt when available, and
 the article type filter narrows the list. Select the setting title to return home.
 Use the header's **Light / Dark** switch to change the reading theme.
@@ -81,25 +84,26 @@ name, click elsewhere on the map, or use **×**. Select the name on the map
 to open its details, then select the detail heading to read the article.
 Click the article’s mini map to return to the same location and reopen both
 the card and pane. When locations cluster, choose a name from the map picker.
-Close **Location details** to expand the map across the page with a small
-margin at each edge. At 100%, the terrain fits the available screen height.
-Turn on **Wheel zoom** to zoom around the pointer. Press Escape or move
-focus away from the map to return the wheel to page scrolling. The reader
-zooms from 100% to 400% in five-percentage-point steps. Pinch or spread two
+The map fills the viewport below the site header, and **Location details**
+opens over the left side of the terrain.
+At 100%, the whole terrain fits its frame. Scroll over the terrain to zoom
+around the pointer from 100% to 400% in five-percentage-point steps. Pinch or spread two
 fingers on the map to zoom. When zoomed in, drag with the mouse or one finger
 to pan, or focus the map and use the arrow keys.
-Below the terrain, search pins by name or alias,
+Open **Map filters** at the bottom to search pins by name or alias,
 filter by category, and toggle the marker layers. Choosing a search result
 opens the corresponding pin and its article link.
 If a filter hides your selected pin, its detail pane shows that it falls
 outside the filter. The map preview returns when the pin matches again.
 
-Open **Map legend** for settlement name styles, their starting zoom levels,
-and the overlay colors. Capitals and cities appear at 100%, towns at 150%,
+Open **Map legend** for settlement and geographic name styles and the
+settlement starting zoom levels. Capitals and cities appear at 100%, towns at 150%,
 villages at 200%, and outposts at 300%.
-The **Map areas** toggles control Regional, Political, Water, and Features.
-Click an enabled area’s name or polygon to open its details. Hover or focus a
-body of water or geographic feature for a preview, or tap it for details.
+The **Map areas** toggles control Regional, Political, Water, and Features
+names. Hover or focus an area name for a preview, or select it for details.
+With motion enabled, wheel and keyboard zoom ease between steps and smaller
+settlement names fade at their existing zoom thresholds. Small water and feature
+names, such as lakes, forests, and passes, strengthen from 100% to 170% zoom.
 
 ## Article layout
 

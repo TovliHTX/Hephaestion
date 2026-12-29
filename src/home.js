@@ -52,20 +52,21 @@ const WikiHome = (() => {
     ).join("");
 
     return `<div class="codex-category-popout">
-      <h3 id="codex-category-title">${title}</h3>
+      <h3 id="codex-category-title">${authoring ? title : `<a class="widget-link codex-directory-link"
+        href="#directory?codex=${html(encodeURIComponent(category.id))}">${title}</a>`}</h3>
       ${entries
         ? `<div class="codex-article-grid">${entries}</div>`
         : '<p class="muted">There are no featured articles in this category yet.</p>'}
       ${category.id === "faction"
         ? renderFactionGroups(workspace, types, new Set(articles.map(({ id }) => id)), openFactionGroups, html)
         : ""}
-      <div class="codex-category-links">
+      ${authoring ? `<div class="codex-category-links">
         <a class="widget-link" href="#directory?codex=${html(encodeURIComponent(category.id))}">Browse ${title}</a>
-        ${(authoring ? WikiCodex.childrenOf : WikiCodex.readerChildrenOf)(category.id).map(({ id, label }) =>
+        ${WikiCodex.childrenOf(category.id).map(({ id, label }) =>
           `<a class="widget-link" href="#directory?codex=${html(encodeURIComponent(id))}">Browse ${html(label)}</a>`,
         ).join("")}
         ${category.id === "history" ? '<a class="widget-link" href="#timeline">View timeline</a>' : ""}
-      </div>
+      </div>` : ""}
     </div>`;
   }
 

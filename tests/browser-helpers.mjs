@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
-export const readerURL = new URL("../wiki.html", import.meta.url).href;
+export const readerURL = new URL("../Hephastion.html", import.meta.url).href;
 export const authorURL = new URL("../author.html", import.meta.url).href;
 export const demoURL = new URL("../examples/map-demo.html", import.meta.url).href;
 

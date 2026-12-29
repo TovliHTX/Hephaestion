@@ -51,7 +51,7 @@ test("reader layouts fit small screens and preserve keyboard focus, contrast, an
   const animation = await map.getByRole("heading").evaluate((element) => getComputedStyle(element).animationName);
   assert.equal(animation, "none");
   await page.getByRole("button", { name: "Character", exact: true }).click();
-  await page.getByRole("link", { name: "Browse Character" }).waitFor();
+  await page.getByRole("heading", { name: "Character", exact: true }).getByRole("link").waitFor();
 
   async function fits() {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -87,12 +87,12 @@ test("the Light and Dark switch persists, while navigation keeps clear static cu
   assert.equal(await theme.getAttribute("aria-checked"), "true");
 
   await page.getByRole("button", { name: "Character", exact: true }).click();
-  const browse = page.getByRole("link", { name: "Browse Character", exact: true });
+  const browse = page.getByRole("heading", { name: "Character", exact: true }).getByRole("link");
   await browse.hover();
   assert.equal(await browse.evaluate((link) => getComputedStyle(link).animationName), "search-sweep");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await browse.evaluate((link) => getComputedStyle(link).animationName), "none");
-  assert.equal(await browse.evaluate((link) => getComputedStyle(link, "::after").borderTopStyle), "solid");
+  assert.equal(await browse.evaluate((link) => getComputedStyle(link).textDecorationLine), "underline");
   await theme.press("Space");
   assert.equal(await theme.getAttribute("aria-checked"), "false");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "paper");

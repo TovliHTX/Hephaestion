@@ -104,6 +104,9 @@ test("narrow dark reader keeps map and timeline controls usable with reduced mot
   await map.press("Enter");
   const frame = page.locator(".map-reader > .map-frame");
 
+  const filters = page.locator(".map-filter-drawer > summary");
+  await tabTo(page, filters);
+  await page.keyboard.press("Enter");
   const legend = page.locator(".map-legend > summary");
   await tabTo(page, legend);
   await page.keyboard.press("Enter");

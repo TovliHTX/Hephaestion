@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
 
-async function openReader(t, hash = "") {
+async function openReader(t, hash = "", viewport = { width: 375, height: 400 }) {
   const browser = await openBrowser();
   t.after(() => browser.close());
-  const page = await browser.newPage({ offline: true, viewport: { width: 375, height: 400 } });
+  const page = await browser.newPage({ offline: true, viewport });
   const failures = watchOffline(page);
   await page.goto(readerURL + hash);
   return { page, failures };
@@ -76,7 +76,7 @@ test("Codex cards link through their whole body and the region outline has one O
   assert.equal(await card.evaluate((link) => link === document.activeElement), true);
 
   await page.getByRole("button", { name: "Geography", exact: true }).click();
-  await page.getByRole("link", { name: "Browse Geography", exact: true }).click();
+  await page.getByRole("heading", { name: "Geography", exact: true }).getByRole("link").click();
   await page.getByRole("link", { name: "Sample Survey Region", exact: true }).click();
   const outline = page.getByRole("navigation", { name: "Article contents" });
   assert.equal(await outline.getByRole("link", { name: "Overview", exact: true }).count(), 1);
@@ -141,3 +141,50 @@ test("reader breadcrumbs follow Codex ancestry and section links keep their rout
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(failures, []);
 });
+
+for (const viewport of [{ width: 375, height: 400 }, { width: 1200, height: 800 }]) {
+  test(`reader Overview keeps the breadcrumb and focused title visible at ${viewport.width}px`, async (t) => {
+    const articleRoute = "#article/demo-night-survey";
+    const { page, failures } = await openReader(t, `${articleRoute}?section=body-findings`, viewport);
+    const contents = page.getByRole("navigation", { name: "Article contents" });
+    const overview = contents.getByRole("link", { name: "Overview", exact: true });
+    const heading = page.getByRole("heading", { name: "Night Survey", exact: true });
+    const breadcrumb = page.getByRole("navigation", { name: "Article breadcrumb" });
+    const home = page.getByRole("link", { name: "Continent of Alerion", exact: true });
+    const assertOverviewPosition = async () => {
+      assert.equal(await heading.evaluate((element) => {
+        const headerBottom = document.querySelector(".site-header").getBoundingClientRect().bottom;
+        return element === document.activeElement && element.matches(":focus-visible") &&
+          element.getBoundingClientRect().bottom <= innerHeight &&
+          element.closest("header").querySelector(".article-breadcrumb").getBoundingClientRect().top >= headerBottom;
+      }), true, "Overview should show both the breadcrumb and the focused title");
+    };
+
+    await overview.focus();
+    const oldTop = await page.evaluate(() => scrollY);
+    await page.keyboard.press("Enter");
+    await page.waitForURL((url) => url.hash === `${articleRoute}?section=overview`);
+    await assertOverviewPosition();
+    assert.equal(await overview.getAttribute("aria-current"), "location");
+
+    await page.goBack();
+    await page.waitForURL((url) => url.hash === `${articleRoute}?section=body-findings`);
+    await checkScroll(page, oldTop);
+    await page.goto(`${readerURL}${articleRoute}?section=overview`);
+    await page.reload();
+    await breadcrumb.waitFor();
+    await assertOverviewPosition();
+
+    await home.focus();
+    assert.equal(await home.getAttribute("href"), "#");
+    assert.equal(await home.evaluate((link) => {
+      const style = getComputedStyle(link);
+      return style.textDecorationLine.includes("underline") && link.matches(":focus-visible") &&
+        style.outlineStyle !== "none";
+    }), true, "The sticky home link should look clickable and retain its focus outline");
+    await page.keyboard.press("Enter");
+    await page.waitForURL((url) => !url.hash);
+    await page.getByRole("link", { name: "World Codex", exact: true }).waitFor();
+    assert.deepEqual(failures, []);
+  });
+}

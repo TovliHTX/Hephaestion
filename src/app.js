@@ -18,6 +18,7 @@
   const view = document.getElementById("view");
   const notice = document.getElementById("notice");
   const importFile = document.getElementById("import-file");
+  const readerSearchScope = "Search matches article titles and alternate names.";
 
   let workspace = null;
   let hasUndownloadedChanges = false;
@@ -271,7 +272,13 @@
     const childrenOf = authoring ? WikiCodex.childrenOf : WikiCodex.readerChildrenOf;
     const categoryFor = authoring ? WikiCodex.categoryFor : WikiCodex.readerCategoryFor;
     const categories = new Set([category.id, ...childrenOf(category.id).map(({ id }) => id)]);
-    return workspace.articles.filter((article) => categories.has(categoryFor(types.get(article.typeId), article)));
+    const includeEventTypes = !authoring && category.id === "event";
+    return workspace.articles.filter((article) => {
+      const type = types.get(article.typeId);
+      return categories.has(categoryFor(type, article))
+        || (includeEventTypes && type &&
+          (WikiTemplates.forType(type)?.id === "event" || WikiCodex.categoryFor(type) === "event"));
+    });
   }
 
   function renderDirectory() {
@@ -368,8 +375,16 @@
       restoreViewPosition(viewState, focus);
     } else if (target) {
       target.focus({ preventScroll: true });
-      const top = window.scrollY + target.getBoundingClientRect().top - updateHeaderHeight() - 16;
-      window.scrollTo(0, Math.max(0, top));
+      const headerOffset = updateHeaderHeight() + 16;
+      const targetRect = target.getBoundingClientRect();
+      const breadcrumb = !authoring && section === "overview"
+        ? target.closest(".article-heading")?.querySelector(".article-breadcrumb")
+        : null;
+      const breadcrumbTop = breadcrumb?.getBoundingClientRect().top;
+      const fitsWithBreadcrumb = breadcrumbTop !== undefined &&
+        headerOffset + targetRect.bottom - breadcrumbTop <= window.innerHeight - 6;
+      const top = fitsWithBreadcrumb ? breadcrumbTop : targetRect.top;
+      window.scrollTo(0, Math.max(0, window.scrollY + top - headerOffset));
     } else if (focus) {
       window.scrollTo(0, 0);
       view.focus({ preventScroll: true });
@@ -393,10 +408,18 @@
   function codexCategoryNotice(category) {
     if (!category) return "";
     const parent = WikiCodex.categories.find(({ id }) => id === category.parentId);
+    const readerScope = !authoring && ({
+      event: "Includes articles filed under Events and Event articles filed elsewhere.",
+      faction: "In the Codex listing, affiliated groups appear under their faction. Groups without a listed faction are listed together.",
+      groups: "Includes all Groups, including those shown under their affiliated faction.",
+      location: "Locations include settlements and sites. Geography covers regions and natural features.",
+      geography: "Geography covers regions and natural features. Location covers settlements and sites.",
+    })[category.id];
     return `<p><strong>${html(category.label)}</strong>
       ${parent ? ` · <a href="${html(directoryHash("", "", parent.id))}">Back to ${html(parent.label)}</a>` : ""}
       · <a href="#directory">All categories</a>
-      ${category.id === "history" ? ' · <a href="#timeline">The Book of Time</a>' : ""}</p>`;
+      ${category.id === "history" ? ' · <a href="#timeline">The Book of Time</a>' : ""}</p>
+      ${readerScope ? `<p class="muted">${html(readerScope)}</p>` : ""}`;
   }
 
   function renderBrowse(category) {
@@ -433,22 +456,40 @@
     view.innerHTML = `<section class="panel reader-directory" aria-labelledby="reader-directory-title">
       <h1 id="reader-directory-title">Search results</h1>
       ${codexCategoryNotice(category)}
+      <p class="muted">${readerSearchScope}</p>
       <div class="reader-search-tools">
-        <label for="reader-search-type">Article type
+        <label for="reader-search-type" data-reader-search-submitted>Article type
           <select id="reader-search-type" aria-describedby="reader-search-count">
             ${option("", "All types", selectedType?.id ?? "")}${options}
           </select>
         </label>
         <a class="button secondary" href="${html(directoryHash("", "", category?.id))}">Clear search</a>
       </div>
-      <p id="reader-search-count" class="muted">${count} for “${html(searchTerm)}”</p>
-      ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : empty}
+      <p class="muted reader-search-pending" role="status" data-reader-search-pending></p>
+      <div data-reader-search-submitted>
+        <p id="reader-search-count" class="muted">${count} for “${html(searchTerm)}”</p>
+        ${list ? `<ol class="reader-search-results link-list">${list}</ol>` : empty}
+      </div>
     </section>`;
     const filter = view.querySelector("#reader-search-type");
     filter.addEventListener("change", () => {
       navigate(directoryHash(filter.value, searchTerm, category?.id), false, false);
       view.querySelector("#reader-search-type").focus({ preventScroll: true });
     });
+  }
+
+  function syncReaderSearchPending() {
+    const status = view.querySelector("[data-reader-search-pending]");
+    if (!status) return;
+    const value = search.value.trim();
+    const changed = value !== currentRoute().query.trim();
+    let message = "";
+    if (changed) {
+      message = value ? "Search pending. Choose Search to update the results."
+        : "Search pending. Choose Search or Clear search to return to the directory.";
+    }
+    if (status.textContent !== message) status.textContent = message;
+    for (const submitted of view.querySelectorAll("[data-reader-search-submitted]")) submitted.hidden = changed;
   }
 
   function renderReaderDirectory(typeId, query, category, openGroups, initialFilter) {
@@ -468,6 +509,16 @@
 
     const categories = category ? [category] : [...WikiCodex.topLevelCategories];
     if (!category && grouped.has("")) categories.push({ id: "", label: "Uncategorized" });
+    if (category?.id === "event") {
+      const filedElsewhere = articlesInCodex(category).filter((article) =>
+        WikiCodex.readerCategoryFor(types.get(article.typeId), article) !== "event",
+      );
+      if (filedElsewhere.length) {
+        const id = "event-elsewhere";
+        grouped.set(id, sortByTitle(filedElsewhere));
+        categories.push({ id, label: "Event articles filed elsewhere", initiallyOpen: true });
+      }
+    }
     const selectedType = types.get(typeId);
     const restoredGroups = openGroups ? new Set(openGroups) : null;
     const affiliations = WikiCodex.factionGroups(workspace, types);
@@ -487,19 +538,22 @@
         ).join("")}</ul>
       </details>`;
     }
-    function renderGroup({ id, label }) {
+    function renderGroup({ id, label, initiallyOpen }) {
       const entries = (grouped.get(id) ?? []).filter((article) =>
         id !== "groups" || category?.id === "groups" || !affiliated.has(article.id),
       );
       const children = WikiCodex.readerChildrenOf(id);
       const open = restoredGroups ? restoredGroups.has(id)
-        : category?.id === id || hasSelectedType(id) || children.some((child) => hasSelectedType(child.id));
+        : initiallyOpen || category?.id === id || hasSelectedType(id) || children.some((child) => hasSelectedType(child.id));
       const list = entries.map((article) => `<li data-codex-entry><a class="codex-directory-link"
         href="${articleHash(article.id)}">${html(article.title)}</a>
         ${id === "faction" ? renderFactionSubgroup(article) : ""}</li>`).join("");
+      const hasBroaderListing = (id === "event" || id === "groups") && category?.id !== id;
       return `<details class="reader-directory-group" data-codex-group="${html(id)}"${open ? " open" : ""}>
         <summary>${html(label)}</summary>
+        ${id === "groups" && category?.id !== "groups" ? '<p class="muted">Groups without a listed faction.</p>' : ""}
         ${list ? `<ul>${list}</ul>` : children.length ? "" : '<p class="muted">No articles in this category yet.</p>'}
+        ${hasBroaderListing ? `<p><a class="codex-directory-link" href="${html(directoryHash("", "", id))}">Browse all ${html(label)}</a></p>` : ""}
         ${children.map(renderGroup).join("")}
       </details>`;
     }
@@ -508,7 +562,7 @@
       ${codexCategoryNotice(category)}
       <div class="reader-codex-filter">
         <label for="reader-codex-filter">Filter this directory
-          <input id="reader-codex-filter" type="text" autocomplete="off" aria-controls="reader-codex-entries">
+          <input id="reader-codex-filter" type="text" autocomplete="off" placeholder="Article title" aria-controls="reader-codex-entries">
         </label>
         <button class="secondary" type="button" data-clear-codex-filter>Clear filter</button>
       </div>
@@ -1117,8 +1171,21 @@
   });
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    navigate(directoryHash("", search.value.trim()));
+    const query = search.value.trim();
+    const current = currentRoute();
+    const refining = !authoring && current.route === "directory" && current.query.trim();
+    navigate(directoryHash(
+      refining && query ? workspaceType(current.id)?.id : "",
+      query,
+      refining ? current.codexCategory?.id : undefined,
+    ));
   });
+  if (!authoring) {
+    searchForm.insertAdjacentHTML("beforeend", `<span id="reader-search-scope" hidden>${readerSearchScope}</span>
+      <button type="submit">Search</button>`);
+    search.setAttribute("aria-describedby", "reader-search-scope");
+    search.addEventListener("input", syncReaderSearchPending);
+  }
   if (authoring) {
     document.addEventListener("click", handleAuthorAction);
     view.addEventListener("submit", submitEditor);
@@ -1142,6 +1209,7 @@
   window.addEventListener("hashchange", handleHistoryChange);
   window.addEventListener("popstate", handleHistoryChange);
 
+  if (!authoring) workspaceName.title = "Go to homepage";
   loadTheme();
   updateHeaderHeight();
   if (typeof ResizeObserver === "function") new ResizeObserver(updateHeaderHeight).observe(siteHeader);

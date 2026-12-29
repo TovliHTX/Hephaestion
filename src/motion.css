@@ -124,7 +124,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
   @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-    [data-edition="reader"] #widget-codex > .codex-directory-link:hover:not(:focus-visible, :active) {
+    [data-edition="reader"] :is(#widget-codex, #codex-category-title) > .codex-directory-link:hover:not(:focus-visible, :active) {
       text-decoration: none;
       color: transparent;
       background-image: linear-gradient(100deg,
