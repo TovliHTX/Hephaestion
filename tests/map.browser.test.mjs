@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authorURL, demoURL, openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
+import { populatedReaderURL } from "./populated-reader.mjs";
 
 const siteA = "Sample Site A";
 const siteB = "Sample Site B";
@@ -45,7 +46,7 @@ async function assertNoHorizontalOverflow(page) {
   assert.ok(dimensions.scroll <= dimensions.width, `Unexpected horizontal overflow at ${dimensions.width}px`);
 }
 
-test("offline map reader navigation and article media", { timeout: 45000 }, async (t) => {
+test("offline map reader navigation and article media", { timeout: 75000 }, async (t) => {
   const browser = await openBrowser();
   t.after(() => browser.close());
 
@@ -53,7 +54,8 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     const page = await offlinePage(t, browser);
     const frame = page.locator(".map-reader > .map-frame");
     const unfold = () => frame.evaluate((element) => getComputedStyle(element).animationName);
-    for (const url of [readerURL, authorURL, demoURL]) {
+    const populated = await populatedReaderURL(t);
+    for (const url of [readerURL, populated, authorURL, demoURL]) {
       await page.goto(url);
       const widget = page.getByRole("link", { name: "Map", exact: true });
       await widget.waitFor();
@@ -61,8 +63,10 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
       assert.equal(await widget.getAttribute("href"), "#map");
       assert.equal(await widget.locator("a, [data-map-pin]").count(), 0, "A homepage widget has no interactive pins");
 
-      const decorativePin = widget.locator(".map-pin").first();
-      assert.equal(await decorativePin.getAttribute("aria-hidden"), "true");
+      if (url !== readerURL) {
+        const decorativePin = widget.locator(".map-pin").first();
+        assert.equal(await decorativePin.getAttribute("aria-hidden"), "true");
+      }
       await widget.locator(".map-image").hover();
       const animation = await widget.getByRole("heading", { name: "Map", exact: true })
         .evaluate((heading) => getComputedStyle(heading).animationName);
@@ -141,7 +145,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
       };
     });
 
-    await page.goto(readerURL);
+    await page.goto(await populatedReaderURL(t));
     await page.getByRole("link", { name: "Map", exact: true }).click();
     await frame.and(page.locator(".map-unfold")).waitFor();
     const unfoldingEntry = await grouping();

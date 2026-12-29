@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { authorURL, demoURL, openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
+import { populatedReaderURL } from "./populated-reader.mjs";
 
 async function openMap(t, options = {}, url = demoURL) {
   const browser = await openBrowser();
@@ -15,6 +16,10 @@ async function openMap(t, options = {}, url = demoURL) {
   return page;
 }
 
+async function openPopulatedMap(t, options) {
+  return openMap(t, options, await populatedReaderURL(t));
+}
+
 const terrainControls = (page) => page.getByRole("region", { name: "Map viewport" });
 
 async function showFilters(page) {
@@ -25,7 +30,7 @@ async function showFilters(page) {
 }
 
 test("immersive terrain fits the viewport and keeps its camera when overlays open", async (t) => {
-  const page = await openMap(t, { viewport: { width: 1920, height: 1080 }, reducedMotion: "reduce" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 1920, height: 1080 }, reducedMotion: "reduce" });
   const map = page.getByRole("region", { name: "Map viewport" });
   await map.locator("img").evaluate((image) => image.decode());
   const measure = () => map.evaluate((viewport) => {
@@ -88,11 +93,11 @@ test("immersive terrain fits the viewport and keeps its camera when overlays ope
 });
 
 test("reader location panel slides in and scrolls independently beneath the filter dock", async (t) => {
-  const page = await openMap(t, { viewport: { width: 320, height: 300 }, reducedMotion: "no-preference" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 320, height: 300 }, reducedMotion: "no-preference" });
   const pane = page.getByRole("complementary", { name: "Location details" });
   const viewport = terrainControls(page);
   const exact = await viewport.getByRole("link", { name: "Show Beacon Harbor on the map", exact: true }).getAttribute("href");
-  await page.goto(readerURL + exact);
+  await page.goto(new URL(exact, page.url()).href);
   await page.reload();
   const animation = await pane.evaluate((element) => {
     const [slide] = element.getAnimations();
@@ -132,7 +137,7 @@ test("reader location panel slides in and scrolls independently beneath the filt
 });
 
 test("reader map names are canonical settlement links and follow tiers and area layers", async (t) => {
-  const page = await openMap(t, { viewport: { width: 900, height: 900 } }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 900, height: 900 } });
   const map = page.getByRole("region", { name: "Map viewport" });
   const labels = map.locator(".map-label-layer");
   assert.equal(await labels.getAttribute("aria-hidden"), null);
@@ -172,7 +177,7 @@ test("reader map names are canonical settlement links and follow tiers and area 
 });
 
 test("narrow maps keep clusters and visible labels distinct without horizontal overflow", async (t) => {
-  const page = await openMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const map = page.getByRole("region", { name: "Map viewport" });
   const cluster = map.locator("[data-map-cluster]").first();
   await cluster.waitFor();
@@ -203,7 +208,7 @@ test("narrow maps keep clusters and visible labels distinct without horizontal o
 });
 
 test("reader names keep a fixed size and anchor through five-point zoom steps", async (t) => {
-  const page = await openMap(t, { viewport: { width: 320, height: 844 }, reducedMotion: "reduce" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 320, height: 844 }, reducedMotion: "reduce" });
   const map = page.getByRole("region", { name: "Map viewport" });
   const capitals = map.getByRole("button", { name: /overlapping map pins near Survey Capital 008/ });
   await capitals.waitFor();
@@ -254,7 +259,7 @@ test("reader names keep a fixed size and anchor through five-point zoom steps", 
 });
 
 test("major geographic names are larger and use a theme-aware amber cue", async (t) => {
-  const page = await openMap(t, { viewport: { width: 1180, height: 850 }, reducedMotion: "reduce" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 1180, height: 850 }, reducedMotion: "reduce" });
   const map = page.getByRole("region", { name: "Map viewport" });
   const label = (name) => map.locator(".map-area-label").getByText(name, { exact: true });
   const sea = label("Lantern Sea");
@@ -281,7 +286,7 @@ test("major geographic names are larger and use a theme-aware amber cue", async 
 });
 
 test("the compact mobile legend explains settlement sizes, zoom thresholds, and area overlays", async (t) => {
-  const page = await openMap(t, { viewport: { width: 360, height: 740 } }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 360, height: 740 } });
   await showFilters(page);
   const legend = page.locator(".map-legend");
   assert.equal(await legend.getAttribute("open"), null);
@@ -325,7 +330,7 @@ test("the compact mobile legend explains settlement sizes, zoom thresholds, and 
 });
 
 test("settlement pins appear at their zoom tier and exact links reveal smaller settlements", async (t) => {
-  const page = await openMap(t, {}, readerURL);
+  const page = await openPopulatedMap(t);
   const outpost = page.locator('[data-map-pin="scale-site-001"]');
   const zoom = terrainControls(page);
   const reset = terrainControls(page);
@@ -380,7 +385,7 @@ test("settlement pins appear at their zoom tier and exact links reveal smaller s
 });
 
 test("map areas have independent layers, keyboard previews, and exact article return links", async (t) => {
-  const page = await openMap(t, {}, readerURL);
+  const page = await openPopulatedMap(t);
   const regional = page.getByRole("checkbox", { name: "Regional", exact: true });
   const political = page.getByRole("checkbox", { name: "Political", exact: true });
   const region = page.locator('[data-area-layer="regional"]');
@@ -429,7 +434,7 @@ test("map areas have independent layers, keyboard previews, and exact article re
 });
 
 test("a mobile tap opens water lore and political areas open on click", async (t) => {
-  const page = await openMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const sea = page.getByRole("link", { name: "Show Lantern Sea on the map", exact: true });
   const seaName = page.locator(".map-area-label").getByText("Lantern Sea", { exact: true });
   await terrainControls(page).press("=");
@@ -513,7 +518,7 @@ test("reader zoom and pan preserve a selected marker and its article route", asy
 });
 
 test("direct wheel zoom anchors the map and lets a narrow drawer scroll independently", async (t) => {
-  const page = await openMap(t, { viewport: { width: 1180, height: 850 } }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 1180, height: 850 } });
   const map = page.getByRole("region", { name: "Map viewport" });
   await map.locator("img").evaluate((image) => image.decode());
   for (let step = 0; step < 10; step += 1) await terrainControls(page).press("=");
@@ -608,15 +613,18 @@ test("a Chromium trackpad spread and pinch zoom the reader map around the terrai
 test("trackpad zoom consumes bound and reversal input only while the reader map is mounted", async (t) => {
   const page = await openMap(t, {}, readerURL);
   const status = page.locator("[data-map-zoom-status]");
-  const wheel = (deltaY) => page.evaluate((delta) => {
-    const event = new WheelEvent("wheel", { deltaY: delta, ctrlKey: true, bubbles: true, cancelable: true });
+  const wheelSequence = (...deltas) => page.evaluate((values) => values.map((deltaY) => {
+    const event = new WheelEvent("wheel", { deltaY, ctrlKey: true, bubbles: true, cancelable: true });
     document.body.dispatchEvent(event);
-    return event.defaultPrevented;
-  }, deltaY);
+    return { canceled: event.defaultPrevented, zoom: document.querySelector("[data-map-zoom-status]")?.textContent };
+  }), deltas);
+  const wheel = async (delta) => (await wheelSequence(delta))[0].canceled;
   assert.equal(await wheel(20), true, "Pinch at the minimum does not fall through to page zoom");
-  for (const delta of [-4, 3, -3]) assert.equal(await wheel(delta), true);
-  assert.equal(await status.textContent(), "100%", "Direction changes discard partial wheel input");
-  assert.equal(await wheel(-3), true);
+  // Keep each sample in one gesture burst, independent of Playwright round-trip timing.
+  const burst = await wheelSequence(-4, 3, -3, -3);
+  assert.ok(burst.every(({ canceled }) => canceled));
+  assert.deepEqual(burst.slice(0, 3).map(({ zoom }) => zoom), ["100%", "100%", "100%"],
+    "Direction changes discard partial wheel input");
   assert.equal(await status.textContent(), "105%", "Small deltas accumulate to a single five-point step");
   await terrainControls(page).evaluate((element) => {
     for (let step = 0; step < 59; step += 1) {
@@ -640,7 +648,7 @@ test("trackpad zoom consumes bound and reversal input only while the reader map 
 });
 
 test("wheel zoom eases around the pointer and smaller names fade in both directions", async (t) => {
-  const page = await openMap(t, { reducedMotion: "no-preference" }, readerURL);
+  const page = await openPopulatedMap(t, { reducedMotion: "no-preference" });
   const map = terrainControls(page);
   await map.locator("img").evaluate((image) => image.decode());
   const stage = map.locator(".map-stage");
@@ -728,8 +736,8 @@ test("wheel zoom eases around the pointer and smaller names fade in both directi
 });
 
 test("touch pinch zooms in five-point steps without interrupting swipe or name taps", async (t) => {
-  const page = await openMap(t, { viewport: { width: 390, height: 730 }, hasTouch: true, isMobile: true,
-    reducedMotion: "reduce" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 390, height: 730 }, hasTouch: true, isMobile: true,
+    reducedMotion: "reduce" });
   const map = page.getByRole("region", { name: "Map viewport" });
   const zoom = page.locator("[data-map-zoom-status]");
   const cdp = await page.context().newCDPSession(page);
@@ -787,7 +795,7 @@ test("touch pinch zooms in five-point steps without interrupting swipe or name t
   await map.getByRole("link", { name: "Show Sample Site B on the map", exact: true }).tap();
   await page.locator("[data-map-detail-title]").getByText("Sample Site B", { exact: true }).waitFor();
 
-  await page.goto(readerURL + "#map");
+  await page.goto(new URL("#map", page.url()).href);
   await page.reload();
   await atZoom(100);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -864,7 +872,7 @@ test("reader pin search, category filtering, and marker layers work independentl
 });
 
 test("a touch search result reveals its zoom tier and pin reset leaves area layers and camera alone", async (t) => {
-  const page = await openMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const outpost = page.locator('[data-map-pin="scale-site-001"]');
   const title = (await outpost.getAttribute("aria-label")).replace(/^Show | on the map$/g, "");
   await showFilters(page);
@@ -884,8 +892,8 @@ test("a touch search result reveals its zoom tier and pin reset leaves area laye
 });
 
 test("a zoomed area name tap opens only details and preserves the exact selected route", async (t) => {
-  const page = await openMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
-    reducedMotion: "reduce" }, readerURL);
+  const page = await openPopulatedMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    reducedMotion: "reduce" });
   const outpost = page.locator('[data-map-pin="scale-site-001"]');
   const close = page.getByRole("link", { name: "Close location details" });
   await showFilters(page);

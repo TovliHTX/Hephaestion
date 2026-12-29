@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { articleTemplates } from "../scripts/article-templates.mjs";
 import { alerionPreview, alerionReaderPreview, mapDemo } from "../scripts/map-demo.mjs";
 import { mapScaleDemo } from "../scripts/map-scale-demo.mjs";
+import { readerMapFixture } from "../scripts/map-scale-fixture.mjs";
 
 const modules = await Promise.all(["templates.js", "codex.js", "model.js", "retire.js"].map(
   (file) => readFile(new URL(`../src/${file}`, import.meta.url), "utf8"),
@@ -126,9 +127,43 @@ test("map areas and settlement types round-trip and private or retired area link
   assert.throws(() => WikiModel.validateWorkspace(fixture), /unknown settlement type/);
 });
 
-test("the primary reader curates survey locations while retaining map tiers, areas, and linked examples", () => {
-  const author = WikiModel.validateWorkspace(alerionPreview);
+test("the main reader embeds Alerion artwork and keeps its sample articles with an empty map", async () => {
   const { articles, map } = WikiModel.forReader(alerionReaderPreview);
+  const artwork = await readFile(new URL("../src/artwork/alerion.webp", import.meta.url));
+  assert.equal(map.image, `data:image/webp;base64,${artwork.toString("base64")}`);
+  assert.match(map.alt, /Continent of Alerion.*coastlines.*rivers/);
+  assert.equal(map.pins.length, 0);
+  assert.equal(Object.hasOwn(map, "areas"), false);
+
+  const byId = new Map(articles.map((article) => [article.id, article]));
+  for (const demoArticle of WikiModel.forReader(mapDemo).articles) {
+    const readerArticle = byId.get(demoArticle.id);
+    if (demoArticle.id === "sample-site-a" || demoArticle.id === "sample-site-b") {
+      assert.match(readerArticle.summary, /separate map demo/);
+      assert.match(readerArticle.body, /The separate map demo places this sample site/);
+      assert.doesNotMatch(readerArticle.body, /The numbered marker opens/);
+      assert.equal(readerArticle.values["demo-position"],
+        `${demoArticle.values["demo-position"]} side of the separate map demo’s chart`);
+      assert.deepEqual(structuredClone({
+        ...readerArticle,
+        summary: demoArticle.summary,
+        body: demoArticle.body,
+        values: { ...readerArticle.values, "demo-position": demoArticle.values["demo-position"] },
+      }), structuredClone(demoArticle));
+    } else {
+      assert.deepEqual(readerArticle, demoArticle);
+    }
+  }
+  for (const { id, body, links } of readerMapFixture.articles) {
+    assert.equal(byId.get(id)?.body, body);
+    assert.deepEqual(Array.from(byId.get(id).links), links);
+  }
+  assert.equal(mapDemo.map.pins.length, 4);
+});
+
+test("the populated reader fixture preserves map tiers, areas, and linked examples", () => {
+  const author = WikiModel.validateWorkspace(alerionPreview);
+  const { articles, map } = WikiModel.forReader({ ...alerionReaderPreview, map: readerMapFixture.map });
   const image = Buffer.from(map.image.split(",")[1], "base64");
   assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [2400, 1500]);
   assert.equal(map.pins.length, 15);

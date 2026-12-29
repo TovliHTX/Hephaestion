@@ -14,7 +14,7 @@ const files = [
   "map.js", "glance.js", "home.js", "timeline.js", "registry.js", "retire.js", "search.js",
 ];
 const readerStyles = ["reader-palette.css", "capital-home.css", "faction-article.css"];
-const readerScripts = ["capital-art.js", "capital-home.js", "faction-article.js"];
+const readerScripts = ["capital-art.js", "capital-home.js", "faction-article.js", "reader-map.js"];
 const content = new Map(await Promise.all(
   [...files, ...readerStyles, ...readerScripts, "app.js"].map(async (name) =>
     [name, await readFile(new URL(name, source), "utf8")]),

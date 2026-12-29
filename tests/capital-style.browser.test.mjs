@@ -81,7 +81,7 @@ test("capital palettes retain text, search, and control contrast in Light and Da
   assert.deepEqual(failures, []);
 });
 
-test("the narrow capital hero preserves its setting copy, native keyboard focus, and a chart-only wash", async (t) => {
+test("the narrow capital hero preserves its copy, keyboard focus and the map’s original colors", async (t) => {
   const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ offline: true, reducedMotion: "reduce", viewport: { width: 320, height: 680 } });
@@ -104,15 +104,19 @@ test("the narrow capital hero preserves its setting copy, native keyboard focus,
     element.matches(":focus-visible") && getComputedStyle(element).outlineStyle === "solid"));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-  const chart = page.locator(".map-widget-link [data-capital-survey] > .map-image");
-  assert.match(await chart.evaluate((element) => getComputedStyle(element).filter), /grayscale/);
-  assert.equal(await chart.evaluate((element) => {
-    element.parentElement.removeAttribute("data-capital-survey");
-    return getComputedStyle(element).filter;
-  }), "none");
-
   await page.emulateMedia({ forcedColors: "active" });
   assert.equal(await hero.evaluate((element) => getComputedStyle(element, "::after").display), "none");
   assert.equal(await search.evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
+  await page.emulateMedia({ forcedColors: "none" });
+
+  const chart = page.locator(".map-widget-link .map-image");
+  for (const theme of ["Light", "Dark"]) {
+    if (theme === "Dark") await page.getByRole("switch", { name: "Dark theme" }).click();
+    assert.deepEqual(await chart.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.filter, style.mixBlendMode];
+    }), ["none", "normal"], theme);
+  }
+
   assert.deepEqual(failures, []);
 });

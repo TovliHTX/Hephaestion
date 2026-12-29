@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { articleTemplates, loreArticleTemplates } from "./article-templates.mjs";
 import { withFactionSamples } from "./faction-samples.mjs";
 import { primaryMapFixture, readerMapFixture } from "./map-scale-fixture.mjs";
@@ -179,10 +180,34 @@ function alerionFixture({ articles, map }) {
 
 export const alerionPreview = alerionFixture(primaryMapFixture);
 const readerPreview = alerionFixture(readerMapFixture);
+const alerionArtwork = await readFile(new URL("../src/artwork/alerion.webp", import.meta.url), "base64");
 export const alerionReaderPreview = withFactionSamples({
   ...readerPreview,
+  articles: readerPreview.articles.map((article) => {
+    if (article.id !== "sample-site-a" && article.id !== "sample-site-b") return article;
+    const position = article.values["demo-position"];
+    return {
+      ...article,
+      summary: `A non-canon location on the ${position} side of the separate map demo’s chart.`,
+      body: [
+        "This sample article demonstrates how a location entry can be organized.",
+        "## Location",
+        `The separate map demo places this sample site on the ${position} side of its chart.`,
+        "### Map marker",
+        "The map demo uses this entry to illustrate a lore card built from an article’s summary and facts.",
+        "## Related location",
+        "The infobox links to the other sample site.",
+      ].join("\n\n"),
+      values: { ...article.values, "demo-position": `${position} side of the separate map demo’s chart` },
+    };
+  }),
+  map: {
+    image: `data:image/webp;base64,${alerionArtwork}`,
+    alt: "Engraved map of the Continent of Alerion, showing coastlines, islands, rivers, mountains, and forests.",
+    pins: [],
+  },
   appearance: {
     ...readerPreview.appearance,
-    introduction: "From the reed beds of Fen Veloth to the Dwarven halls beneath the mountains, explore Alerion through its people and places. This preview uses a non-canon map and sample articles.",
+    introduction: "From the reed beds of Fen Veloth to the Dwarven halls beneath the mountains, explore Alerion through its people and places. This preview includes non-canon sample articles.",
   },
 });

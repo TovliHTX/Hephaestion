@@ -6,12 +6,16 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.2b reader
+## Alpha v0.25 reader
 
-[Download the reader ZIP](downloads/Hephastion-Reader-Alpha-v0.2b.zip), extract it,
+[Download the reader ZIP](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.25/downloads/Hephastion-Reader-Alpha-v0.25.zip), extract it,
 and open `Hephastion.html` in your browser. The single file includes the artwork,
-map and articles for offline use. The map and sample articles are non-canon.
-[Alpha v0.2b release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.2b)
+map and articles for offline use. The sample articles remain non-canon.
+[Alpha v0.25 release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.25)
+
+This is the first release of the illustrated [map of Alerion](#map-of-alerion).
+Open **Map** on the homepage to explore the terrain and tributaries.
+Place names and pins will follow in a later update.
 
 ## Capital scenes and faction articles
 
@@ -25,8 +29,7 @@ the City of Acadia, Wraithtown and Thornspire Keep. The background loops
 automatically on the homepage. It rests while the tab is hidden and stays
 still when the device requests reduced motion.
 
-Alpha v0.2b adds five illustrated faction themes and ten sample articles,
-bringing the total to eight themes and sixteen linked samples. Search for
+The reader includes eight illustrated faction themes and sixteen linked samples. Search for
 any place or character below, or browse **Location** and **Character** in the
 World Codex. Each sample links to its companion article.
 
@@ -54,7 +57,7 @@ to narrow the listing by title. Browser Back restores the filter, open groups,
 and focus on the originating article link.
 In the reader, **Geography** groups recognized feature types under **Oceans and Seas**,
 **Lakes and Rivers**, **Landmarks**, **Mountains**, **Forests**, and **Swamps & Wetlands**. Articles without a
-recognized type stay under Geography, and the map continues to use its Geography layer.
+recognized type stay under Geography. Maps with linked geographic features use the Geography layer.
 **Browse all Events** includes Event articles filed under History. The nested **Events**
 list shows entries filed there. **Browse all Groups** lists all groups, and the **Faction** directory
 shows affiliated groups under their factions.
@@ -99,7 +102,22 @@ adding any articles. The preview preserves source IDs and flags duplicate
 names, missing IDs, additional field names, and text relationships that
 need review. [See an example mapping with a synthetic record](examples/registry-mapping.md).
 
-## Map and pins
+## Map of Alerion
+
+Open **Map** on the homepage to unfold the full continent. The
+reader embeds the [3,648 × 2,736 map](src/artwork/alerion.webp) with the
+Eastern Mountains, Lake Sindar, the delta at Shipbreaker Bay and the
+approved tributaries. The homepage and location articles show the same
+unlabeled artwork. Article previews open the whole map. Location names,
+pins and interactive areas await placement.
+
+At 100%, the whole terrain fits its frame. Scroll over the terrain to zoom
+around the pointer from 100% to 400% in five-percentage-point steps. Pinch
+or spread two fingers on a trackpad or touchscreen to zoom. Drag with the
+mouse or swipe with one finger to pan when zoomed in. With the map focused,
+use **+** and **−** to zoom, the arrow keys to pan and **0** to reset.
+
+### Maps with linked locations
 
 The homepage uses a placeholder in workspaces without a map. In the author
 copy, choose **Configure map** and upload a PNG, JPEG, or WebP image
@@ -112,9 +130,9 @@ as polygons in workspace JSON.
 with clearly labeled non-canon articles.
 [Open the map scale demo](examples/map-scale.html#map) to try a 2,400 × 1,500
 non-canon chart with 120 linked markers across the Locations and Regions layers.
-The primary reader uses the larger chart with 15 named settlements and seven
-interactive areas. Its sample geography is non-canon. The author fixture has
-123 settlement pins for testing denser maps.
+The author fixture has 123 settlement pins for testing denser maps.
+The browser tests use a separate survey chart with 15 settlements and
+seven areas to exercise the reader's location tools.
 
 Click the homepage map widget to open the full map. Hover over a settlement
 name there for a brief lore card drawn from the linked article’s
@@ -127,11 +145,7 @@ bottom of the screen and scrolls independently. Opening it dismisses that
 location’s preview. You can still hover over other map names to preview them.
 Click the article’s mini map to return to the same location and reopen the panel.
 When locations cluster, choose a name from the map picker.
-At 100%, the whole terrain fits its frame. Scroll over the terrain to zoom
-around the pointer from 100% to 400% in five-percentage-point steps. On the map
-screen, pinch or spread two fingers on a trackpad or on the terrain to zoom the
-map. When zoomed in, drag with the mouse or one finger to pan, or focus the map
-and use the arrow keys.
+
 Open **Map filters** at the bottom to search pins by name or alias,
 filter by category, and toggle the marker layers. Choosing a search result
 opens the corresponding pin and its article link.

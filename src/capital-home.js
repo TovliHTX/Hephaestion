@@ -1,7 +1,6 @@
 const WikiCapitalHome = (() => {
   const { painter, pixelGlyph, scenes } = WikiCapitalArt;
   const storageKey = "hephastion-capital-scene";
-  const surveyAlt = "A 2400 by 1500 survey chart with a coastline and grid";
   const placement = {
     pella: ["#312122", 39, 62],
     mistmere: ["#152f31", 56, 77],
@@ -84,12 +83,6 @@ const WikiCapitalHome = (() => {
       icons.push([key, image]);
     }
 
-    const chart = view.querySelector(".map-widget-link .map-stage > .map-image");
-    const survey = chart?.alt === surveyAlt && chart.getAttribute("src")?.startsWith("data:image/png;")
-      ? chart.parentElement
-      : null;
-    survey?.setAttribute("data-capital-survey", "");
-
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const listeners = new AbortController();
     let frame = 0;
@@ -126,7 +119,6 @@ const WikiCapitalHome = (() => {
       hero.style.removeProperty("--scene-case");
       hero.style.removeProperty("--focus-art");
       hero.style.removeProperty("--mobile-art");
-      survey?.removeAttribute("data-capital-survey");
       for (const [, image] of icons) image.remove();
       brush.canvas.remove();
       copy.replaceWith(...copy.children);

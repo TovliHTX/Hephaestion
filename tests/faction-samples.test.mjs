@@ -7,7 +7,6 @@ import { factionByArticle } from "../scripts/faction-samples.mjs";
 import { factionStudySamples } from "../scripts/faction-study-samples.mjs";
 import { alerionPreview, alerionReaderPreview, mapDemo } from "../scripts/map-demo.mjs";
 import { mapScaleDemo } from "../scripts/map-scale-demo.mjs";
-import { readerMapFixture } from "../scripts/map-scale-fixture.mjs";
 
 const modules = await Promise.all(["templates", "codex", "model", "article"].map(
   (name) => readFile(new URL(`../src/${name}.js`, import.meta.url), "utf8"),
@@ -118,7 +117,7 @@ test("the ten faction study records preserve all approved prose and fact fields 
   }
 });
 
-test("reader-only sample fields reuse existing types without changing author, map, or existing featured entries", () => {
+test("reader-only sample fields reuse existing types without changing author, demos, or existing featured entries", () => {
   const sampleIds = new Set(Object.keys(factionByArticle));
   const authorTypes = new Map(alerionPreview.types.map((type) => [type.id, type]));
   assert.deepEqual(alerionReaderPreview.types.map(({ id }) => id), alerionPreview.types.map(({ id }) => id));
@@ -137,7 +136,8 @@ test("reader-only sample fields reuse existing types without changing author, ma
     assert.doesNotMatch(fixture.appearance.introduction, /reed beds of Fen Veloth/);
   }
   assert.match(alerionReaderPreview.appearance.introduction, /reed beds of Fen Veloth/);
-  assert.deepEqual(alerionReaderPreview.map, readerMapFixture.map);
+  assert.match(alerionReaderPreview.appearance.introduction, /non-canon sample articles/);
+  assert.doesNotMatch(alerionReaderPreview.appearance.introduction, /non-canon map/);
   const featured = (workspace) => workspace.articles.filter(({ featured }) => featured).map(({ id }) => id);
   assert.deepEqual(featured(alerionReaderPreview), featured(alerionPreview));
 });

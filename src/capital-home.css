@@ -167,38 +167,6 @@
 
 :root[data-palette^="home-"] .map-widget-link:is(:hover, :focus-visible) .map-frame { border-color: var(--accent); }
 
-/* Only the built-in survey thumbnail takes the palette wash. */
-@media (forced-colors: none) {
-  :root[data-palette^="home-"] .map-widget-link .map-stage[data-capital-survey] {
-    --survey-wash: brightness(.62) contrast(4) brightness(1.3);
-    --survey-pin-ink: 0%;
-    background: color-mix(in srgb, var(--accent) 55%, var(--paper));
-    isolation: isolate;
-  }
-
-  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] > .map-image {
-    mix-blend-mode: luminosity;
-    filter: grayscale(1) var(--survey-wash);
-  }
-
-  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] .map-pin-number {
-    --chart-marker: var(--accent-alt);
-    --chart-pin: color-mix(in srgb, var(--ink) var(--survey-pin-ink), var(--chart-marker));
-    background: var(--chart-pin);
-    border-color: var(--button-text);
-    box-shadow: 0 0 0 1px var(--chart-pin);
-  }
-
-  :root[data-palette^="home-"] .map-widget-link [data-capital-survey] [data-pin-kind="capital"] .map-pin-number {
-    --chart-marker: var(--accent-dark);
-  }
-
-  :root[data-theme="ink"][data-palette^="home-"] .map-widget-link .map-stage[data-capital-survey] {
-    --survey-wash: brightness(.60) contrast(8) brightness(.39);
-    --survey-pin-ink: 24%;
-  }
-}
-
 :root[data-palette^="home-"] .home-intro {
   --hero-ink: color-mix(in srgb, var(--foil) 17%, #fff9f2);
   --hero-muted: color-mix(in srgb, var(--foil) 31%, #fff9f2);

@@ -351,6 +351,7 @@
     if (authoring && typeFilter && articleList) renderDirectory();
     focusArticleSection(renderedArticle ? section : "", focus, route === "map" ? undefined : viewState);
     if (route === "map") {
+      /* @alerion */ WikiAlerionMap.removeEmptyFilters(view, workspace);
       mapReader = WikiMap.mountReader(view, workspace, { html });
       mapReader?.restoreFilters(viewState?.mapFilters);
       mapReader?.select(mapLocation, pinIndex, focus);
@@ -648,6 +649,7 @@
       directoryHref: (id) => directoryHash("", "", id),
     });
     if (!authoring) WikiMedia.mountReader(view);
+    /* @alerion */ WikiAlerionMap.showUnmarkedPreview(view, workspace);
     /* @alerion */ WikiFactionArticle.mount(view, article, factionByArticle[article.id]);
   }
 

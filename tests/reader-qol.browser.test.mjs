@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openBrowser, readerURL, watchOffline } from "./browser-helpers.mjs";
+import { populatedReaderURL } from "./populated-reader.mjs";
 
-async function openReader(t, options) {
+async function openReader(t, options, url = readerURL) {
   const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ offline: true, ...options });
   page.setDefaultTimeout(6000);
   const failures = watchOffline(page);
-  await page.goto(readerURL);
+  await page.goto(url);
   return { page, failures };
 }
 
@@ -32,6 +33,13 @@ async function assertVisibleFocus(locator) {
 
 async function assertFits(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+}
+
+async function enableDark(page) {
+  const theme = page.getByRole("switch", { name: "Dark theme" });
+  await tabTo(page, theme);
+  if (await theme.getAttribute("aria-checked") === "false") await page.keyboard.press("Space");
+  assert.equal(await theme.getAttribute("aria-checked"), "true");
 }
 
 test("desktop reader keeps keyboard focus across the homepage, Codex, article, and alias search", async (t) => {
@@ -95,11 +103,8 @@ test("desktop reader keeps keyboard focus across the homepage, Codex, article, a
 test("narrow dark reader keeps map and timeline controls usable with reduced motion", async (t) => {
   const { page, failures } = await openReader(t, {
     viewport: { width: 320, height: 620 }, reducedMotion: "reduce",
-  });
-  const theme = page.getByRole("switch", { name: "Dark theme" });
-  await tabTo(page, theme);
-  await page.keyboard.press("Space");
-  assert.equal(await theme.getAttribute("aria-checked"), "true");
+  }, await populatedReaderURL(t));
+  await enableDark(page);
   const map = page.getByRole("link", { name: "Map", exact: true });
   await map.press("Enter");
   const frame = page.locator(".map-reader > .map-frame");
@@ -135,6 +140,10 @@ test("narrow dark reader keeps map and timeline controls usable with reduced mot
   assert.equal(await mapSearch.inputValue(), title);
 
   await page.locator("#workspace-name").press("Enter");
+  await page.waitForURL((url) => !url.hash || url.hash === "#");
+  await page.goto(readerURL);
+  const theme = page.getByRole("switch", { name: "Dark theme" });
+  await enableDark(page);
   await page.getByRole("link", { name: "Full timeline", exact: true }).press("Enter");
   const timeline = page.getByRole("form", { name: "Timeline filters" });
   const minimum = timeline.getByLabel("Minimum years ago", { exact: true });
