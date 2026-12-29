@@ -177,14 +177,60 @@ for (const viewport of [{ width: 375, height: 400 }, { width: 1200, height: 800 
 
     await home.focus();
     assert.equal(await home.getAttribute("href"), "#");
-    assert.equal(await home.evaluate((link) => {
-      const style = getComputedStyle(link);
-      return style.textDecorationLine.includes("underline") && link.matches(":focus-visible") &&
-        style.outlineStyle !== "none";
-    }), true, "The sticky home link should look clickable and retain its focus outline");
+    assert.equal(await home.evaluate((link) => link.matches(":focus-visible")), true);
     await page.keyboard.press("Enter");
     await page.waitForURL((url) => !url.hash);
     await page.getByRole("link", { name: "World Codex", exact: true }).waitFor();
     assert.deepEqual(failures, []);
   });
 }
+
+test("the sticky reader home link pulses on hover and focus or uses a static focus cue", async (t) => {
+  const { page, failures } = await openReader(t, "#directory", { width: 1200, height: 800 });
+  const home = page.getByRole("link", { name: "Continent of Alerion", exact: true });
+  const readStyle = () => home.evaluate((link) => {
+    const style = getComputedStyle(link);
+    return {
+      animation: style.animationName,
+      iterations: style.animationIterationCount,
+      outline: style.outlineStyle,
+      decoration: style.textDecorationLine,
+      color: style.color,
+      focusVisible: link.matches(":focus-visible"),
+    };
+  });
+
+  assert.equal((await readStyle()).animation, "none");
+  await home.hover();
+  const hover = await readStyle();
+  assert.equal(hover.animation, "title-glow");
+  assert.equal(hover.iterations, "infinite");
+  assert.equal(hover.decoration, "none");
+  await page.mouse.move(0, 0);
+  assert.equal((await readStyle()).animation, "none");
+
+  const theme = page.getByRole("switch", { name: "Dark theme" });
+  await theme.press("Space");
+  await page.keyboard.press("Tab");
+  const focus = await readStyle();
+  assert.equal(focus.focusVisible, true);
+  assert.equal(focus.animation, "title-glow");
+  assert.equal(focus.iterations, "infinite");
+  assert.equal(focus.outline, "none");
+  assert.equal(focus.decoration, "none");
+  assert.notEqual(focus.color, hover.color);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduced = await readStyle();
+  assert.equal(reduced.animation, "none");
+  assert.equal(reduced.focusVisible, true);
+  assert.equal(reduced.decoration, "underline");
+
+  await page.emulateMedia({ reducedMotion: "no-preference", forcedColors: "active" });
+  const contrast = await readStyle();
+  assert.equal(contrast.animation, "none");
+  assert.equal(contrast.focusVisible, true);
+  assert.equal(contrast.decoration, "underline");
+  assert.notEqual(contrast.outline, "none");
+  assert.deepEqual(failures, []);
+});

@@ -57,7 +57,7 @@ const WikiHome = (() => {
       ${entries
         ? `<div class="codex-article-grid">${entries}</div>`
         : '<p class="muted">There are no featured articles in this category yet.</p>'}
-      ${category.id === "faction"
+      ${authoring && category.id === "faction"
         ? renderFactionGroups(workspace, types, new Set(articles.map(({ id }) => id)), openFactionGroups, html)
         : ""}
       ${authoring ? `<div class="codex-category-links">

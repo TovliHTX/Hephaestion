@@ -362,7 +362,7 @@ test("overlapping markers on a large map can each be selected on desktop and tou
   await page.locator(".article-mini-map").click();
   assert.match(page.url(), /[?&]pin=2$/);
   await pane.getByRole("link", { name: "Sample Site A", exact: true }).waitFor();
-  await page.locator('[data-map-lore-card][data-state="latched"]').waitFor();
+  assert.equal(await page.locator("[data-map-lore-card]").count(), 0);
 
   const mobile = await openPage(t, { viewport: { width: 360, height: 760 }, hasTouch: true, isMobile: true });
   await mobile.page.goto(published + "#map");

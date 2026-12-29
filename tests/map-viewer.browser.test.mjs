@@ -51,10 +51,29 @@ test("immersive terrain fits the viewport and keeps its camera when overlays ope
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
   const initial = await measure();
-  await map.getByRole("link", { name: "Show Sample Site A on the map", exact: true }).click();
+  const siteA = map.getByRole("link", { name: "Show Sample Site A on the map", exact: true });
+  const siteB = map.getByRole("link", { name: "Show Sample Site B on the map", exact: true });
+  const popup = page.locator("[data-map-lore-card]");
+  await siteA.hover();
+  await popup.and(page.locator('[data-state="latched"]')).locator("h3").getByText("Sample Site A", { exact: true }).waitFor();
+  await siteA.click();
   const pane = page.getByRole("complementary", { name: "Location details" });
   await pane.waitFor();
-  await page.locator("[data-map-lore-card]").getByRole("heading", { name: "Sample Site A", exact: true }).waitFor();
+  assert.equal(await popup.count(), 0);
+  const panel = await pane.boundingBox();
+  assert.deepEqual(panel, { x: 0, y: initial.y, width: 252, height: initial.height });
+  assert.equal(await pane.evaluate((element) => getComputedStyle(element).animationName), "none");
+  await siteA.focus();
+  assert.equal(await popup.count(), 0, "Focusing the selected name does not duplicate its details");
+  await siteB.hover();
+  await popup.locator("h3").getByText("Sample Site B", { exact: true }).waitFor();
+  await pane.getByRole("link", { name: "Sample Site A", exact: true }).waitFor();
+  assert.ok((await popup.boundingBox()).x >= panel.x + panel.width, "The other preview stays beside the panel");
+  await siteB.focus();
+  await popup.locator("h3").getByText("Sample Site B", { exact: true }).waitFor();
+  await siteB.click();
+  await pane.getByRole("link", { name: "Sample Site B", exact: true }).waitFor();
+  assert.equal(await popup.count(), 0, "Switching details to Site B removes its matching preview");
   assert.deepEqual(await measure(), initial);
   await showFilters(page);
   assert.deepEqual(await measure(), initial);
@@ -64,6 +83,52 @@ test("immersive terrain fits the viewport and keeps its camera when overlays ope
   assert.equal(await page.locator("[data-map-filter-drawer] > summary").evaluate((summary) => summary === document.activeElement), true);
   await pane.getByRole("link", { name: "Close location details" }).click();
   assert.deepEqual(await measure(), initial);
+  await siteB.hover();
+  await popup.locator("h3").getByText("Sample Site B", { exact: true }).waitFor();
+});
+
+test("reader location panel slides in and scrolls independently beneath the filter dock", async (t) => {
+  const page = await openMap(t, { viewport: { width: 320, height: 300 }, reducedMotion: "no-preference" }, readerURL);
+  const pane = page.getByRole("complementary", { name: "Location details" });
+  const viewport = terrainControls(page);
+  const exact = await viewport.getByRole("link", { name: "Show Beacon Harbor on the map", exact: true }).getAttribute("href");
+  await page.goto(readerURL + exact);
+  await page.reload();
+  const animation = await pane.evaluate((element) => {
+    const [slide] = element.getAnimations();
+    return slide && { name: slide.animationName, keyframes: slide.effect.getKeyframes().map(({ translate }) => translate) };
+  });
+  assert.equal(animation?.name, "map-details-slide-in");
+  assert.match(animation.keyframes[0], /-100%/);
+  await pane.evaluate(async (element) => Promise.all(element.getAnimations().map(({ finished }) => finished)));
+  const frame = await viewport.boundingBox();
+  const panel = await pane.boundingBox();
+  assert.equal(panel.x, frame.x);
+  assert.equal(panel.y, frame.y);
+  assert.equal(panel.height, frame.height);
+  assert.ok(Math.abs(panel.width - (320 * .75 - 15.6)) < 1);
+  const scrolls = await pane.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+    return { top: element.scrollTop, overflow: getComputedStyle(element).overflowY };
+  });
+  assert.equal(scrolls.overflow, "auto");
+  assert.ok(scrolls.top > 0);
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  assert.equal(await page.locator("[data-map-lore-card]").count(), 0);
+  await showFilters(page);
+  assert.equal(await page.getByRole("searchbox", { name: "Search map pins" }).isVisible(), true);
+  await page.getByRole("searchbox", { name: "Search map pins" }).press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await viewport.getByRole("link", { name: "Show Glassmere on the map", exact: true }).hover();
+  const preview = page.locator("[data-map-lore-card]").filter({ hasText: "Glassmere" });
+  await preview.waitFor();
+  const previewBounds = await preview.boundingBox();
+  const resizedPanel = await pane.boundingBox();
+  assert.ok(previewBounds.x >= resizedPanel.x + resizedPanel.width);
+  assert.ok(previewBounds.x + previewBounds.width <= 390);
+  await pane.getByRole("link", { name: "Close location details" }).click();
+  await page.waitForURL((url) => url.hash === "#map");
+  await pane.waitFor({ state: "hidden" });
 });
 
 test("reader map names are canonical settlement links and follow tiers and area layers", async (t) => {
@@ -444,7 +509,7 @@ test("reader zoom and pan preserve a selected marker and its article route", asy
   await miniMap.click();
   await detail.waitFor();
   assert.equal(await pin.getAttribute("aria-current"), "location");
-  assert.equal(await page.locator("[data-map-lore-card]").getAttribute("data-state"), "latched");
+  assert.equal(await page.locator("[data-map-lore-card]").count(), 0);
 });
 
 test("direct wheel zoom anchors the map and lets a narrow drawer scroll independently", async (t) => {
@@ -479,6 +544,99 @@ test("direct wheel zoom anchors the map and lets a narrow drawer scroll independ
   assert.equal(await page.locator("[data-map-zoom-status]").textContent(), "155%");
   assert.equal(await page.evaluate(() => window.scrollY), 0);
   assert.equal(await page.locator(".map-camera").count(), 0);
+});
+
+test("a Chromium trackpad spread and pinch zoom the reader map around the terrain pointer", async (t) => {
+  const page = await openMap(t, {}, readerURL);
+  const viewport = terrainControls(page);
+  await viewport.locator("img").evaluate((image) => image.decode());
+  await viewport.evaluate((element) => {
+    for (let step = 0; step < 10; step += 1) {
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: "=", bubbles: true }));
+    }
+  });
+  const status = page.locator("[data-map-zoom-status]");
+  assert.equal(await status.textContent(), "150%");
+
+  const point = { x: 500, y: 350 };
+  await page.mouse.move(point.x, point.y);
+  await page.waitForFunction(() => document.querySelector(".map-image:hover"));
+  const anchor = ({ x, y }) => viewport.locator(".map-stage").evaluate((stage, target) => {
+    const box = stage.getBoundingClientRect();
+    return [(target.x - box.left) / box.width, (target.y - box.top) / box.height];
+  }, { x, y });
+  const before = await anchor(point);
+  const cdp = await page.context().newCDPSession(page);
+  t.after(() => cdp.detach().catch(() => {}));
+  await page.evaluate(() => {
+    window.trackpadEvents = [];
+    window.addEventListener("wheel", (event) => {
+      if (event.ctrlKey) window.trackpadEvents.push({
+        trusted: event.isTrusted, canceled: event.defaultPrevented, delta: event.deltaY,
+      });
+    }, { passive: true });
+  });
+  const gesture = (scaleFactor) => cdp.send("Input.synthesizePinchGesture", {
+    ...point, scaleFactor, relativeSpeed: 250, gestureSourceType: "mouse",
+  });
+  const zoom = async () => parseInt(await status.textContent(), 10);
+  await gesture(1.35);
+  const spread = await zoom();
+  assert.ok(spread > 150 && (spread - 150) % 5 === 0);
+  assert.ok((await anchor(point)).every((value, index) => Math.abs(value - before[index]) < .005));
+  await gesture(.75);
+  const pinched = await zoom();
+  assert.ok(pinched < spread && (spread - pinched) % 5 === 0);
+  assert.ok((await anchor(point)).every((value, index) => Math.abs(value - before[index]) < .005));
+  const events = await page.evaluate(() => window.trackpadEvents);
+  assert.ok(events.some(({ delta }) => delta < 0 && Math.abs(delta) < 6));
+  assert.ok(events.some(({ delta }) => delta > 0 && delta < 6));
+  assert.ok(events.every(({ trusted, canceled }) => trusted && canceled));
+  assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+
+  const bounds = await viewport.boundingBox();
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const centerBefore = await anchor(center);
+  await page.mouse.move(500, 30);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Control");
+  await status.getByText(`${pinched + 5}%`, { exact: true }).waitFor();
+  assert.ok((await anchor(center)).every((value, index) => Math.abs(value - centerBefore[index]) < .005));
+});
+
+test("trackpad zoom consumes bound and reversal input only while the reader map is mounted", async (t) => {
+  const page = await openMap(t, {}, readerURL);
+  const status = page.locator("[data-map-zoom-status]");
+  const wheel = (deltaY) => page.evaluate((delta) => {
+    const event = new WheelEvent("wheel", { deltaY: delta, ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, deltaY);
+  assert.equal(await wheel(20), true, "Pinch at the minimum does not fall through to page zoom");
+  for (const delta of [-4, 3, -3]) assert.equal(await wheel(delta), true);
+  assert.equal(await status.textContent(), "100%", "Direction changes discard partial wheel input");
+  assert.equal(await wheel(-3), true);
+  assert.equal(await status.textContent(), "105%", "Small deltas accumulate to a single five-point step");
+  await terrainControls(page).evaluate((element) => {
+    for (let step = 0; step < 59; step += 1) {
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: "=", bubbles: true }));
+    }
+  });
+  assert.equal(await status.textContent(), "400%");
+  assert.equal(await wheel(-20), true, "Spread at the maximum does not fall through to page zoom");
+  assert.equal(await status.textContent(), "400%");
+
+  await page.locator("#workspace-name").click();
+  await page.waitForURL((url) => !url.hash || url.hash === "#");
+  assert.equal(await wheel(-20), false, "Reader home retains browser pinch behavior");
+  await page.goBack();
+  await status.getByText("100%", { exact: true }).waitFor();
+  assert.equal(await wheel(-6), true);
+  assert.equal(await status.textContent(), "105%", "Returning to the map installs one camera listener");
+  await page.goto(authorURL + "#map");
+  assert.equal(await wheel(-20), false, "Author retains browser pinch behavior");
+  assert.equal(await status.textContent(), "100%");
 });
 
 test("wheel zoom eases around the pointer and smaller names fade in both directions", async (t) => {
@@ -725,7 +883,7 @@ test("a touch search result reveals its zoom tier and pin reset leaves area laye
   assert.equal(await page.locator("[data-map-zoom-status]").textContent(), "300%");
 });
 
-test("a zoomed area name tap keeps its preview open until a separate tap dismisses it", async (t) => {
+test("a zoomed area name tap opens only details and preserves the exact selected route", async (t) => {
   const page = await openMap(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
     reducedMotion: "reduce" }, readerURL);
   const outpost = page.locator('[data-map-pin="scale-site-001"]');
@@ -742,13 +900,14 @@ test("a zoomed area name tap keeps its preview open until a separate tap dismiss
   const name = page.locator(".map-area-label").getByText("Sample Survey Region", { exact: true });
   await name.tap();
   await page.waitForURL((url) => url.hash === "#map?location=sample-region&pin=area-0");
-  const card = page.locator('[data-map-lore-card][data-state="latched"]');
-  await card.getByRole("heading", { name: "Sample Survey Region", exact: true }).waitFor({ state: "attached" });
-  await page.locator(".map-reader > .map-frame").tap({ position: { x: 5, y: 5 } });
-  await card.waitFor({ state: "detached" });
+  const pane = page.getByRole("complementary", { name: "Location details" });
+  await pane.getByRole("link", { name: "Sample Survey Region", exact: true }).waitFor();
+  assert.equal(await page.locator("[data-map-lore-card]").count(), 0);
+  await close.tap();
+  await pane.waitFor({ state: "hidden" });
 });
 
-test("filtering a selected map pin keeps its details and restores its preview when shown again", async (t) => {
+test("filtering a selected map pin keeps its details without reviving the preview", async (t) => {
   const page = await openMap(t);
   const pin = page.locator('[data-map-pin="sample-site-a"]');
   const pane = page.getByRole("complementary", { name: "Location details" });
@@ -776,8 +935,7 @@ test("filtering a selected map pin keeps its details and restores its preview wh
     await notice.waitFor({ state: "hidden" });
     await pin.waitFor();
     assert.equal(await pin.getAttribute("aria-current"), "location");
-    await page.locator('[data-map-lore-card][data-state="latched"]')
-      .getByRole("heading", { name: "Sample Site A", exact: true }).waitFor();
+    assert.equal(await popup.count(), 0);
     await page.getByText("105%", { exact: true }).waitFor();
   }
 
@@ -786,10 +944,9 @@ test("filtering a selected map pin keeps its details and restores its preview wh
   await search.fill("");
   await returnsToMap();
 
-  await popup.getByRole("button", { name: "Close map preview" }).click();
   await search.fill("Sample Site A");
   assert.equal(await notice.isVisible(), false);
-  assert.equal(await popup.count(), 0, "A filter that leaves the pin visible respects an explicit preview close");
+  assert.equal(await popup.count(), 0);
   await search.fill("");
 
   await category.selectOption("geography");

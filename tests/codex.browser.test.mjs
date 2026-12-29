@@ -161,11 +161,13 @@ test("each lore template sample opens from the Codex with non-canon labeling", a
     const categoryTitle = content.getByRole("heading", { name: categories[article.typeId], exact: true }).getByRole("link");
     assert.equal(await categoryTitle.count(), 1);
     assert.equal(await content.locator(".codex-category-links").count(), 0);
+    let articleLink = content.getByRole("link", { name: article.title, exact: true });
     if (article.typeId === "organization") {
-      await content.getByText("Groups affiliated with Ebbwater Compact", { exact: true }).click();
-    }
-    const articleLink = content.getByRole("link", { name: article.title, exact: true });
-    if (article.typeId !== "organization") {
+      await categoryTitle.click();
+      const affiliation = page.locator('[data-codex-group="faction/demo-ebbwater-compact"]');
+      await affiliation.locator("summary").click();
+      articleLink = affiliation.getByRole("link", { name: article.title, exact: true });
+    } else {
       assert.match(await articleLink.textContent(), /non-canon/i);
     }
     await articleLink.click();
@@ -300,7 +302,7 @@ test("Geography subtype inference leaves unknown values and the author category 
   assert.ok(!["oceans-seas", "lakes-rivers", "landmarks", "mountains", "forests", "swamps-wetlands"].some((child) => options.includes(child)));
 });
 
-test("affiliated Groups restore their Faction dropdown and unattached Groups remain browsable", async (t) => {
+test("affiliated Groups appear only in the reader Faction directory and unattached Groups remain browsable", async (t) => {
   const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ offline: true });
@@ -309,17 +311,17 @@ test("affiliated Groups restore their Faction dropdown and unattached Groups rem
   await page.getByRole("button", { name: "Faction", exact: true }).press("Enter");
 
   const content = page.locator("#codex-category-content");
-  const homeGroup = content.locator('[data-home-faction-group="demo-ebbwater-compact"]');
-  await homeGroup.locator("summary").press("Enter");
-  const office = homeGroup.getByRole("link", { name: "Inlet Charting Office", exact: true });
-  await office.press("Enter");
-  await page.getByRole("heading", { name: "Inlet Charting Office", exact: true }).waitFor();
-  await page.goBack();
-  await office.waitFor();
-  assert.equal(await office.evaluate((link) => link === document.activeElement), true);
-
-  await content.getByRole("heading", { name: "Faction", exact: true }).getByRole("link").press("Enter");
+  const factionTitle = content.getByRole("heading", { name: "Faction", exact: true }).getByRole("link");
+  await content.getByRole("link", { name: "Ebbwater Compact", exact: true }).waitFor();
+  assert.equal(await content.locator("[data-home-faction-group]").count(), 0);
+  await factionTitle.press("Enter");
   const faction = page.locator('[data-codex-group="faction"]');
+  await faction.waitFor();
+  await page.goBack();
+  await factionTitle.waitFor();
+  assert.equal(await factionTitle.evaluate((link) => link === document.activeElement), true);
+  assert.equal(await content.locator("[data-home-faction-group]").count(), 0);
+  await factionTitle.press("Enter");
   const affiliation = faction.locator('[data-codex-group="faction/demo-ebbwater-compact"]');
   await affiliation.locator("summary").click();
   const directoryOffice = affiliation.getByRole("link", { name: "Inlet Charting Office", exact: true });

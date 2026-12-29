@@ -268,6 +268,7 @@ const WikiMap = (() => {
     let ignoreClick = false;
     let wheelDelta = 0;
     let lastWheelTime = -Infinity;
+    let lastWheelWasPinch = false;
 
     function setImageRatio() {
       if (image.naturalWidth && image.naturalHeight) {
@@ -352,31 +353,53 @@ const WikiMap = (() => {
       updateControls();
     }
 
-    function useWheel(event) {
-      if ((reader && (!stage.contains(event.target) || event.target.closest("[data-map-lore-card], [data-map-cluster-chooser]"))) ||
-          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-          !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    function zoomWithWheel(event, pinchWheel) {
+      if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const overTerrain = stage.contains(event.target) &&
+        !event.target.closest("[data-map-lore-card], [data-map-cluster-chooser]");
+      if (reader && !pinchWheel && !overTerrain) return;
       const bounds = viewport.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX >= bounds.right ||
-          event.clientY < bounds.top || event.clientY >= bounds.bottom) return;
+      const inside = event.clientX >= bounds.left && event.clientX < bounds.right &&
+        event.clientY >= bounds.top && event.clientY < bounds.bottom;
+      if (!pinchWheel && !inside) return;
       const direction = event.deltaY < 0 ? 1 : -1;
       const next = zoomIndex + direction;
-      if (next < 0) return;
+      if (!pinchWheel && next < 0) return;
       event.preventDefault();
-      if (next >= zoomLevels.length) return;
+      if (next < 0 || next >= zoomLevels.length) {
+        if (pinchWheel) wheelDelta = 0;
+        return;
+      }
 
-      if (event.timeStamp - lastWheelTime > 150 || Math.sign(wheelDelta) !== Math.sign(event.deltaY)) {
+      if (pinchWheel !== lastWheelWasPinch || event.timeStamp - lastWheelTime > 150 ||
+          Math.sign(wheelDelta) !== Math.sign(event.deltaY)) {
         wheelDelta = 0;
       }
       lastWheelTime = event.timeStamp;
+      lastWheelWasPinch = pinchWheel;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
       wheelDelta += event.deltaY * unit;
-      if (Math.abs(wheelDelta) < 48) return;
+      // Chromium reports trackpad pinch as Ctrl-wheel, often in small pixel deltas.
+      if (Math.abs(wheelDelta) < (pinchWheel ? 6 : 48)) return;
       wheelDelta = 0;
 
+      if (pinchWheel && (!overTerrain || !inside)) {
+        setZoom(next);
+        return;
+      }
       const x = Math.max(0, Math.min(event.clientX - bounds.left - viewport.clientLeft, viewport.clientWidth));
       const y = Math.max(0, Math.min(event.clientY - bounds.top - viewport.clientTop, viewport.clientHeight));
       setZoom(next, x, y);
+    }
+
+    function useWheel(event) {
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) zoomWithWheel(event, false);
+    }
+
+    function useTrackpadPinch(event) {
+      if (event.cancelable && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        zoomWithWheel(event, true);
+      }
     }
 
     function pan(direction) {
@@ -535,6 +558,7 @@ const WikiMap = (() => {
     image.addEventListener("load", setImageRatio, options);
     controls?.addEventListener("click", useControl, options);
     if (reader) {
+      document.addEventListener("wheel", useTrackpadPinch, { ...options, capture: true, passive: false });
       viewport.addEventListener("pointerdown", startTouch, options);
       viewport.addEventListener("pointermove", moveTouch, options);
       viewport.addEventListener("pointerup", finishTouch, options);
@@ -892,7 +916,10 @@ const WikiMap = (() => {
       const isChooser = card.hasAttribute("data-map-cluster-chooser");
       const keepPinClear = Boolean(label) || anchor.matches(":focus-visible") || card.contains(document.activeElement);
       const floatOutsideFrame = !zoomed && (isChooser || keepPinClear);
-      const left = Math.max(bounds.left + gap, gap);
+      // The panel's layout edge is final even while its entrance animation is running.
+      const panelRight = drawer && !pane.hidden && !isChooser
+        ? pane.offsetParent.getBoundingClientRect().left + pane.offsetLeft + pane.offsetWidth : 0;
+      const left = Math.max(bounds.left + gap, panelRight + gap, gap);
       const right = Math.min(bounds.right - gap, viewport.clientWidth - gap);
       const top = floatOutsideFrame ? sticky + gap : Math.max(bounds.top + gap, sticky + gap);
       const bottom = floatOutsideFrame ? viewport.clientHeight - gap
@@ -1204,6 +1231,7 @@ const WikiMap = (() => {
     }
 
     function show(pin, keepOpen = false) {
+      if (drawer && !pane.hidden && pin === selected) return;
       if (active?.pin === pin) {
         if (keepOpen) latch(active);
         queuePosition();
@@ -1256,9 +1284,16 @@ const WikiMap = (() => {
       }
       if (!reopen) return;
       if (visible) {
-        if (!mapArea(selected)) camera.reveal(workspace.map.pins[Number(selected.dataset.mapPinIndex)]);
-        show(selected, true);
-      } else {
+        if (!mapArea(selected)) {
+          const marker = clusterForPin.get(selected) ?? selected;
+          const label = marker.getBoundingClientRect();
+          const viewport = camera.viewport.getBoundingClientRect();
+          const alreadyVisible = label.right > viewport.left && label.left < viewport.right &&
+            label.bottom > viewport.top && label.top < viewport.bottom;
+          if (!drawer || !alreadyVisible) camera.reveal(workspace.map.pins[Number(selected.dataset.mapPinIndex)]);
+        }
+        if (!drawer) show(selected, true);
+      } else if (!drawer || active?.pin === selected) {
         dismiss();
       }
     }
@@ -1287,6 +1322,7 @@ const WikiMap = (() => {
         selected = pin;
         pane.hidden = !pin;
         if (pin) {
+          if (drawer && active?.pin === pin) dismiss();
           pin.setAttribute("aria-current", "location");
           const article = articles.get(mapTargetId(pin));
           const marker = mapArea(pin) ? `area-${pin.dataset.mapArea}` : pin.dataset.mapPinIndex;
@@ -1304,7 +1340,7 @@ const WikiMap = (() => {
       geometryChanged();
       markSelectedCluster();
       if (!pin) {
-        dismiss();
+        if (!drawer) dismiss();
         if (focus) view.focus({ preventScroll: true });
         return;
       }

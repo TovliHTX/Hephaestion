@@ -2,11 +2,11 @@
 
 An offline, browser-based wiki for the Continent of Alerion.
 
-## Alpha v0.16a reader
+## Alpha v0.17a reader
 
 Download the reader ZIP, extract it, and open `Hephastion.html` in your browser.
 The file includes its map and article media for offline use. This alpha
-contains non-canon sample content. [Reader ZIP](downloads/Hephastion-Reader-Alpha-v0.16a.zip) · [Alpha v0.16a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.16a)
+contains non-canon sample content. [Reader ZIP](downloads/Hephastion-Reader-Alpha-v0.17a.zip) · [Alpha v0.17a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.17a)
 
 If you cloned the repository, you can open the current reader directly. [Hephastion.html](Hephastion.html)
 Choose a **World Codex** category to see its featured entries, then select that category’s
@@ -22,7 +22,8 @@ shows affiliated groups under their factions.
 **At a glance** links to approved Geography, Faction, and Character articles.
 Click **Search** or press Enter in the header search field to find articles by title or alternate
 name. Exact titles appear first. Results show an excerpt when available, and
-the article type filter narrows the list. Select the setting title to return home.
+the article type filter narrows the list. The setting title glows on hover or
+keyboard focus. Select it to return home.
 Use the header's **Light / Dark** switch to change the reading theme.
 Hephastion remembers the choice when the browser allows local file storage.
 
@@ -81,20 +82,22 @@ name there for a brief lore card drawn from the linked article’s
 summary and facts. Move away before the progress bar fills to dismiss the
 preview. Once the bar fills, the card stays until you hover over another
 name, click elsewhere on the map, or use **×**. Select the name on the map
-to open its details, then select the detail heading to read the article.
-Click the article’s mini map to return to the same location and reopen both
-the card and pane. When locations cluster, choose a name from the map picker.
-The map fills the viewport below the site header, and **Location details**
-opens over the left side of the terrain.
+to open **Location details**, then select the detail heading to read the article.
+The panel slides over the left side of the map from the site header to the
+bottom of the screen and scrolls independently. Opening it dismisses that
+location’s preview. You can still hover over other map names to preview them.
+Click the article’s mini map to return to the same location and reopen the panel.
+When locations cluster, choose a name from the map picker.
 At 100%, the whole terrain fits its frame. Scroll over the terrain to zoom
-around the pointer from 100% to 400% in five-percentage-point steps. Pinch or spread two
-fingers on the map to zoom. When zoomed in, drag with the mouse or one finger
-to pan, or focus the map and use the arrow keys.
+around the pointer from 100% to 400% in five-percentage-point steps. On the map
+screen, pinch or spread two fingers on a trackpad or on the terrain to zoom the
+map. When zoomed in, drag with the mouse or one finger to pan, or focus the map
+and use the arrow keys.
 Open **Map filters** at the bottom to search pins by name or alias,
 filter by category, and toggle the marker layers. Choosing a search result
 opens the corresponding pin and its article link.
 If a filter hides your selected pin, its detail pane shows that it falls
-outside the filter. The map preview returns when the pin matches again.
+outside the filter. The notice clears when the pin matches again.
 
 Open **Map legend** for settlement and geographic name styles and the
 settlement starting zoom levels. Capitals and cities appear at 100%, towns at 150%,

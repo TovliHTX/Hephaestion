@@ -200,17 +200,22 @@
 .map-immersive .map-detail-pane {
   position: absolute;
   z-index: 6;
-  inset-block-start: .65rem;
-  inset-inline-start: .65rem;
-  inline-size: min(21rem, 100% - 1.3rem);
-  max-block-size: calc(100% - var(--map-dock-space) - .65rem);
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(15.75rem, 75% - .975rem);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: .7rem;
-  border: 1px solid var(--line);
-  border-radius: .4rem;
+  padding: .7rem .7rem var(--map-dock-space);
+  border-inline-end: 1px solid var(--line);
   background: var(--surface);
   box-shadow: 0 .3rem 1rem #1114;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-immersive .map-detail-pane:not([hidden]) { animation: map-details-slide-in 190ms ease-out both; }
+  @keyframes map-details-slide-in {
+    from { translate: -100% 0; }
+    to { translate: 0 0; }
+  }
 }
 .map-immersive .map-detail-heading {
   position: sticky;

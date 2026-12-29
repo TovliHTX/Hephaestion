@@ -227,9 +227,24 @@
     #workspace-name:hover {
       color: var(--accent-dark);
     }
-    :root[data-edition="reader"] #workspace-name {
-      text-decoration: underline;
-      text-decoration-thickness: .065em;
+    @media (forced-colors: none) {
+      :root[data-edition="reader"] #workspace-name:is(:hover, :focus-visible) {
+        color: var(--amber-text);
+        text-shadow: 0 0 .32em var(--amber-glow);
+        outline: none;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        :root[data-edition="reader"] #workspace-name:focus-visible { animation: title-glow 1.2s ease-in-out infinite alternate; }
+        @media (hover: hover) and (pointer: fine) {
+          :root[data-edition="reader"] #workspace-name:hover { animation: title-glow 1.2s ease-in-out infinite alternate; }
+        }
+      }
+    }
+    @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+      :root[data-edition="reader"] #workspace-name:is(:hover, :focus-visible) {
+        text-decoration: underline .1em;
+      }
     }
     #workspace-status {
       display: block;
@@ -454,7 +469,7 @@
       .widget-link:focus-visible::after { animation: directory-arrow 350ms ease-out; }
       @media (hover: hover) and (pointer: fine) {
         .widget-link:hover::after { animation: directory-arrow 350ms ease-out; }
-        #workspace-name:hover { animation: title-glow 900ms ease-out forwards; }
+        :root[data-edition="author"] #workspace-name:hover { animation: title-glow 900ms ease-out forwards; }
       }
     }
 

@@ -194,11 +194,11 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     await marker.click();
     await page.waitForURL((current) => current.hash === markerHash);
     await articleLink.waitFor();
-    await cardNamed(page, "latched", siteA);
+    assert.equal(await card(page).count(), 0);
     assert.equal(await marker.getAttribute("aria-current"), "location");
     const paneStyle = await pane.evaluate((element) => {
       const style = getComputedStyle(element);
-      return { border: style.borderTopStyle, background: style.backgroundColor };
+      return { border: style.borderInlineEndStyle, background: style.backgroundColor };
     });
     assert.equal(paneStyle.border, "solid");
     assert.notEqual(paneStyle.background, "rgba(0, 0, 0, 0)", "The overlay is legible over the terrain");
@@ -220,7 +220,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     await miniMap.click();
     await page.waitForURL((current) => current.hash === markerHash);
     await articleLink.waitFor();
-    await cardNamed(page, "latched", siteA);
+    assert.equal(await card(page).count(), 0);
     assert.equal(await marker.getAttribute("aria-current"), "location");
 
     await page.goBack();
@@ -228,7 +228,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     await page.goBack();
     await page.waitForURL((current) => current.hash === markerHash);
     await articleLink.waitFor();
-    await cardNamed(page, "latched", siteA);
+    assert.equal(await card(page).count(), 0);
   });
 
   await t.test("map selection works by keyboard and touch on a narrow viewport", async (t) => {
@@ -248,6 +248,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     const selected = keyboard.locator("[data-map-pane]").getByRole("link", { name: siteA, exact: true });
     await selected.waitFor();
     assert.equal(await selected.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await card(keyboard).count(), 0);
     await assertNoHorizontalOverflow(keyboard);
     await keyboard.keyboard.press("Enter");
     await keyboard.getByRole("heading", { name: siteA, exact: true }).waitFor();
@@ -258,7 +259,7 @@ test("offline map reader navigation and article media", { timeout: 45000 }, asyn
     await pin(touch, "sample-site-b").tap();
     const selectedByTouch = touch.locator("[data-map-pane]").getByRole("link", { name: siteB, exact: true });
     await selectedByTouch.waitFor();
-    await cardNamed(touch, "latched", siteB);
+    assert.equal(await card(touch).count(), 0);
     await assertNoHorizontalOverflow(touch);
     await selectedByTouch.tap();
     await touch.getByRole("heading", { name: siteB, exact: true }).waitFor();
