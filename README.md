@@ -6,14 +6,14 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.2a reader
+## Alpha v0.2b reader
 
-[Download the reader ZIP](downloads/Hephastion-Reader-Alpha-v0.2a.zip), extract it,
+[Download the reader ZIP](downloads/Hephastion-Reader-Alpha-v0.2b.zip), extract it,
 and open `Hephastion.html` in your browser. The single file includes the artwork,
 map and articles for offline use. The map and sample articles are non-canon.
-[Alpha v0.2a release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.2a)
+[Alpha v0.2b release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.2b)
 
-### Capital scenes and faction articles
+## Capital scenes and faction articles
 
 Each visit to the homepage draws one of eight animated scenes at random.
 Reload or return home to see another. The reader avoids consecutive repeats
@@ -25,14 +25,21 @@ the City of Acadia, Wraithtown and Thornspire Keep. The background loops
 automatically on the homepage. It rests while the tab is hidden and stays
 still when the device requests reduced motion.
 
-Search for a city or character below, or browse **Location** and **Character**
-in the World Codex. Each sample links to its companion article.
+Alpha v0.2b adds five illustrated faction themes and ten sample articles,
+bringing the total to eight themes and sixteen linked samples. Search for
+any place or character below, or browse **Location** and **Character** in the
+World Codex. Each sample links to its companion article.
 
 | Faction | Location | Character | Artwork |
 | --- | --- | --- | --- |
 | Mistmere Dominion | Mistmere | Vaelen Stormward | A lamplit library table |
 | Holy Pellaspont Empire | Pella | Saint Lysander | Crimson sunburst banners |
 | Trade Republic of Valdris | Valdris | Ilyas Fenmar | A sextant, coins and a chart |
+| Principality of Thornmark | Thornspire Keep | Aldric Redhand | Chain-hung banners in a highland hall |
+| Duchy of Acadia | City of Acadia | Caelen Valdrassis | A court seal and wheat at a scribe’s desk |
+| Free City of Wraithtown | Hall of Exchanges | Helena Valdris | A mask, contract and salt on a councillor’s desk |
+| Solmarine Sultanate | Port Miraleth | Nura Wind-Rider | Salt crystals and a letter of marque in a desert tent |
+| Dwarven holds of Karaz Grundil | Karak Karandrim | Torin the First King | A stone tablet, hammer and chisel beside a forge |
 
 The illustration sets the palette for the whole page in both modes. Article
 titles sit over shaded artwork on wide screens. On smaller screens, the scene

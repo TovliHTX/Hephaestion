@@ -46,6 +46,91 @@
   --header: #1b3544; --rim: #628995; --foil: #d4af6a; --shadow: #080c155c; --texture-ink: #a2ced61a;
 }
 
+/* Thornmark: iron and granite, with the edge of a red banner. */
+:root[data-palette="article-thornmark"] {
+  --paper: #eeeae2; --surface: #f8f4ec; --ink: #2d2925; --muted: #655b58;
+  --line: #c9bdb4; --accent: #842d36; --accent-dark: #62242d; --tint: #e7ded9;
+  --button-text: #fff5ee; --input-border: #8a746d; --focus: #882e4a; --accent-alt: #5d4a4c;
+  --header: #e8e0da; --rim: #a78278; --foil: #987069; --shadow: #5b34362b; --texture-ink: #62454318;
+  --study-shade: 34 24 28; --study-on-art: #fbf1e8; --study-light: #f2baa8; --study-art-line: #ba8d83;
+  --study-focal-x: 76%;
+}
+
+:root[data-palette="article-thornmark"][data-theme="ink"] {
+  --paper: #201d1b; --surface: #302927; --ink: #f3e9db; --muted: #dbc9c0;
+  --line: #6f5e5c; --accent: #e38b8a; --accent-dark: #ffd4c1; --tint: #40322f;
+  --button-text: #2d1b20; --input-border: #a78f86; --focus: #f6b2a2; --accent-alt: #e0c3aa;
+  --header: #36292a; --rim: #a17873; --foil: #ddaa90; --shadow: #10090f64; --texture-ink: #d1a09318;
+}
+
+/* Acadia: court records on warm paper, with wheat and ducal seal wax. */
+:root[data-palette="article-acadia"] {
+  --paper: #f7efdb; --surface: #fff8e5; --ink: #2e271c; --muted: #695c44;
+  --line: #d3c19a; --accent: #78602a; --accent-dark: #52411b; --tint: #efe2c0;
+  --button-text: #fff8e5; --input-border: #8e7952; --focus: #6f4d29; --accent-alt: #72502f;
+  --header: #f0e2bd; --rim: #a68a55; --foil: #b08b42; --shadow: #6a54252b; --texture-ink: #795a3416;
+  --study-shade: 41 31 20; --study-on-art: #fff3d9; --study-light: #f2d593; --study-art-line: #bb9a58;
+  --study-focal-x: 79%;
+}
+
+:root[data-palette="article-acadia"][data-theme="ink"] {
+  --paper: #252019; --surface: #342c21; --ink: #f5ecd6; --muted: #dccbaa;
+  --line: #776749; --accent: #debd73; --accent-dark: #f2d99f; --tint: #433724;
+  --button-text: #281e12; --input-border: #ab956b; --focus: #ffce80; --accent-alt: #f0d3a2;
+  --header: #3c3122; --rim: #9d8355; --foil: #d1aa61; --shadow: #160f0866; --texture-ink: #e5c08216;
+}
+
+/* Wraithtown: sea glass, pale salt and ink from the exchange. */
+:root[data-palette="article-wraithtown"] {
+  --paper: #e9f0ed; --surface: #f5faf7; --ink: #213633; --muted: #4a635e;
+  --line: #bdcfc6; --accent: #2c655b; --accent-dark: #244b46; --tint: #deebe3;
+  --button-text: #f7fff7; --input-border: #68827a; --focus: #1b6b5b; --accent-alt: #65503d;
+  --header: #dfece6; --rim: #82a095; --foil: #a78b63; --shadow: #3759522a; --texture-ink: #32635116;
+  --study-shade: 17 33 33; --study-on-art: #eff9f0; --study-light: #f2d6ad; --study-art-line: #b59e79;
+  --study-focal-x: 78%;
+}
+
+:root[data-palette="article-wraithtown"][data-theme="ink"] {
+  --paper: #192926; --surface: #233933; --ink: #ebf4ef; --muted: #bbd4ca;
+  --line: #546f64; --accent: #78c0ae; --accent-dark: #caeee2; --tint: #2e473f;
+  --button-text: #142b26; --input-border: #8bae9e; --focus: #adf2db; --accent-alt: #e3c4a2;
+  --header: #253c35; --rim: #739585; --foil: #c6a986; --shadow: #08120f65; --texture-ink: #abd8ba16;
+}
+
+/* Solmarine: sun-warmed stone and parchment with clear teal salt light. */
+:root[data-palette="article-solmarine"] {
+  --paper: #fbf0df; --surface: #fff9ef; --ink: #33291d; --muted: #6e5b45;
+  --line: #ddc7a5; --accent: #126c68; --accent-dark: #14514b; --tint: #f5e5cd;
+  --button-text: #fff9e9; --input-border: #937951; --focus: #0c6863; --accent-alt: #78501f;
+  --header: #f7e6c8; --rim: #b09666; --foil: #b78346; --shadow: #72572c2a; --texture-ink: #8d66301a;
+  --study-shade: 28 36 31; --study-on-art: #fff5dd; --study-light: #efd198; --study-art-line: #c2a16a;
+  --study-focal-x: 78%;
+}
+
+:root[data-palette="article-solmarine"][data-theme="ink"] {
+  --paper: #232620; --surface: #30362d; --ink: #fff2d8; --muted: #ded6bb;
+  --line: #777d61; --accent: #77d5c5; --accent-dark: #b7ecde; --tint: #394338;
+  --button-text: #1b2d27; --input-border: #a0aa88; --focus: #f6daa0; --accent-alt: #f6cc8b;
+  --header: #35382c; --rim: #9a9671; --foil: #dcad70; --shadow: #0d100865; --texture-ink: #e2bc7b16;
+}
+
+/* Karaz Grundil: struck slate, silver steel and burnished bronze. */
+:root[data-palette="article-karaz"] {
+  --paper: #e8ecef; --surface: #f6f8f9; --ink: #242b31; --muted: #505e67;
+  --line: #bdc8cf; --accent: #69492a; --accent-dark: #4f3723; --tint: #e0e8eb;
+  --button-text: #fff9ec; --input-border: #72818b; --focus: #4b5e83; --accent-alt: #435b71;
+  --header: #e0e8ec; --rim: #81949e; --foil: #a68659; --shadow: #354a632c; --texture-ink: #304c6518;
+  --study-shade: 22 29 39; --study-on-art: #f0f5f8; --study-light: #f2d3a3; --study-art-line: #bca075;
+  --study-focal-x: 79%;
+}
+
+:root[data-palette="article-karaz"][data-theme="ink"] {
+  --paper: #191f24; --surface: #292f38; --ink: #ebf2f4; --muted: #c3cfd7;
+  --line: #5b6d7a; --accent: #dfb376; --accent-dark: #f5d9b5; --tint: #34414e;
+  --button-text: #251c14; --input-border: #859dac; --focus: #bbd7fc; --accent-alt: #c3d9ee;
+  --header: #263240; --rim: #7794a4; --foil: #c7a574; --shadow: #080d1662; --texture-ink: #b5c8e019;
+}
+
 .faction-article .article-heading {
   border-top: 3px solid var(--foil);
   border-inline: 1px solid var(--line);
@@ -150,6 +235,47 @@
   }
 
   .faction-article-copy { max-width: 64ch; }
+}
+
+@media (min-width: 1025px) and (forced-colors: none) {
+  :root:is([data-palette="article-thornmark"], [data-palette="article-acadia"],
+    [data-palette="article-solmarine"], [data-palette="article-karaz"]) .faction-article-hero::before {
+    /* The heading and summary fit inside the protected first 60%. */
+    background: linear-gradient(
+      90deg,
+      rgb(var(--study-shade) / .94) 0%,
+      rgb(var(--study-shade) / .87) 60%,
+      rgb(var(--study-shade) / .12) 69%,
+      rgb(var(--study-shade) / .02) 94%,
+      transparent 100%
+    );
+  }
+
+  :root[data-palette="article-wraithtown"] .faction-article-copy {
+    max-width: 54.5%;
+  }
+
+  :root[data-palette="article-wraithtown"] .faction-article-hero::before {
+    /* Clear the aisle just beyond the title and summary. */
+    background: linear-gradient(
+      90deg,
+      rgb(var(--study-shade) / .94) 0%,
+      rgb(var(--study-shade) / .80) 56%,
+      rgb(var(--study-shade) / .12) 62%,
+      transparent 97%
+    );
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1279px) and (forced-colors: none) {
+  :root:is([data-palette="article-thornmark"], [data-palette="article-acadia"],
+    [data-palette="article-solmarine"], [data-palette="article-karaz"]) {
+    --study-focal-x: 100%;
+  }
+
+  :root[data-palette="article-wraithtown"] {
+    --study-focal-x: 80%;
+  }
 }
 
 @media (max-width: 720px) {

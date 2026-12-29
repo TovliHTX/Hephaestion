@@ -1,4 +1,6 @@
-// The six approved palette-study articles, packaged with the reader preview only.
+import { factionStudySamples } from "./faction-study-samples.mjs";
+
+// The approved palette and faction study articles are packaged with the reader preview only.
 const samples = [
   {
     id: "mistmere-capital", title: "Mistmere", typeId: "demo-place", faction: "mistmere",
@@ -162,6 +164,7 @@ const samples = [
       "The source credits Fenmar with a strong record in boarding engagements against Orcish pirate vessels and singles out his defeat of a raid leader. It gives him an age of thirty-six at the time of its account. The profile was written to describe notable individuals, so its details are useful evidence of his recorded reputation. It supplies neither a calendar date for that incident nor a full chronology of his service.",
     ].join("\n\n"),
   },
+  ...factionStudySamples,
 ];
 
 export const factionByArticle = Object.fromEntries(samples.map(({ id, faction }) => [id, faction]));

@@ -59,6 +59,16 @@ const factionArt = {
   mistmere: await illustration("mistmere.png", "Mistmere Dominion", "Books, reeds and a lamp on a library table."),
   pella: await illustration("pellaspont.png", "Holy Pellaspont Empire", "Crimson banners bearing a golden sunburst."),
   valdris: await illustration("valdris.png", "Trade Republic of Valdris", "A brass sextant, coins and a nautical chart."),
+  thornmark: await illustration("thornmark.png", "Principality of Thornmark",
+    "A heavy chain, folded banner and granite under the hanging banners of a highland hall."),
+  acadia: await illustration("acadia.png", "Duchy of Acadia",
+    "A ducal seal stamp and ears of wheat on court records in a sunlit writing room."),
+  wraithtown: await illustration("wraithtown.png", "Free City of Wraithtown",
+    "Two rows of councillors’ desks face each other across a narrow aisle. A guild-fair mask, contract and salt dish rest on one of the desks in the right row."),
+  solmarine: await illustration("solmarine.png", "Solmarine Sultanate",
+    "A rolled letter of marque and salt crystals inside a nomadic tent overlooking sunlit dunes."),
+  karaz: await illustration("karaz.png", "Dwarven holds of Karaz Grundil",
+    "A treaty tablet, hammer and chisel by the glow of a mountain forge."),
 };
 for (const [id, key] of Object.entries(factionByArticle)) {
   if (!Object.hasOwn(factionArt, key) || !alerionReaderPreview.articles.some((article) => article.id === id)) {
