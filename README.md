@@ -13,7 +13,7 @@ city and its wards, the College, biographies, trade and customs in the World Cod
 The Book of Time lists 11 individual events, and period overviews are available
 under History. The engraved Alerion map provides the geographic backdrop.
 
-[Download the reader ZIP](https://github.com/TovliHTX/Hephastion/releases/download/v0.3/Hephastion-Reader-Alpha-v0.3.zip),
+[Download the reader ZIP](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.3/downloads/Hephastion-Reader-Alpha-v0.3.zip),
 extract it, and open `Hephastion.html` in a browser. Its artwork, map and articles
 are embedded for offline use. [Standalone reader in this repository](releases/v0.3/Hephastion.html)
 · [Alpha v0.3 release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3)
