@@ -1,0 +1,90 @@
+[data-edition="reader"] [data-mistmere-label-stage] .mistmere-reader-link,
+[data-edition="reader"] [data-mistmere-label-stage] .mistmere-reader-link:hover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  min-inline-size: 0;
+  min-block-size: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  text-decoration: none;
+  text-shadow: none;
+  pointer-events: none;
+  transition: none;
+}
+
+[data-edition="reader"] [data-mistmere-label-stage] .mistmere-reader-link[hidden] { display: none; }
+
+.mistmere-reader-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.mistmere-label-guides { position: absolute; inline-size: 0; block-size: 0; pointer-events: none; }
+
+.mistmere-lettering {
+  color: var(--mistmere-ink, #443022);
+  fill: currentColor;
+  font-family: Georgia, serif;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.mistmere-lettering[data-ink="water"] { --mistmere-ink: #274a60; font-style: italic; }
+.mistmere-lettering[data-ink="mountain"] { --mistmere-ink: #353631; }
+.mistmere-lettering[data-ink="landmark"] { --mistmere-ink: #504035; }
+.mistmere-lettering[data-ink="region"] { --mistmere-ink: #454c38; font-style: italic; letter-spacing: .035em; }
+.mistmere-lettering[data-ink="wetland"] { --mistmere-ink: #40574a; font-style: italic; letter-spacing: .018em; }
+.mistmere-lettering[data-ink="forest"] { --mistmere-ink: #3c5135; font-style: italic; letter-spacing: .025em; }
+.mistmere-lettering[data-ink="ward"] { --mistmere-ink: #55444e; font-weight: 700; letter-spacing: .026em; }
+
+.mistmere-map-name {
+  stroke: #fff0d8;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  white-space: nowrap;
+  text-rendering: geometricPrecision;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.mistmere-map-name-hit { pointer-events: visiblePainted; }
+.mistmere-reader-link:focus-visible .mistmere-map-name,
+.mistmere-map-name-hit:hover {
+  --mistmere-ink: #784616;
+  stroke: #fff3d8;
+}
+
+.mistmere-map-anchor { pointer-events: none; }
+.mistmere-map-anchor > * { fill: none; }
+.mistmere-map-anchor-edge { stroke: #3c2315; stroke-width: 3.4px; }
+.mistmere-map-anchor-ring { stroke: #f6c47c; stroke-width: 1.8px; pointer-events: visibleStroke; }
+
+.mistmere-label-styles { margin-block: .5rem; }
+.mistmere-label-styles summary { cursor: pointer; }
+.mistmere-label-style-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  padding: .5rem .65rem;
+  border-radius: .25rem;
+  list-style: none;
+  background: #fff2df;
+}
+
+@media (forced-colors: active) {
+  .mistmere-lettering { --mistmere-ink: CanvasText !important; }
+  .mistmere-map-name { forced-color-adjust: none; stroke: Canvas; }
+  .mistmere-reader-link:focus-visible .mistmere-map-name { --mistmere-ink: LinkText !important; }
+  .mistmere-map-anchor { forced-color-adjust: none; }
+  .mistmere-map-anchor-edge { stroke: Canvas; }
+  .mistmere-map-anchor-ring { stroke: LinkText; }
+}

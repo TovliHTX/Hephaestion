@@ -3,14 +3,18 @@ import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 // Reader QA supplies the digest of the tested file. Never rebuild during promotion.
-const [approved, site] = process.argv.slice(2);
+const [approved, site, version] = process.argv.slice(2);
 if (!/^[a-f0-9]{64}$/.test(approved) || !site) {
-  throw new Error("Usage: node scripts/stage-reader-site.mjs <approved-sha256> <site-checkout>");
+  throw new Error("Usage: node scripts/stage-reader-site.mjs <approved-sha256> <site-checkout> [release-tag]");
 }
-const html = await readFile(new URL("../Hephastion.html", import.meta.url));
+if (version && !/^v\d+\.\d+[a-z]?$/.test(version)) throw new Error("Invalid release tag.");
+const file = version ? `../releases/${version}/Hephastion.html` : "../Hephastion.html";
+const html = await readFile(new URL(file, import.meta.url));
 const digest = createHash("sha256").update(html).digest("hex");
 if (digest !== approved) throw new Error("Reader differs from the build approved by Reader QA.");
-if (!/<html\b[^>]*\bdata-edition="reader"/i.test(html.toString("utf8", 0, 512))) {
+const header = html.toString("utf8", 0, 512);
+if (/<html\b[^>]*\bdata-pilot-review=/i.test(header)) throw new Error("Cannot publish a private review.");
+if (!/<html\b[^>]*\bdata-edition="reader"/i.test(header)) {
   throw new Error("Only a reader edition can be published.");
 }
 

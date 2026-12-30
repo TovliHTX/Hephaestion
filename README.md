@@ -6,34 +6,53 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.3 reader
+## Alpha v0.3b · Mistmere on the map
 
-Alpha v0.3 opens the Mistmere Dominion lore collection with 201 articles. Explore the
-city and its wards, the College, biographies, trade and customs in the World Codex.
-The Book of Time lists 11 individual events, and period overviews are available
-under History. The engraved Alerion map provides the geographic backdrop.
+[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.3b/downloads/Hephastion-Reader-Alpha-v0.3b.zip)
+· [Release notes](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3b)
+· [Reader in this repository](releases/v0.3b/Hephastion.html)
 
-[Download the reader ZIP](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.3/downloads/Hephastion-Reader-Alpha-v0.3.zip),
-extract it, and open `Hephastion.html` in a browser. Its artwork, map and articles
-are embedded for offline use. [Standalone reader in this repository](releases/v0.3/Hephastion.html)
-· [Alpha v0.3 release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3)
+Extract the ZIP and open `Hephastion.html` in a browser. The single file includes
+the map, animated Mistmere panorama, portraits and articles. No server or
+internet connection is needed.
 
-The repository-root `Hephastion.html` is the development sample reader used by
-the existing build and browser tests. The release reader is filed under
-`releases/v0.3/`. The example routes below describe the development sample.
+Open **Map** on the homepage to explore 28 named places and features. Zoom
+into the northwest or search for **Latchford Rise** in **Map filters**.
+Select a name to see its details and open its article. The World Codex
+contains 201 articles, and the Book of Time lists 11 individual events.
 
-## Alpha v0.25 reader
+### Map of Alerion
 
-[Download the reader ZIP](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.25/downloads/Hephastion-Reader-Alpha-v0.25.zip), extract it,
-and open `Hephastion.html` in your browser. The single file includes the artwork,
-map and articles for offline use. The sample articles remain non-canon.
-[Alpha v0.25 release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.25)
+The [engraved map](src/artwork/mistmere-map.webp) includes the revised
+foothills near Latchford Rise and the crescent lake. The map initially shows
+the continent. Labels cover Mistmere and its surroundings.
 
-This is the first release of the illustrated [map of Alerion](#map-of-alerion).
-Open **Map** on the homepage to explore the terrain and tributaries.
-Place names and pins will follow in a later update.
+- Use the wheel or pinch to zoom around a point. Drag or swipe to pan.
+  With the map focused, use **+** and **−** to zoom, the arrow keys to pan
+  and **0** to return to the whole continent.
+- Open **Map filters** to choose **Natural features** or **Wards**. The
+  Weeping Channels and Whispwater cover much of the same ground. Switch
+  views to compare them. Waterways and the Western Mountain Range appear
+  in both views. Toggle **Settlements** independently.
+- Regional names fade as local names appear. Look for the lettering along
+  the Bay of Veils and Storm Coast Cliffs. **Label styles** explains the
+  colors and lettering. Search by title or alternate name to find a place
+  outside the current view.
 
-## Capital scenes and faction articles
+### Previous readers
+
+[Alpha v0.3](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3)
+introduced the Mistmere collection.
+[Alpha v0.25](https://github.com/TovliHTX/Hephastion/releases/tag/v0.25)
+introduced the illustrated continent.
+
+## Development samples
+
+The [repository-root reader](Hephastion.html) and the examples below use
+non-canon sample content for development and testing. The latest Mistmere
+release is in [releases/v0.3b/](releases/v0.3b/).
+
+### Capital scenes and faction articles
 
 Each visit to the homepage draws one of eight animated scenes at random.
 Reload or return home to see another. The reader avoids consecutive repeats
@@ -65,8 +84,6 @@ titles sit over shaded artwork on wide screens. On smaller screens, the scene
 fades into the title panel so the illustration and text stay readable.
 
 ### Exploring the reader
-
-If you cloned the repository, you can open the latest release reader directly. [Alpha v0.3 Hephastion.html](releases/v0.3/Hephastion.html)
 
 The following examples use the [development sample reader](Hephastion.html).
 Choose a **World Codex** category to see its featured entries, then select that category’s
@@ -120,20 +137,12 @@ adding any articles. The preview preserves source IDs and flags duplicate
 names, missing IDs, additional field names, and text relationships that
 need review. [See an example mapping with a synthetic record](examples/registry-mapping.md).
 
-## Map of Alerion
+## Development maps
 
-Open **Map** on the homepage to unfold the full continent. The
-reader embeds the [3,648 × 2,736 map](src/artwork/alerion.webp) with the
-Eastern Mountains, Lake Sindar, the delta at Shipbreaker Bay and the
-approved tributaries. The homepage and location articles show the same
-unlabeled artwork. Article previews open the whole map. Location names,
-pins and interactive areas await placement.
-
-At 100%, the whole terrain fits its frame. Scroll over the terrain to zoom
-around the pointer from 100% to 400% in five-percentage-point steps. Pinch
-or spread two fingers on a trackpad or touchscreen to zoom. Drag with the
-mouse or swipe with one finger to pan when zoomed in. With the map focused,
-use **+** and **−** to zoom, the arrow keys to pan and **0** to reset.
+The development sample reader embeds the
+[unlabeled map](src/artwork/alerion.webp) from Alpha v0.25. Use the
+[Alpha v0.3b reader](releases/v0.3b/Hephastion.html) for Mistmere's
+interactive names.
 
 ### Maps with linked locations
 
@@ -237,7 +246,7 @@ the files for offline reading.
 
 ## Homepage appearance
 
-The capital scenes and faction illustrations ship with the main Alerion reader.
+The Mistmere release uses its own city panorama. The sample reader rotates capital scenes.
 The author edition, its exports and the map demos keep their existing appearance.
 
 The homepage reads the optional `appearance` object in the workspace JSON. To
@@ -258,22 +267,25 @@ breaks. Older backups without this object use the defaults shown above.
 
 ## Building
 
-The standalone HTML is built from `src/` using Node.js. After changing a
-source file, run `node scripts/build.mjs` to regenerate the reader, author, and
-demo files, including the scale demo.
+Use Node.js 22 or newer. Run `npm ci` once and set `HEPHASTION_BROWSER`
+if your Chromium-family browser is installed in a custom location.
 
-To work on the primary reader alone, run `node scripts/build.mjs --reader`.
-Check that file with `node scripts/build.mjs --reader --check`.
-
-With Node.js 22 or newer, run `npm ci`, `npm run build`, and `npm test` to
-regenerate the HTML and run the offline browser suite. The tests use an
-installed Chromium-family browser. If the executable is in a custom location,
-set `HEPHASTION_BROWSER` to its path. The standalone reader opens without
-test dependencies.
+- `npm run build:mistmere` creates `releases/v0.3b/Hephastion.html` from
+  the published v0.3 reader, the current map controller and the Mistmere
+  artwork, labels and homepage modules in `src/`. The build checks the
+  original v0.3 snapshot and resolves all placement IDs against its public
+  articles. No editorial workspace is required.
+- `npm run build` regenerates the development sample reader, author edition
+  and demos. Use `node scripts/build.mjs --reader` for the sample reader alone.
+- For the full suite, run `npm run build` before `npm test` to refresh the
+  development fixtures, including the author copy. The tests check both
+  builds against their sources and run offline browser checks. Opening the
+  standalone reader requires no test dependencies.
 
 ### Updating the working reader
 
 After Reader QA approves a standalone build, the orchestrator publishes
 that exact file to the existing Site. The [publication workflow](AGENTS.md)
-covers staging, deployment and verification. Local builds and test runs
+covers staging, deployment and verification. Pass the release tag as the third
+argument to `stage-reader-site.mjs` for a versioned reader. Local builds and test runs
 do not publish anything on their own.

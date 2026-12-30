@@ -1,0 +1,495 @@
+{
+  "frame": {
+    "width": 1824,
+    "height": 1368
+  },
+  "placements": [
+    {
+      "articleId": "mistmere-capital",
+      "x": 710.8,
+      "y": 263.8
+    },
+    {
+      "articleId": "mis-veilward",
+      "x": 677.6,
+      "y": 314.5
+    },
+    {
+      "articleId": "mis-latchford-rise",
+      "x": 844.9,
+      "y": 305.6
+    },
+    {
+      "articleId": "mis-glimmerholt",
+      "x": 709.1,
+      "y": 196.5
+    },
+    {
+      "articleId": "mis-causeway-keels",
+      "x": 617,
+      "y": 328.1
+    },
+    {
+      "articleId": "mis-caer-istfell",
+      "x": 601.6,
+      "y": 383.6
+    },
+    {
+      "articleId": "mis-brackhollow",
+      "x": 680.3,
+      "y": 439.8
+    },
+    {
+      "articleId": "mis-reefwatch",
+      "x": 647.6,
+      "y": 511.4
+    },
+    {
+      "articleId": "mis-threshbank",
+      "x": 783.9,
+      "y": 231.5
+    },
+    {
+      "articleId": "mis-boomreach",
+      "x": 666.6,
+      "y": 377.5
+    },
+    {
+      "articleId": "mis-sedge-cross",
+      "x": 839.5,
+      "y": 261.3
+    },
+    {
+      "articleId": "mis-gantry-holt",
+      "x": 632.6,
+      "y": 229.5
+    },
+    {
+      "articleId": "mis-mireheart",
+      "x": 737.6,
+      "y": 231.3
+    },
+    {
+      "articleId": "mis-wisps-leave",
+      "x": 651.9,
+      "y": 195.7
+    },
+    {
+      "articleId": "mis-blackwater",
+      "x": 600.5,
+      "y": 477.7
+    },
+    {
+      "articleId": "mis-fen-veloth",
+      "x": 712.5,
+      "y": 220.5
+    },
+    {
+      "articleId": "mis-thaslyne",
+      "x": 772.2,
+      "y": 266.4
+    },
+    {
+      "articleId": "mis-weeping-channels",
+      "x": 698.8,
+      "y": 237
+    },
+    {
+      "articleId": "mis-bay-of-veils",
+      "x": 674,
+      "y": 396.2
+    },
+    {
+      "articleId": "mis-lake-belfalas",
+      "x": 1059.9,
+      "y": 199.4
+    },
+    {
+      "articleId": "mis-eastern-range",
+      "x": 824.8,
+      "y": 362.6
+    },
+    {
+      "articleId": "mis-pellaspont-river",
+      "x": 1004.7,
+      "y": 448.9
+    },
+    {
+      "articleId": "mis-western-ocean",
+      "x": 303.5,
+      "y": 391.4
+    },
+    {
+      "articleId": "mis-storm-coast-cliffs",
+      "x": 599.9,
+      "y": 398.3
+    },
+    {
+      "articleId": "mis-the-bay",
+      "x": 670.6,
+      "y": 336.6
+    },
+    {
+      "articleId": "mis-eastmarch",
+      "x": 832.5,
+      "y": 281.4
+    },
+    {
+      "articleId": "mis-whispwater",
+      "x": 673.9,
+      "y": 215.9
+    },
+    {
+      "articleId": "mis-the-storm-coast",
+      "x": 615.5,
+      "y": 365.2
+    }
+  ],
+  "labels": {
+    "mistmere-capital": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 18.5
+    },
+    "mis-veilward": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 15,
+      "fadeIn": [
+        0.31,
+        0.48
+      ],
+      "afterOverview": true
+    },
+    "mis-latchford-rise": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 13,
+      "fadeIn": [
+        0.43,
+        0.68
+      ],
+      "afterOverview": true
+    },
+    "mis-glimmerholt": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 13,
+      "fadeIn": [
+        0.64,
+        0.92
+      ],
+      "afterOverview": true
+    },
+    "mis-causeway-keels": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 13,
+      "fadeIn": [
+        0.83,
+        1.14
+      ],
+      "afterOverview": true,
+      "offset": {
+        "x": -10,
+        "y": -5,
+        "anchor": "middle",
+        "maxScale": 1.1
+      }
+    },
+    "mis-caer-istfell": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true,
+      "offset": {
+        "x": 8,
+        "y": 11,
+        "anchor": "start",
+        "maxScale": 1.45
+      }
+    },
+    "mis-brackhollow": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 13,
+      "fadeIn": [
+        0.43,
+        0.68
+      ],
+      "afterOverview": true,
+      "offset": {
+        "x": 10,
+        "y": 4,
+        "anchor": "start",
+        "maxScale": 1.45
+      }
+    },
+    "mis-reefwatch": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true
+    },
+    "mis-threshbank": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 13,
+      "fadeIn": [
+        0.83,
+        1.14
+      ],
+      "afterOverview": true
+    },
+    "mis-boomreach": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true,
+      "offset": {
+        "x": -8,
+        "y": -3,
+        "anchor": "end",
+        "maxScale": 1.45
+      }
+    },
+    "mis-sedge-cross": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true
+    },
+    "mis-gantry-holt": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true
+    },
+    "mis-mireheart": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true,
+      "offset": {
+        "x": 0,
+        "y": -4,
+        "anchor": "middle",
+        "maxScale": 1.1
+      }
+    },
+    "mis-wisps-leave": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true
+    },
+    "mis-blackwater": {
+      "layer": "settlement",
+      "ink": "settlement",
+      "size": 10.5,
+      "fadeIn": [
+        1.04,
+        1.46
+      ],
+      "afterOverview": true
+    },
+    "mis-fen-veloth": {
+      "layer": "natural",
+      "ink": "wetland",
+      "size": 18.5,
+      "fadeIn": [
+        0.37,
+        0.49
+      ],
+      "fadeOut": [
+        0.84,
+        1.45
+      ]
+    },
+    "mis-thaslyne": {
+      "layer": "physical",
+      "ink": "water",
+      "size": 12.5,
+      "fadeIn": [
+        0.64,
+        0.92
+      ],
+      "afterOverview": true,
+      "curve": {
+        "d": "M 683 311 C 681 304 686 296 690 286 C 694 278 704 269 712 268 C 725 270 737 266 749 265 C 765 268 778 264 787 264 C 805 263 820 267 843 269 C 862 268 879 260 894 250",
+        "station": 116.219
+      }
+    },
+    "mis-weeping-channels": {
+      "layer": "natural",
+      "ink": "water",
+      "size": 12.5,
+      "fadeIn": [
+        0.83,
+        1.14
+      ],
+      "afterOverview": true,
+      "fadeOut": [
+        1.15,
+        1.91
+      ]
+    },
+    "mis-bay-of-veils": {
+      "layer": "physical",
+      "ink": "water",
+      "size": 15,
+      "fadeIn": [
+        0.31,
+        0.48
+      ],
+      "afterOverview": true,
+      "curve": {
+        "d": "M 687 502 C 680 485 676 464 675 444 C 673 429 675 406 681 390 C 686 376 693 363 692 351 C 691 340 686 331 685 320",
+        "station": 106.472
+      }
+    },
+    "mis-lake-belfalas": {
+      "layer": "physical",
+      "ink": "water",
+      "size": 18.5,
+      "overviewSize": {
+        "min": 0.73,
+        "max": 0.91,
+        "zoom": [
+          1,
+          3.1
+        ]
+      }
+    },
+    "mis-eastern-range": {
+      "layer": "physical",
+      "ink": "mountain",
+      "size": 16,
+      "fadeIn": [
+        0.31,
+        0.48
+      ],
+      "afterOverview": true,
+      "curve": {
+        "d": "M 728 438 C 743 405 752 386 776 360 C 808 326 855 311 887 287 C 913 268 925 233 943 210 C 960 190 968 180 977 168",
+        "station": 74.885
+      }
+    },
+    "mis-pellaspont-river": {
+      "layer": "physical",
+      "ink": "water",
+      "size": 16,
+      "fadeIn": [
+        0.31,
+        0.48
+      ],
+      "afterOverview": true,
+      "curve": {
+        "d": "M 727 542 Q 750 540 770 533 Q 793 530 810 530 Q 827 529 846 523 C 866 517 891 520 906 513 Q 936 501 963 486 C 973 480 973 471 978 464 C 983 457 1002 452 1019 437 Q 1038 423 1066 424 C 1087 424 1096 416 1110 406 Q 1119 400 1126 393 C 1137 383 1140 365 1148 356",
+        "station": 303.035
+      }
+    },
+    "mis-western-ocean": {
+      "layer": "physical",
+      "ink": "water",
+      "size": 18.5
+    },
+    "mis-storm-coast-cliffs": {
+      "layer": "natural",
+      "ink": "landmark",
+      "size": 13,
+      "fadeIn": [
+        0.83,
+        1.14
+      ],
+      "afterOverview": true,
+      "curve": {
+        "d": "M 598 497 C 590 478 583 462 583 445 C 582 431 578 417 581 403 C 583 386 591 373 595 359 C 600 345 604 328 594 313",
+        "station": 95.464
+      }
+    },
+    "mis-the-bay": {
+      "layer": "ward",
+      "ink": "ward",
+      "size": 13,
+      "fadeIn": [
+        0.55,
+        0.7
+      ],
+      "afterOverview": true,
+      "fadeOut": [
+        0.95,
+        1.55
+      ]
+    },
+    "mis-eastmarch": {
+      "layer": "ward",
+      "ink": "ward",
+      "size": 15,
+      "fadeIn": [
+        0.46,
+        0.58
+      ],
+      "fadeOut": [
+        0.78,
+        1.26
+      ]
+    },
+    "mis-whispwater": {
+      "layer": "ward",
+      "ink": "ward",
+      "size": 13,
+      "fadeIn": [
+        0.64,
+        0.92
+      ],
+      "afterOverview": true,
+      "fadeOut": [
+        0.98,
+        1.65
+      ]
+    },
+    "mis-the-storm-coast": {
+      "layer": "ward",
+      "ink": "ward",
+      "size": 13,
+      "fadeIn": [
+        0.64,
+        0.92
+      ],
+      "afterOverview": true,
+      "fadeOut": [
+        1.02,
+        1.66
+      ]
+    }
+  }
+}

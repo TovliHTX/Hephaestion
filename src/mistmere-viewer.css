@@ -1,0 +1,24 @@
+.mistmere-map-browser .mistmere-map-search {
+  display: grid;
+  gap: .3rem;
+  min-inline-size: 0;
+}
+
+.mistmere-map-search input { inline-size: 100%; }
+.mistmere-map-browser .mistmere-map-layers { margin-block: .6rem; }
+.mistmere-map-layers input { margin-inline-end: .25rem; }
+.mistmere-map-list { margin-block: .5rem; }
+.mistmere-map-list summary { font-size: .9rem; }
+.mistmere-map-list .link-list { max-block-size: 12rem; overflow-y: auto; overscroll-behavior: contain; }
+
+.mistmere-mini-mark {
+  position: absolute;
+  inset-inline-start: var(--map-x);
+  inset-block-start: var(--map-y);
+  translate: -50% -50%;
+  inline-size: .65rem;
+  block-size: .65rem;
+  border: 2px solid #493026;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff0d8;
+}

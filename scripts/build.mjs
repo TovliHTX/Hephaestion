@@ -19,7 +19,10 @@ const content = new Map(await Promise.all(
   [...files, ...readerStyles, ...readerScripts, "app.js"].map(async (name) =>
     [name, await readFile(new URL(name, source), "utf8")]),
 ));
-const scripts = files.filter((name) => name.endsWith(".js")).map((name) => content.get(name));
+// The shared camera and reader controller have optional hooks for the Mistmere atlas.
+// Generic examples and the author edition do not include the atlas modules.
+const scripts = files.filter((name) => name.endsWith(".js")).map((name) =>
+  name === "map.js" ? content.get(name).replace(/^ *\/\* @mistmere \*\/ .*\r?\n/gm, "") : content.get(name));
 const shell = content.get("shell.html");
 const mapStyles = content.get("map.css");
 const articleStyles = content.get("article.css");

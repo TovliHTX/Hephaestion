@@ -75,6 +75,7 @@ const WikiMap = (() => {
         const kindAttribute = kind ? ` data-pin-kind="${html(kind)}"` : "";
       const number = `<span class="map-pin-number" aria-hidden="true">${index + 1}</span>`;
       const style = markerStyle(x, y);
+      /* @mistmere */ if (mode === "preview") return `<span class="mistmere-mini-mark" style="${style}" aria-hidden="true"></span>`;
       return mode === "reader"
           ? `<a class="map-pin${named ? ' map-named-pin map-coordinate-label map-pin-label' : ''}" style="${style}"${kindAttribute} data-map-pin="${html(article.id)}"
             data-map-pin-index="${index}" href="${html(mapHref(article.id, index))}"
@@ -97,6 +98,7 @@ const WikiMap = (() => {
   }
 
   function renderWidget(workspace, { html }) {
+    /* @mistmere */ if (workspace.map) workspace = { ...workspace, map: { ...workspace.map, pins: [] } };
     const map = workspace.map;
     return `<a class="panel home-widget map-widget-link" href="#map" aria-labelledby="widget-map">
       <h2 id="widget-map">Map</h2>
@@ -137,6 +139,7 @@ const WikiMap = (() => {
   }
 
   function renderBrowser(workspace, html) {
+    /* @mistmere */ return WikiMistmereViewer.renderBrowser(workspace, html, mapHref);
     const pins = locatedPins(workspace.map, workspace.articles);
     const reader = document.documentElement.dataset.edition === "reader";
     const layers = new Set((workspace.map.areas ?? []).map(({ layer }) => layer));
@@ -187,6 +190,7 @@ const WikiMap = (() => {
   }
 
   function renderLegend(map) {
+    /* @mistmere */ return WikiMistmereViewer.renderStyleKey();
     const named = document.documentElement.dataset.edition === "reader";
     const kinds = new Set(map.pins.map(({ kind }) => kind));
     const layers = new Set((map.areas ?? []).map(({ layer }) => layer));
@@ -243,6 +247,9 @@ const WikiMap = (() => {
 
   function mountCamera(view, stage, queuePosition, onZoomStart, onZoomEnd) {
     const reader = document.documentElement.dataset.edition === "reader";
+    /* @mistmere */ if (reader && READER_ZOOM_LEVELS.at(-1) === 400) {
+    /* @mistmere */   READER_ZOOM_LEVELS.push(...Array.from({ length: (WikiMistmereViewer.maximumZoom - 400) / 5 }, (_, index) => 405 + index * 5));
+    /* @mistmere */ }
     const zoomLevels = reader ? READER_ZOOM_LEVELS : AUTHOR_ZOOM_LEVELS;
     const viewport = stage.parentElement;
     const frame = viewport.parentElement;
@@ -329,6 +336,10 @@ const WikiMap = (() => {
 
     function setZoom(index, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2, point, instant = false) {
       if (index < 0 || index >= zoomLevels.length || index === zoomIndex) return;
+      /* @mistmere */ if (reader && !instant && !pinching && Math.abs(index - zoomIndex) === 1) {
+      /* @mistmere */   const step = Math.max(1, Math.round(zoomLevels[zoomIndex] / 100));
+      /* @mistmere */   index = Math.min(zoomLevels.length - 1, Math.max(0, zoomIndex + Math.sign(index - zoomIndex) * step));
+      /* @mistmere */ }
       point ??= imagePoint(anchorX, anchorY);
       zoomIndex = index;
       const scale = zoomLevels[index] / 100;
@@ -582,6 +593,9 @@ const WikiMap = (() => {
     updateControls();
     return { viewport, reveal, get zoom() { return zoomLevels[zoomIndex]; },
       get easing() { return Boolean(zoomMotion); },
+      /* @mistmere */ get displayScale() { return visualScale; },
+      /* @mistmere */ save: () => ({ zoom: zoomLevels[zoomIndex], center: imagePoint(viewport.clientWidth / 2, viewport.clientHeight / 2) }),
+      /* @mistmere */ restore: ({ zoom, center }) => { setZoom(zoomLevels.indexOf(zoom), undefined, undefined, undefined, true); scrollToPoint(center, viewport.clientWidth / 2, viewport.clientHeight / 2); },
       zoomTo: (percent) => {
         if (zoomLevels[zoomIndex] === percent) finishZoom();
         else setZoom(zoomLevels.indexOf(percent), undefined, undefined, undefined, true);
@@ -806,6 +820,11 @@ const WikiMap = (() => {
     const resetPinFilters = view.querySelector("[data-map-pin-filter-reset]");
     const availablePins = pins.map((pin) => {
       const article = articles.get(pin.dataset.mapPin);
+      /* @mistmere */ if (drawer?.querySelector("[data-mistmere-controls]")) {
+      /* @mistmere */   const category = WikiMistmereViewer.layer(pin);
+      /* @mistmere */   pin.dataset.mapLayer = category;
+      /* @mistmere */   return { pin, article, category, words: [article.title, ...article.aliases].join(" ").toLowerCase() };
+      /* @mistmere */ }
       const category = categories.get(Number(pin.dataset.mapPinIndex));
       pin.dataset.mapLayer = category;
       return { pin, article, category, words: [article.title, ...article.aliases].join(" ").toLowerCase() };
@@ -828,10 +847,12 @@ const WikiMap = (() => {
     const clusterEntries = new Map();
     const clusterForPin = new Map();
     const camera = mountCamera(view, stage, queuePosition, markFadingPins, settleLabels);
+    /* @mistmere */ const mistmere = drawer?.querySelector("[data-mistmere-controls]") ? WikiMistmereViewer.mount(stage, workspace, pins, drawer) : null;
     const labels = mountMapLabels(stage, workspace, pins, areas);
     let labelsFrame = 0;
 
     function queueLabels() {
+      /* @mistmere */ if (mistmere) { queueMistmereLabels(); return; }
       if (!labels || labelsFrame) return;
       labelsFrame = requestAnimationFrame(() => {
         labelsFrame = 0;
@@ -839,6 +860,18 @@ const WikiMap = (() => {
         queuePosition();
       });
     }
+    /* @mistmere */ function drawMistmereLabels() {
+    /* @mistmere */   visiblePins = mistmere.draw(camera, selected, matchingPins);
+    /* @mistmere */   if (active && !targetVisible(active.pin)) dismiss();
+    /* @mistmere */ }
+    /* @mistmere */ function queueMistmereLabels() {
+    /* @mistmere */   if (labelsFrame) return;
+    /* @mistmere */   labelsFrame = requestAnimationFrame(() => {
+    /* @mistmere */     labelsFrame = 0;
+    /* @mistmere */     drawMistmereLabels();
+    /* @mistmere */     if (active) positionPopover(active.card, active.anchor);
+    /* @mistmere */   });
+    /* @mistmere */ }
 
     function unfold() {
       if (document.documentElement.dataset.edition === "author") {
@@ -908,6 +941,10 @@ const WikiMap = (() => {
       const bounds = (zoomed ? camera.viewport : frame).getBoundingClientRect();
       const label = anchor.matches("[data-map-area-label]");
       const anchorRect = anchor.getBoundingClientRect();
+      /* @mistmere */ if (mistmere && anchor.matches("[data-map-pin]")) {
+      /* @mistmere */   const { x, y, width, height } = mistmere.bounds(anchor);
+      /* @mistmere */   Object.assign(anchorRect, { x, y, width, height });
+      /* @mistmere */ }
       const xCenter = Math.max(bounds.left, Math.min(bounds.right, (anchorRect.left + anchorRect.right) / 2));
       const yCenter = Math.max(bounds.top, Math.min(bounds.bottom, (anchorRect.top + anchorRect.bottom) / 2));
       const pinRect = mapArea(anchor) && !label ? { left: xCenter, right: xCenter, top: yCenter, bottom: yCenter, width: 0 } : anchorRect;
@@ -962,6 +999,7 @@ const WikiMap = (() => {
     }
 
     function queuePosition() {
+      /* @mistmere */ if (mistmere) { queueMistmereLabels(); return; }
       if ((!active && !chooser) || resizeFrame) return;
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = 0;
@@ -1084,6 +1122,13 @@ const WikiMap = (() => {
 
     function geometryChanged() {
       const selectedWasVisible = selected && targetVisible(selected);
+      /* @mistmere */ if (mistmere) {
+      /* @mistmere */   drawMistmereLabels();
+      /* @mistmere */   if (selected) updateSelectedPreview(!selectedWasVisible && targetVisible(selected));
+      /* @mistmere */   updateResultAvailability();
+      /* @mistmere */   queuePosition();
+      /* @mistmere */   return;
+      /* @mistmere */ }
       for (const pin of pins) {
         pin.toggleAttribute("data-map-tier-hidden", (PIN_ZOOM[pin.dataset.pinKind] ?? 100) > camera.zoom);
       }
@@ -1097,6 +1142,7 @@ const WikiMap = (() => {
     }
 
     function markFadingPins(zoom) {
+      /* @mistmere */ if (mistmere) return;
       for (const pin of pins) {
         const exits = !pin.hidden && (PIN_ZOOM[pin.dataset.pinKind] ?? 100) > zoom;
         pin.toggleAttribute("data-map-zoom-exit", exits);
@@ -1115,6 +1161,7 @@ const WikiMap = (() => {
         category: categoryFilter?.value ?? "all",
         layers: layers.filter((layer) => layer.checked).map((layer) => layer.value),
         areaLayers: areaLayers.filter((layer) => layer.checked).map((layer) => layer.value),
+        /* @mistmere */ ...(mistmere ? { camera: camera.save(), listOpen: mistmere.listed.open } : {}),
         ...(drawer ? { drawerOpen: drawer.open } : {}),
       };
     }
@@ -1130,6 +1177,11 @@ const WikiMap = (() => {
         for (const layer of areaLayers) layer.checked = filters.areaLayers.includes(layer.value);
       }
       if (search) applyFilters();
+      /* @mistmere */ if (mistmere && filters.camera) {
+      /* @mistmere */   camera.restore(filters.camera);
+      /* @mistmere */   mistmere.listed.open = Boolean(filters.listOpen);
+      /* @mistmere */   geometryChanged();
+      /* @mistmere */ }
       applyAreaLayers();
     }
 
@@ -1140,6 +1192,13 @@ const WikiMap = (() => {
       const textMatches = availablePins.filter(({ words }) => terms.every((term) => words.includes(term)));
       const matches = textMatches.filter((entry) => shownLayers.has(entry.category) && (category === "all" || category === entry.category));
       matchingPins = new Set(matches.map(({ pin }) => pin));
+      /* @mistmere */ if (mistmere && !terms.length) {
+      /* @mistmere */   shownMatches = [];
+      /* @mistmere */   results.hidden = true;
+      /* @mistmere */   resetPinFilters.parentElement.hidden = true;
+      /* @mistmere */   geometryChanged();
+      /* @mistmere */   return;
+      /* @mistmere */ }
 
       const filtering = Boolean(terms.length || category !== "all" || shownLayers.size !== layers.length);
       const resultMatches = resetPinFilters && terms.length ? textMatches : matches;
@@ -1175,6 +1234,7 @@ const WikiMap = (() => {
       let hiddenCount = 0;
       shownMatches.forEach(({ pin, category: pinCategory }, index) => {
         const reasons = [];
+        /* @mistmere */ if (!mistmere) {
         if (category !== "all" && category !== pinCategory) reasons.push("Outside the selected category");
         if (!showing.includes(pinCategory)) {
           const name = LAYER_LABELS.get(pinCategory) ?? WikiCodex.categories.find(({ id }) => id === pinCategory)?.label ?? "Pin";
@@ -1182,6 +1242,10 @@ const WikiMap = (() => {
         }
         const zoom = PIN_ZOOM[pin.dataset.pinKind] ?? 100;
         if (zoom > camera.zoom) reasons.push(`Shown from ${zoom}% zoom`);
+        /* @mistmere */ } else {
+        /* @mistmere */   if (!showing.includes(pinCategory)) reasons.push(`${({ natural: "Natural features", ward: "Wards", settlement: "Settlements" })[pinCategory]} layer is off`);
+        /* @mistmere */   if (mistmere.revealZoom(pin, camera) !== camera.zoom) reasons.push("Shown at a different zoom level");
+        /* @mistmere */ }
         if (reasons.length) hiddenCount += 1;
         const note = results.children[index].querySelector(".map-result-note");
         const text = reasons.join(". ");
@@ -1195,6 +1259,9 @@ const WikiMap = (() => {
         message = `${count} matching ${count === 1 ? "pin" : "pins"}.`;
         if (hiddenCount) message += ` ${hiddenCount} hidden by filters or zoom. Choose a match to reveal it.`;
       }
+      /* @mistmere */ if (mistmere) message = count
+      /* @mistmere */   ? `${count} matching map ${count === 1 ? "name" : "names"}.${hiddenCount ? " Choose a match to reveal it." : ""}`
+      /* @mistmere */   : "No matching map names. Try another name.";
       if (resultStatus.textContent !== message) resultStatus.textContent = message;
     }
 
@@ -1202,6 +1269,7 @@ const WikiMap = (() => {
       search.value = "";
       categoryFilter.value = "all";
       for (const layer of layers) layer.checked = true;
+      /* @mistmere */ mistmere?.resetLayers();
       search.focus({ preventScroll: true });
       applyFilters();
     }
@@ -1283,6 +1351,7 @@ const WikiMap = (() => {
           ? "Zoom in to show this pin." : "This location is hidden by the current map filters.";
       }
       if (!reopen) return;
+      /* @mistmere */ if (mistmere) return;
       if (visible) {
         if (!mapArea(selected)) {
           const marker = clusterForPin.get(selected) ?? selected;
@@ -1305,11 +1374,14 @@ const WikiMap = (() => {
       const matchingAreas = areas.filter((area) => mapArea(area).articleId === location);
       const pin = matchingAreas.find((area) => area.dataset.mapArea === areaRequest?.[1])
         ?? matching.find((entry) => entry.dataset.mapPinIndex === String(index)) ?? matching[0] ?? matchingAreas[0];
+      /* @mistmere */ const revealSelection = mistmere && pin && !restoredAreaLayerState &&
+      /* @mistmere */   (pendingReveal === pin.dataset.mapPinIndex || !targetVisible(pin));
       if (pendingReveal !== null && pendingReveal === pin?.dataset.mapPinIndex) {
         pendingReveal = null;
         if (drawer) drawer.open = false;
         revealResult(pin);
       }
+      /* @mistmere */ if (mistmere && pin && !restoredAreaLayerState) revealResult(pin);
       if (mapArea(pin) && !restoredAreaLayerState && !targetVisible(pin)) {
         const layer = areaLayers.find((control) => control.value === pin.dataset.areaLayer);
         if (layer) layer.checked = true;
@@ -1334,6 +1406,11 @@ const WikiMap = (() => {
         }
       }
       if (pin && matchingPins.has(pin)) {
+        /* @mistmere */ if (revealSelection) {
+        /* @mistmere */   const target = mistmere.revealZoom(pin, camera);
+        /* @mistmere */   if (target !== camera.zoom) camera.zoomTo(target);
+        /* @mistmere */   camera.reveal(workspace.map.pins[Number(pin.dataset.mapPinIndex)]);
+        /* @mistmere */ }
         const required = PIN_ZOOM[pin.dataset.pinKind] ?? 100;
         if (required > camera.zoom) camera.zoomTo(required);
       }
@@ -1389,6 +1466,10 @@ const WikiMap = (() => {
     function focusIn(event) {
       queueLabels();
       const pin = previewTarget(event.target);
+      /* @mistmere */ if (mistmere && pin && !touchFocus && pin.matches(":focus-visible")) {
+      /* @mistmere */   camera.reveal(workspace.map.pins[Number(pin.dataset.mapPinIndex)]);
+      /* @mistmere */   drawMistmereLabels();
+      /* @mistmere */ }
       // On touch, a preview opened by focus can intercept the tap's pending click.
       if (pin && !touchFocus && !restoringFocus && !chooser) show(pin);
       if (active && contains(active, event.target)) enterPreview(active);
@@ -1402,6 +1483,7 @@ const WikiMap = (() => {
     }
 
     function click(event) {
+      /* @mistmere */ if (event.target.closest("[data-mistmere-full-map]")) { camera.zoomTo(100); geometryChanged(); return; }
       const resultLink = event.target.closest("[data-map-result-pin]");
       if (resultLink && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
         pendingReveal = resultLink.dataset.mapResultPin;
@@ -1485,6 +1567,7 @@ const WikiMap = (() => {
     });
     geometry.observe(stage);
     applyAreaLayers();
+    /* @mistmere */ if (mistmere) applyFilters();
     geometryChanged();
 
     function dispose() {
@@ -1496,6 +1579,7 @@ const WikiMap = (() => {
       cancelAnimationFrame(labelsFrame);
       geometry.disconnect();
       camera.dispose();
+      /* @mistmere */ mistmere?.destroy();
       search?.removeEventListener("input", applyFilters);
       categoryFilter?.removeEventListener("change", applyFilters);
       resetPinFilters?.removeEventListener("click", resetSearchFilters);
