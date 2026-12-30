@@ -154,3 +154,64 @@ test("Mistmere phone keeps native touch in the viewer up to 18×", { timeout: 50
   await map.press("0");
   await atZoom(page, 100);
 });
+
+test("phone search reveals the chosen name beside the pane without moving on a direct tap", { timeout: 50000 }, async (t) => {
+  const page = await offlinePage(t, {
+    viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, reducedMotion: "reduce",
+  });
+  await page.goto(mapURL);
+  await mapImage(page).evaluate((image) => image.decode());
+  const filters = page.getByText("Map filters", { exact: true });
+  const detail = page.getByRole("complementary", { name: "Location details" });
+  const position = () => mapRegion(page).evaluate((view) => ({
+    left: view.scrollLeft, top: view.scrollTop, scale: view.firstElementChild.style.getPropertyValue("--map-scale"),
+  }));
+  const searchFor = async (name) => {
+    await filters.tap();
+    await page.getByRole("searchbox", { name: "Search map names" }).fill(name);
+    await page.getByRole("list", { name: "Matching map names" }).getByRole("link", { name, exact: true }).tap();
+    await detail.getByRole("link", { name, exact: true }).waitFor();
+  };
+
+  await searchFor("Whispwater");
+  const label = marker(page, "mis-whispwater").locator(".mistmere-map-name");
+  const glyph = await label.boundingBox();
+  const overlay = await detail.boundingBox();
+  assert.ok(glyph.x > overlay.x + overlay.width, "The selected name is visible beside the open pane");
+
+  const afterSearch = await position();
+  await detail.getByRole("link", { name: "Close location details" }).tap();
+  await detail.waitFor({ state: "hidden" });
+  assert.deepEqual(await position(), afterSearch, "Closing the pane leaves the camera alone");
+  const tap = await label.evaluate((text) => {
+    const bounds = text.getBoundingClientRect();
+    for (let y = Math.ceil(bounds.top); y < bounds.bottom; y++) {
+      for (let x = Math.ceil(bounds.left); x < bounds.right; x++) {
+        if (document.elementFromPoint(x, y)?.closest('[data-map-pin="mis-whispwater"]')) return { x, y };
+      }
+    }
+    return null;
+  });
+  assert.ok(tap, "The visible label has a real touch target");
+  await page.touchscreen.tap(tap.x, tap.y);
+  await detail.getByRole("link", { name: "Whispwater", exact: true }).waitFor();
+  assert.deepEqual(await position(), afterSearch, "Tapping a visible name leaves the camera alone");
+
+  await mapRegion(page).press("0");
+  await atZoom(page, 100);
+  await searchFor("Mistmere");
+  const capital = await marker(page, "mistmere-capital").locator(".mistmere-map-name").boundingBox();
+  assert.ok(capital.x > overlay.x + overlay.width, "A result visible at Full map is also revealed beside the pane");
+
+  await searchFor("Glimmerholt");
+  const title = detail.getByRole("link", { name: "Glimmerholt", exact: true });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    const lineCount = await title.evaluate((link) => {
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      return text.getClientRects().length;
+    });
+    assert.equal(lineCount, 1, `The Glimmerholt title fits on one line at ${width}px`);
+  }
+});

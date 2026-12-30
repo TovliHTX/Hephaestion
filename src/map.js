@@ -563,6 +563,28 @@ const WikiMap = (() => {
         viewport.scrollTop = y - viewport.clientHeight / 2;
       }
     }
+    /* @mistmere */ function revealBesideDetails(readLabel, inset) {
+    /* @mistmere */   const view = viewport.getBoundingClientRect();
+    /* @mistmere */   const left = view.left + inset + 8;
+    /* @mistmere */   const right = view.right - 8;
+    /* @mistmere */   const top = view.top + 8;
+    /* @mistmere */   const bottom = view.bottom - 8;
+    /* @mistmere */   let label = readLabel();
+    /* @mistmere */   if (!zoomIndex && right > left && label.left < left) {
+    /* @mistmere */     const onImage = (label.left + label.right) / 2 - stage.getBoundingClientRect().left;
+    /* @mistmere */     const center = (left + right) / 2 - view.left;
+    /* @mistmere */     const index = Math.ceil((center / Math.max(1, onImage) - 1) * 20);
+    /* @mistmere */     setZoom(Math.min(zoomLevels.length - 1, Math.max(1, index)), undefined, undefined, undefined, true);
+    /* @mistmere */     label = readLabel();
+    /* @mistmere */   }
+    /* @mistmere */   if (!zoomIndex) return;
+    /* @mistmere */   if (right > left && (label.left < left || label.right > right)) {
+    /* @mistmere */     viewport.scrollLeft += (label.left + label.right - left - right) / 2;
+    /* @mistmere */   }
+    /* @mistmere */   if (label.top < top || label.bottom > bottom) {
+    /* @mistmere */     viewport.scrollTop += (label.top + label.bottom - top - bottom) / 2;
+    /* @mistmere */   }
+    /* @mistmere */ }
 
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
@@ -594,6 +616,7 @@ const WikiMap = (() => {
     return { viewport, reveal, get zoom() { return zoomLevels[zoomIndex]; },
       get easing() { return Boolean(zoomMotion); },
       /* @mistmere */ get displayScale() { return visualScale; },
+      /* @mistmere */ revealBesideDetails,
       /* @mistmere */ save: () => ({ zoom: zoomLevels[zoomIndex], center: imagePoint(viewport.clientWidth / 2, viewport.clientHeight / 2) }),
       /* @mistmere */ restore: ({ zoom, center }) => { setZoom(zoomLevels.indexOf(zoom), undefined, undefined, undefined, true); scrollToPoint(center, viewport.clientWidth / 2, viewport.clientHeight / 2); },
       zoomTo: (percent) => {
@@ -1409,7 +1432,7 @@ const WikiMap = (() => {
         /* @mistmere */ if (revealSelection) {
         /* @mistmere */   const target = mistmere.revealZoom(pin, camera);
         /* @mistmere */   if (target !== camera.zoom) camera.zoomTo(target);
-        /* @mistmere */   camera.reveal(workspace.map.pins[Number(pin.dataset.mapPinIndex)]);
+        /* @mistmere */   camera.revealBesideDetails(() => { drawMistmereLabels(); return mistmere.bounds(pin); }, pane.offsetWidth);
         /* @mistmere */ }
         const required = PIN_ZOOM[pin.dataset.pinKind] ?? 100;
         if (required > camera.zoom) camera.zoomTo(required);
