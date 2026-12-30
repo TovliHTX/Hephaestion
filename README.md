@@ -1,4 +1,4 @@
-# Hephastion
+# Hephaestion
 
 An offline, browser-based wiki for the Continent of Alerion.
 
@@ -6,31 +6,43 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.3b · Mistmere on the map
+## Alpha v0.4b · The Holy Pellaspont Empire
 
-[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.3b/downloads/Hephastion-Reader-Alpha-v0.3b.zip)
-· [Release notes](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3b)
-· [Reader in this repository](releases/v0.3b/Hephastion.html)
+[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephaestion/v0.4b/downloads/Hephaestion-Reader-Alpha-v0.4b.zip)
+· [Release notes](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4b)
+· [Reader in this repository](releases/v0.4b/Hephaestion.html)
 
-Extract the ZIP and open `Hephastion.html` in a browser. The single file includes
-the map, animated Mistmere panorama, portraits and articles. No server or
-internet connection is needed.
+Extract the ZIP and open `Hephaestion.html` in a browser. The single file
+contains the articles, illustrations, map and timeline. It works without
+a server or internet connection. Keep the ZIP for this exact edition.
 
-Open **Map** on the homepage to explore 28 named places and features. Zoom
-into the northwest or search for **Latchford Rise** in **Map filters**.
-Select a name to see its details and open its article. The World Codex
-contains 201 articles, and the Book of Time lists 11 individual events.
+### Where to start
+
+- **Continent of Alerion** opens with an introduction to the continent.
+  The first visit shows either Mistmere or Pella. Return home to see the
+  other capital. Both panoramas animate automatically and respect your
+  device’s reduced motion preference.
+- **World Codex** now contains 246 articles, including 45 new Imperial
+  entries. Start with **Holy Pellaspont Empire** or **Pella**. Follow the
+  links to the Council of Pella, the Church of Saint Lysander and the
+  provinces, or read about the rivalry at Castle Artiem from both sides
+  of the Bay of Veils.
+- **At a glance** includes portraits of Odran Lysandrel, Aurelian Tharos
+  and Veythor Halricsson. Select a portrait to enlarge it. Look for the
+  mosaic of Saint Lysander in his biography and in **Grand Basilica of Pella**.
+- **The Book of Time** has 19 dated entries and one undated entry. Explore
+  the Imperial campaigns and the history of the Mistmere Dominion.
 
 ### Map of Alerion
 
 The [engraved map](src/artwork/mistmere-map.webp) includes the revised
-foothills near Latchford Rise and the crescent lake. The map initially shows
-the continent. Labels cover Mistmere and its surroundings.
+foothills near Latchford Rise and the crescent lake. The map opens on the
+whole continent. The 28 labels cover Mistmere and its surroundings.
 
 - Use the wheel or pinch to zoom around a point. Drag or swipe to pan.
   With the map focused, use **+** and **−** to zoom, the arrow keys to pan
   and **0** to return to the whole continent.
-- Open **Map filters** to choose **Natural features** or **Wards**. The
+- Open the **…** menu at the bottom of the map to choose **Natural features** or **Wards**. The
   Weeping Channels and Whispwater cover much of the same ground. Switch
   views to compare them. Waterways and the Western Mountain Range appear
   in both views. Toggle **Settlements** independently.
@@ -41,16 +53,18 @@ the continent. Labels cover Mistmere and its surroundings.
 
 ### Previous readers
 
-[Alpha v0.3](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3)
+[Alpha v0.3b](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.3b)
+introduced the interactive Mistmere map.
+[Alpha v0.3](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.3)
 introduced the Mistmere collection.
-[Alpha v0.25](https://github.com/TovliHTX/Hephastion/releases/tag/v0.25)
+[Alpha v0.25](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.25)
 introduced the illustrated continent.
 
 ## Development samples
 
-The [repository-root reader](Hephastion.html) and the examples below use
-non-canon sample content for development and testing. The latest Mistmere
-release is in [releases/v0.3b/](releases/v0.3b/).
+The [repository-root reader](Hephaestion.html) and the examples below use
+non-canon sample content for development and testing. For the full Alerion
+reader, use [releases/v0.4b/Hephaestion.html](releases/v0.4b/Hephaestion.html).
 
 ### Capital scenes and faction articles
 
@@ -85,7 +99,7 @@ fades into the title panel so the illustration and text stay readable.
 
 ### Exploring the reader
 
-The following examples use the [development sample reader](Hephastion.html).
+The following examples use the [development sample reader](Hephaestion.html).
 Choose a **World Codex** category to see its featured entries, then select that category’s
 heading to browse its full listing. Select **World Codex** to browse all categories. Use the local filter
 to narrow the listing by title. Browser Back restores the filter, open groups,
@@ -102,7 +116,7 @@ name. Exact titles appear first. Results show an excerpt when available, and
 the article type filter narrows the list. The setting title glows on hover or
 keyboard focus. Select it to return home.
 Use the header's **Light / Dark** switch to change the reading theme.
-Hephastion remembers the choice when the browser allows local file storage.
+Hephaestion remembers the choice when the browser allows local file storage.
 
 Try **Iona Vale** under **People** to follow the non-canon beacon survey
 through linked character, location, faction, profession, and event articles.
@@ -141,7 +155,7 @@ need review. [See an example mapping with a synthetic record](examples/registry-
 
 The development sample reader embeds the
 [unlabeled map](src/artwork/alerion.webp) from Alpha v0.25. Use the
-[Alpha v0.3b reader](releases/v0.3b/Hephastion.html) for Mistmere's
+[Alpha v0.4b reader](releases/v0.4b/Hephaestion.html) for Mistmere's
 interactive names.
 
 ### Maps with linked locations
@@ -267,8 +281,11 @@ breaks. Older backups without this object use the defaults shown above.
 
 ## Building
 
-Use Node.js 22 or newer. Run `npm ci` once and set `HEPHASTION_BROWSER`
+Use Node.js 22 or newer. Run `npm ci` once and set `HEPHAESTION_BROWSER`
 if your Chromium-family browser is installed in a custom location.
+
+The [Alpha v0.4b reader](releases/v0.4b/Hephaestion.html) is a self-contained
+release snapshot. The development commands below leave it unchanged.
 
 - `npm run build:mistmere` creates `releases/v0.3b/Hephastion.html` from
   the published v0.3 reader, the current map controller and the Mistmere

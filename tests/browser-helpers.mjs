@@ -1,16 +1,18 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { readerFile } from "../scripts/reader-brand.mjs";
 
-export const readerURL = new URL("../Hephastion.html", import.meta.url).href;
+export const readerURL = new URL(`../${readerFile}`, import.meta.url).href;
 export const authorURL = new URL("../author.html", import.meta.url).href;
 export const demoURL = new URL("../examples/map-demo.html", import.meta.url).href;
 
 function browserPath() {
-  const custom = process.env.HEPHASTION_BROWSER;
-  if (custom) {
+  for (const variable of ["HEPHAESTION_BROWSER", "HEPHASTION_BROWSER"]) {
+    const custom = process.env[variable];
+    if (!custom) continue;
     if (existsSync(custom)) return custom;
-    throw new Error(`HEPHASTION_BROWSER does not exist: ${custom}`);
+    throw new Error(`${variable} does not exist: ${custom}`);
   }
 
   const windowsRoots = [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA]
@@ -28,7 +30,7 @@ function browserPath() {
   };
   const executable = [...(defaults[process.platform] ?? []), chromium.executablePath()].find(existsSync);
   if (executable) return executable;
-  throw new Error("Install Chrome, Edge, or Chromium, or set HEPHASTION_BROWSER to an installed browser executable.");
+  throw new Error("Install Chrome, Edge, or Chromium, or set HEPHAESTION_BROWSER to an installed browser executable.");
 }
 
 export function openBrowser() {

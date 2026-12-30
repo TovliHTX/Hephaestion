@@ -12,7 +12,7 @@ test("the offline reader can browse, follow an inline link, explore the map, and
   const heading = (name) => page.getByRole("heading", { name, exact: true }).waitFor();
   const link = (name) => page.getByRole("link", { name, exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const home = link("Hephastion Map Demo");
+  const home = link("Hephaestion Map Demo");
 
   // Start in the Codex and return from an article to the expanded directory.
   await page.goto(demoURL);

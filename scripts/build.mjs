@@ -4,6 +4,7 @@ import { articleTemplates } from "./article-templates.mjs";
 import { factionByArticle } from "./faction-samples.mjs";
 import { alerionPreview, alerionReaderPreview, mapDemo } from "./map-demo.mjs";
 import { mapScaleDemo } from "./map-scale-demo.mjs";
+import { brandReader, readerFile } from "./reader-brand.mjs";
 
 const source = new URL("../src/", import.meta.url);
 const examples = new URL("../examples/", import.meta.url);
@@ -103,16 +104,19 @@ const readerTemplate = createTemplate(true);
 function render(workspace, edition) {
   const template = workspace === alerionReaderPreview ? readerTemplate : baseTemplate;
   const snapshot = edition === "reader" ? model.forReader(workspace) : model.validateWorkspace(workspace);
-  const data = inlineJson(snapshot);
+  const data = edition === "reader"
+    ? inlineJson(snapshot).replaceAll("Hephastion article template", "Hephaestion article template")
+    : inlineJson(snapshot);
   const marked = replaceMarker(template, "<!-- WIKI_EDITION -->", edition);
   const shell = edition === "reader"
     ? marked.replace(/<!-- WIKI_AUTHOR_START -->[\s\S]*?<!-- WIKI_AUTHOR_END -->\s*/g, "")
     : marked.replace(/<!-- WIKI_AUTHOR_(?:START|END) -->\s*/g, "");
-  return replaceMarker(shell, "<!-- WIKI_DATA -->", `<script type="application/json" id="wiki-data">${data}</script>`);
+  const html = replaceMarker(shell, "<!-- WIKI_DATA -->", `<script type="application/json" id="wiki-data">${data}</script>`);
+  return edition === "reader" ? brandReader(html) : html;
 }
 
 const outputs = [
-  { file: new URL("../Hephastion.html", import.meta.url), name: "Hephastion.html", workspace: alerionReaderPreview, edition: "reader" },
+  { file: new URL(`../${readerFile}`, import.meta.url), name: readerFile, workspace: alerionReaderPreview, edition: "reader" },
   { file: new URL("../author.html", import.meta.url), name: "author.html", workspace: alerionPreview, edition: "author" },
   { file: new URL("map-demo.html", examples), name: "examples/map-demo.html", workspace: mapDemo, edition: "reader" },
   { file: new URL("map-scale.html", examples), name: "examples/map-scale.html", workspace: mapScaleDemo, edition: "reader" },

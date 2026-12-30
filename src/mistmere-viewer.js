@@ -2,6 +2,46 @@ const WikiMistmereViewer = (() => {
   const masterWidth = 1824;
   const hitOpacity = .1;
   const maximumZoom = 1800;
+  const previewSlots = new WeakMap();
+
+  function positionPreview(card, label, { left, right, top, bottom, gap }) {
+    const room = {
+      right: right - label.right - gap,
+      left: label.left - left - gap,
+      below: bottom - label.bottom - gap,
+      above: label.top - top - gap,
+    };
+    const width = card.offsetWidth;
+    const height = card.offsetHeight;
+    const previous = previewSlots.get(card);
+    const horizontal = (side) => side === "right" || side === "left";
+    const fits = (side) => horizontal(side)
+      ? room[side] >= Math.max(32, width - 16)
+      : room[side] >= Math.min(48, height);
+    // Retain the open side through small changes in letter width and room at the edge.
+    let side = previous && fits(previous.side) ? previous.side :
+      ["right", "left"].find((side) => room[side] >= width);
+    side ??= room.below >= height || room.below >= room.above ? "below" : "above";
+    if (room[side] < 32) return null;
+
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    if (horizontal(side)) {
+      const reserve = room[side] < width + 16 ? 8 : 0;
+      const widthLimit = Math.min(width, previous?.side === side ? previous.widthLimit : room[side] - reserve);
+      card.style.maxWidth = `${Math.min(room[side], widthLimit)}px`;
+      previewSlots.set(card, { side, widthLimit });
+      return {
+        x: side === "right" ? label.right + gap : label.left - gap - card.offsetWidth,
+        y: clamp(label.top, top, bottom - card.offsetHeight),
+      };
+    }
+    card.style.maxHeight = `${room[side]}px`;
+    previewSlots.set(card, { side });
+    return {
+      x: clamp(label.left + (label.width - width) / 2, left, right - width),
+      y: side === "below" ? label.bottom + gap : label.top - gap - card.offsetHeight,
+    };
+  }
 
   function renderBrowser(workspace, html, mapHref) {
     const articles = new Map(workspace.articles.map((article) => [article.id, article]));
@@ -34,6 +74,12 @@ const WikiMistmereViewer = (() => {
   }
 
   function mount(stage, workspace, pins, drawer) {
+    const menu = drawer.querySelector(":scope > summary");
+    menu.title = "Map filters";
+    menu.setAttribute("aria-label", menu.title);
+    menu.innerHTML = `<svg width="24" height="12" viewBox="0 0 24 12" fill="currentColor" aria-hidden="true">
+      <circle cx="4" cy="6" r="2.25"/><circle cx="12" cy="6" r="2.25"/><circle cx="20" cy="6" r="2.25"/>
+    </svg>`;
     const layerControl = (layer) => drawer.querySelector(`[data-map-layer][value="${layer}"]`);
     const labels = WikiMistmereLabels.create(stage, { pins, workspace });
     const layer = (pin) => WikiMistmereLabels.layer(pin);
@@ -80,6 +126,6 @@ const WikiMistmereViewer = (() => {
     return { draw, revealZoom, resetLayers, layer, layerControl, listed, bounds: labels.bounds, destroy: labels.destroy };
   }
 
-  return { renderBrowser, mount, maximumZoom, renderStyleKey: () => WikiMistmereLabels.renderStyleKey(),
+  return { renderBrowser, mount, maximumZoom, positionPreview, renderStyleKey: () => WikiMistmereLabels.renderStyleKey(),
     layer: (pin) => WikiMistmereLabels.layer(pin) };
 })();

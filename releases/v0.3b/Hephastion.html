@@ -2969,6 +2969,24 @@ a.timeline-marker:is(:hover, :focus-visible)::before,
   .mistmere-map-anchor-ring { stroke: LinkText; }
 }
 
+.map-filter-drawer > summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  inline-size: 3.5rem;
+  min-block-size: 44px;
+  padding: 0;
+  border-radius: 2rem;
+  color: var(--accent-dark);
+  box-shadow: 0 2px 8px #23170e29;
+}
+.map-filter-drawer > summary::-webkit-details-marker { display: none; }
+.map-filter-drawer > summary:is(:hover, :focus-visible),
+.map-filter-drawer[open] > summary {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
 .mistmere-map-browser .mistmere-map-search {
   display: grid;
   gap: .3rem;
@@ -4434,6 +4452,46 @@ const WikiMistmereViewer = (() => {
   const masterWidth = 1824;
   const hitOpacity = .1;
   const maximumZoom = 1800;
+  const previewSlots = new WeakMap();
+
+  function positionPreview(card, label, { left, right, top, bottom, gap }) {
+    const room = {
+      right: right - label.right - gap,
+      left: label.left - left - gap,
+      below: bottom - label.bottom - gap,
+      above: label.top - top - gap,
+    };
+    const width = card.offsetWidth;
+    const height = card.offsetHeight;
+    const previous = previewSlots.get(card);
+    const horizontal = (side) => side === "right" || side === "left";
+    const fits = (side) => horizontal(side)
+      ? room[side] >= Math.max(32, width - 16)
+      : room[side] >= Math.min(48, height);
+    // Retain the open side through small changes in letter width and room at the edge.
+    let side = previous && fits(previous.side) ? previous.side :
+      ["right", "left"].find((side) => room[side] >= width);
+    side ??= room.below >= height || room.below >= room.above ? "below" : "above";
+    if (room[side] < 32) return null;
+
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    if (horizontal(side)) {
+      const reserve = room[side] < width + 16 ? 8 : 0;
+      const widthLimit = Math.min(width, previous?.side === side ? previous.widthLimit : room[side] - reserve);
+      card.style.maxWidth = `${Math.min(room[side], widthLimit)}px`;
+      previewSlots.set(card, { side, widthLimit });
+      return {
+        x: side === "right" ? label.right + gap : label.left - gap - card.offsetWidth,
+        y: clamp(label.top, top, bottom - card.offsetHeight),
+      };
+    }
+    card.style.maxHeight = `${room[side]}px`;
+    previewSlots.set(card, { side });
+    return {
+      x: clamp(label.left + (label.width - width) / 2, left, right - width),
+      y: side === "below" ? label.bottom + gap : label.top - gap - card.offsetHeight,
+    };
+  }
 
   function renderBrowser(workspace, html, mapHref) {
     const articles = new Map(workspace.articles.map((article) => [article.id, article]));
@@ -4466,6 +4524,12 @@ const WikiMistmereViewer = (() => {
   }
 
   function mount(stage, workspace, pins, drawer) {
+    const menu = drawer.querySelector(":scope > summary");
+    menu.title = "Map filters";
+    menu.setAttribute("aria-label", menu.title);
+    menu.innerHTML = `<svg width="24" height="12" viewBox="0 0 24 12" fill="currentColor" aria-hidden="true">
+      <circle cx="4" cy="6" r="2.25"/><circle cx="12" cy="6" r="2.25"/><circle cx="20" cy="6" r="2.25"/>
+    </svg>`;
     const layerControl = (layer) => drawer.querySelector(`[data-map-layer][value="${layer}"]`);
     const labels = WikiMistmereLabels.create(stage, { pins, workspace });
     const layer = (pin) => WikiMistmereLabels.layer(pin);
@@ -4512,7 +4576,7 @@ const WikiMistmereViewer = (() => {
     return { draw, revealZoom, resetLayers, layer, layerControl, listed, bounds: labels.bounds, destroy: labels.destroy };
   }
 
-  return { renderBrowser, mount, maximumZoom, renderStyleKey: () => WikiMistmereLabels.renderStyleKey(),
+  return { renderBrowser, mount, maximumZoom, positionPreview, renderStyleKey: () => WikiMistmereLabels.renderStyleKey(),
     layer: (pin) => WikiMistmereLabels.layer(pin) };
 })();
 
@@ -4784,6 +4848,7 @@ const WikiMap = (() => {
     let zoomIndex = 0;
     const smoothMotion = matchMedia("(prefers-reduced-motion: no-preference)");
     let visualScale = 1;
+    let scaleObserver;
     let zoomMotion = null;
     let zoomFrame = 0;
     let drag = null;
@@ -4829,6 +4894,7 @@ const WikiMap = (() => {
       viewport.toggleAttribute("data-map-zoomed", scale !== 1);
       stage.style.setProperty("--map-scale", scale);
       scrollToPoint(point, x, y, scale !== 1);
+      if (scaleObserver) { scaleObserver(); return; }
       queuePosition();
     }
 
@@ -5135,6 +5201,7 @@ const WikiMap = (() => {
     return { viewport, reveal, get zoom() { return zoomLevels[zoomIndex]; },
       get easing() { return Boolean(zoomMotion); },
       get displayScale() { return visualScale; },
+      onScaleChange: (observer) => { scaleObserver = observer; },
       revealBesideDetails,
       save: () => ({ zoom: zoomLevels[zoomIndex], center: imagePoint(viewport.clientWidth / 2, viewport.clientHeight / 2) }),
       restore: ({ zoom, center }) => { setZoom(zoomLevels.indexOf(zoom), undefined, undefined, undefined, true); scrollToPoint(center, viewport.clientWidth / 2, viewport.clientHeight / 2); },
@@ -5383,6 +5450,7 @@ const WikiMap = (() => {
     let restoringFocus = false;
     let touchFocus = false;
     let pointerPosition = null;
+    let keepHoverWhileZooming = false;
     let keepSelectionWhileStill = false;
     let restoredAreaLayerState = false;
     let clusterSignature = "";
@@ -5392,6 +5460,11 @@ const WikiMap = (() => {
     const mistmere = drawer?.querySelector("[data-mistmere-controls]") ? WikiMistmereViewer.mount(stage, workspace, pins, drawer) : null;
     const labels = mountMapLabels(stage, workspace, pins, areas);
     let labelsFrame = 0;
+    if (mistmere) camera.onScaleChange(() => {
+      if (active?.pointerInside) keepHoverWhileZooming = true;
+      cancelAnimationFrame(labelsFrame);
+      drawMistmereFrame();
+    });
 
     function queueLabels() {
       if (mistmere) { queueMistmereLabels(); return; }
@@ -5408,11 +5481,12 @@ const WikiMap = (() => {
     }
     function queueMistmereLabels() {
       if (labelsFrame) return;
-      labelsFrame = requestAnimationFrame(() => {
-        labelsFrame = 0;
-        drawMistmereLabels();
-        if (active) positionPopover(active.card, active.anchor);
-      });
+      labelsFrame = requestAnimationFrame(drawMistmereFrame);
+    }
+    function drawMistmereFrame() {
+      labelsFrame = 0;
+      drawMistmereLabels();
+      if (active) positionPopover(active.card, active.anchor);
     }
 
     function unfold() {
@@ -5477,6 +5551,11 @@ const WikiMap = (() => {
     }
 
     function positionPopover(card, anchor) {
+      const fixedCard = mistmere && card.hasAttribute("data-map-lore-card");
+      if (fixedCard && frame.classList.contains("map-unfold") && getComputedStyle(frame).transform !== "none") {
+        card.hidden = true;
+        return;
+      }
       const viewport = document.documentElement;
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
       const zoomed = camera.viewport.hasAttribute("data-map-zoomed");
@@ -5511,6 +5590,15 @@ const WikiMap = (() => {
 
       card.style.maxWidth = `${right - left}px`;
       card.style.maxHeight = `${bottom - top}px`;
+      if (fixedCard) {
+        const position = WikiMistmereViewer.positionPreview(card, pinRect, { left, right, top, bottom, gap });
+        if (!position) { card.hidden = true; return; }
+        const containingBlock = card.offsetParent;
+        const origin = containingBlock?.getBoundingClientRect();
+        card.style.left = `${position.x - (origin ? origin.left + containingBlock.clientLeft - containingBlock.scrollLeft : 0)}px`;
+        card.style.top = `${position.y - (origin ? origin.top + containingBlock.clientTop - containingBlock.scrollTop : 0)}px`;
+        return;
+      }
       const width = card.offsetWidth;
       const roomRight = right - pinRect.right - gap;
       const roomLeft = pinRect.left - left - gap;
@@ -5855,6 +5943,7 @@ const WikiMap = (() => {
       const card = document.createElement("section");
       card.id = "map-lore-preview";
       card.className = "map-lore-card";
+      if (mistmere) card.style.position = "fixed";
       card.dataset.mapLoreCard = "";
       card.dataset.state = "pending";
       card.setAttribute("aria-labelledby", "map-lore-title");
@@ -5989,6 +6078,7 @@ const WikiMap = (() => {
 
     function pointerOver(event) {
       if (event.pointerType === "touch") return;
+      if (keepHoverWhileZooming && stationaryPointer(event)) return;
       trackPointer(event);
       if (keepSelectionWhileStill) return;
       const pin = previewTarget(event.target);
@@ -6001,6 +6091,7 @@ const WikiMap = (() => {
     function pointerOut(event) {
       if (event.pointerType === "touch" || !active || !contains(active, event.target)
         || contains(active, event.relatedTarget)) return;
+      if (keepHoverWhileZooming && stationaryPointer(event)) return;
       active.pointerInside = false;
       scheduleDismiss(active);
     }
@@ -6079,12 +6170,22 @@ const WikiMap = (() => {
       const { clientX: x, clientY: y } = event;
       if (pointerPosition?.x === x && pointerPosition?.y === y) return;
       pointerPosition = { x, y };
+      keepHoverWhileZooming = false;
       keepSelectionWhileStill = false;
+    }
+    function stationaryPointer(event) {
+      return pointerPosition?.x === event.clientX && pointerPosition?.y === event.clientY;
     }
 
     function pointerMove(event) {
       const held = keepSelectionWhileStill;
+      const heldHover = keepHoverWhileZooming;
       trackPointer(event);
+      if (heldHover && !keepHoverWhileZooming) {
+        if (active && !contains(active, event.target)) { active.pointerInside = false; scheduleDismiss(active); }
+        if (view.contains(event.target)) pointerOver(event);
+        return;
+      }
       if (held && !keepSelectionWhileStill && view.contains(event.target)) pointerOver(event);
     }
 
@@ -6095,6 +6196,10 @@ const WikiMap = (() => {
     view.addEventListener("focusout", focusOut);
     view.addEventListener("click", click);
     view.addEventListener("load", geometryChanged, true);
+    if (mistmere) {
+      frame.addEventListener("animationend", queuePosition);
+      frame.addEventListener("animationcancel", queuePosition);
+    }
     search?.addEventListener("input", applyFilters);
     categoryFilter?.addEventListener("change", applyFilters);
     resetPinFilters?.addEventListener("click", resetSearchFilters);
@@ -6137,6 +6242,10 @@ const WikiMap = (() => {
       view.removeEventListener("focusout", focusOut);
       view.removeEventListener("click", click);
       view.removeEventListener("load", geometryChanged, true);
+      if (mistmere) {
+        frame.removeEventListener("animationend", queuePosition);
+        frame.removeEventListener("animationcancel", queuePosition);
+      }
       document.removeEventListener("keydown", keydown);
       window.removeEventListener("pointermove", pointerMove);
       window.removeEventListener("resize", geometryChanged);

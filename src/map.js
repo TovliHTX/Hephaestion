@@ -265,6 +265,7 @@ const WikiMap = (() => {
     let zoomIndex = 0;
     const smoothMotion = matchMedia("(prefers-reduced-motion: no-preference)");
     let visualScale = 1;
+    /* @mistmere */ let scaleObserver;
     let zoomMotion = null;
     let zoomFrame = 0;
     let drag = null;
@@ -310,6 +311,7 @@ const WikiMap = (() => {
       viewport.toggleAttribute("data-map-zoomed", scale !== 1);
       stage.style.setProperty("--map-scale", scale);
       scrollToPoint(point, x, y, scale !== 1);
+      /* @mistmere */ if (scaleObserver) { scaleObserver(); return; }
       queuePosition();
     }
 
@@ -616,6 +618,7 @@ const WikiMap = (() => {
     return { viewport, reveal, get zoom() { return zoomLevels[zoomIndex]; },
       get easing() { return Boolean(zoomMotion); },
       /* @mistmere */ get displayScale() { return visualScale; },
+      /* @mistmere */ onScaleChange: (observer) => { scaleObserver = observer; },
       /* @mistmere */ revealBesideDetails,
       /* @mistmere */ save: () => ({ zoom: zoomLevels[zoomIndex], center: imagePoint(viewport.clientWidth / 2, viewport.clientHeight / 2) }),
       /* @mistmere */ restore: ({ zoom, center }) => { setZoom(zoomLevels.indexOf(zoom), undefined, undefined, undefined, true); scrollToPoint(center, viewport.clientWidth / 2, viewport.clientHeight / 2); },
@@ -864,6 +867,7 @@ const WikiMap = (() => {
     let restoringFocus = false;
     let touchFocus = false;
     let pointerPosition = null;
+    /* @mistmere */ let keepHoverWhileZooming = false;
     let keepSelectionWhileStill = false;
     let restoredAreaLayerState = false;
     let clusterSignature = "";
@@ -873,6 +877,11 @@ const WikiMap = (() => {
     /* @mistmere */ const mistmere = drawer?.querySelector("[data-mistmere-controls]") ? WikiMistmereViewer.mount(stage, workspace, pins, drawer) : null;
     const labels = mountMapLabels(stage, workspace, pins, areas);
     let labelsFrame = 0;
+    /* @mistmere */ if (mistmere) camera.onScaleChange(() => {
+    /* @mistmere */   if (active?.pointerInside) keepHoverWhileZooming = true;
+    /* @mistmere */   cancelAnimationFrame(labelsFrame);
+    /* @mistmere */   drawMistmereFrame();
+    /* @mistmere */ });
 
     function queueLabels() {
       /* @mistmere */ if (mistmere) { queueMistmereLabels(); return; }
@@ -889,11 +898,12 @@ const WikiMap = (() => {
     /* @mistmere */ }
     /* @mistmere */ function queueMistmereLabels() {
     /* @mistmere */   if (labelsFrame) return;
-    /* @mistmere */   labelsFrame = requestAnimationFrame(() => {
-    /* @mistmere */     labelsFrame = 0;
-    /* @mistmere */     drawMistmereLabels();
-    /* @mistmere */     if (active) positionPopover(active.card, active.anchor);
-    /* @mistmere */   });
+    /* @mistmere */   labelsFrame = requestAnimationFrame(drawMistmereFrame);
+    /* @mistmere */ }
+    /* @mistmere */ function drawMistmereFrame() {
+    /* @mistmere */   labelsFrame = 0;
+    /* @mistmere */   drawMistmereLabels();
+    /* @mistmere */   if (active) positionPopover(active.card, active.anchor);
     /* @mistmere */ }
 
     function unfold() {
@@ -958,6 +968,11 @@ const WikiMap = (() => {
     }
 
     function positionPopover(card, anchor) {
+      /* @mistmere */ const fixedCard = mistmere && card.hasAttribute("data-map-lore-card");
+      /* @mistmere */ if (fixedCard && frame.classList.contains("map-unfold") && getComputedStyle(frame).transform !== "none") {
+      /* @mistmere */   card.hidden = true;
+      /* @mistmere */   return;
+      /* @mistmere */ }
       const viewport = document.documentElement;
       const sticky = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
       const zoomed = camera.viewport.hasAttribute("data-map-zoomed");
@@ -992,6 +1007,15 @@ const WikiMap = (() => {
 
       card.style.maxWidth = `${right - left}px`;
       card.style.maxHeight = `${bottom - top}px`;
+      /* @mistmere */ if (fixedCard) {
+      /* @mistmere */   const position = WikiMistmereViewer.positionPreview(card, pinRect, { left, right, top, bottom, gap });
+      /* @mistmere */   if (!position) { card.hidden = true; return; }
+      /* @mistmere */   const containingBlock = card.offsetParent;
+      /* @mistmere */   const origin = containingBlock?.getBoundingClientRect();
+      /* @mistmere */   card.style.left = `${position.x - (origin ? origin.left + containingBlock.clientLeft - containingBlock.scrollLeft : 0)}px`;
+      /* @mistmere */   card.style.top = `${position.y - (origin ? origin.top + containingBlock.clientTop - containingBlock.scrollTop : 0)}px`;
+      /* @mistmere */   return;
+      /* @mistmere */ }
       const width = card.offsetWidth;
       const roomRight = right - pinRect.right - gap;
       const roomLeft = pinRect.left - left - gap;
@@ -1336,6 +1360,7 @@ const WikiMap = (() => {
       const card = document.createElement("section");
       card.id = "map-lore-preview";
       card.className = "map-lore-card";
+      /* @mistmere */ if (mistmere) card.style.position = "fixed";
       card.dataset.mapLoreCard = "";
       card.dataset.state = "pending";
       card.setAttribute("aria-labelledby", "map-lore-title");
@@ -1470,6 +1495,7 @@ const WikiMap = (() => {
 
     function pointerOver(event) {
       if (event.pointerType === "touch") return;
+      /* @mistmere */ if (keepHoverWhileZooming && stationaryPointer(event)) return;
       trackPointer(event);
       if (keepSelectionWhileStill) return;
       const pin = previewTarget(event.target);
@@ -1482,6 +1508,7 @@ const WikiMap = (() => {
     function pointerOut(event) {
       if (event.pointerType === "touch" || !active || !contains(active, event.target)
         || contains(active, event.relatedTarget)) return;
+      /* @mistmere */ if (keepHoverWhileZooming && stationaryPointer(event)) return;
       active.pointerInside = false;
       scheduleDismiss(active);
     }
@@ -1560,12 +1587,22 @@ const WikiMap = (() => {
       const { clientX: x, clientY: y } = event;
       if (pointerPosition?.x === x && pointerPosition?.y === y) return;
       pointerPosition = { x, y };
+      /* @mistmere */ keepHoverWhileZooming = false;
       keepSelectionWhileStill = false;
     }
+    /* @mistmere */ function stationaryPointer(event) {
+    /* @mistmere */   return pointerPosition?.x === event.clientX && pointerPosition?.y === event.clientY;
+    /* @mistmere */ }
 
     function pointerMove(event) {
       const held = keepSelectionWhileStill;
+      /* @mistmere */ const heldHover = keepHoverWhileZooming;
       trackPointer(event);
+      /* @mistmere */ if (heldHover && !keepHoverWhileZooming) {
+      /* @mistmere */   if (active && !contains(active, event.target)) { active.pointerInside = false; scheduleDismiss(active); }
+      /* @mistmere */   if (view.contains(event.target)) pointerOver(event);
+      /* @mistmere */   return;
+      /* @mistmere */ }
       if (held && !keepSelectionWhileStill && view.contains(event.target)) pointerOver(event);
     }
 
@@ -1576,6 +1613,10 @@ const WikiMap = (() => {
     view.addEventListener("focusout", focusOut);
     view.addEventListener("click", click);
     view.addEventListener("load", geometryChanged, true);
+    /* @mistmere */ if (mistmere) {
+    /* @mistmere */   frame.addEventListener("animationend", queuePosition);
+    /* @mistmere */   frame.addEventListener("animationcancel", queuePosition);
+    /* @mistmere */ }
     search?.addEventListener("input", applyFilters);
     categoryFilter?.addEventListener("change", applyFilters);
     resetPinFilters?.addEventListener("click", resetSearchFilters);
@@ -1618,6 +1659,10 @@ const WikiMap = (() => {
       view.removeEventListener("focusout", focusOut);
       view.removeEventListener("click", click);
       view.removeEventListener("load", geometryChanged, true);
+      /* @mistmere */ if (mistmere) {
+      /* @mistmere */   frame.removeEventListener("animationend", queuePosition);
+      /* @mistmere */   frame.removeEventListener("animationcancel", queuePosition);
+      /* @mistmere */ }
       document.removeEventListener("keydown", keydown);
       window.removeEventListener("pointermove", pointerMove);
       window.removeEventListener("resize", geometryChanged);

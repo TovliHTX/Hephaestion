@@ -72,7 +72,7 @@ const additionalTopics = [
 export const mapDemo = {
   schemaVersion: 1,
   id: "map-demo",
-  title: "Hephastion Map Demo",
+  title: "Hephaestion Map Demo",
   appearance: {
     introduction: "This demonstration uses non-canon articles, locations, and map art.",
     theme: "paper",

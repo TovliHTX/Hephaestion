@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { readerFile } from "./reader-brand.mjs";
 
 // Reader QA supplies the digest of the tested file. Never rebuild during promotion.
 const [approved, site, version] = process.argv.slice(2);
@@ -8,7 +9,9 @@ if (!/^[a-f0-9]{64}$/.test(approved) || !site) {
   throw new Error("Usage: node scripts/stage-reader-site.mjs <approved-sha256> <site-checkout> [release-tag]");
 }
 if (version && !/^v\d+\.\d+[a-z]?$/.test(version)) throw new Error("Invalid release tag.");
-const file = version ? `../releases/${version}/Hephastion.html` : "../Hephastion.html";
+// Preserve the published pre-v0.4 filenames for historical deployments.
+const filename = version && /^v0\.[0-3][a-z]?$/.test(version) ? "Hephastion.html" : readerFile;
+const file = version ? `../releases/${version}/${filename}` : `../${filename}`;
 const html = await readFile(new URL(file, import.meta.url));
 const digest = createHash("sha256").update(html).digest("hex");
 if (digest !== approved) throw new Error("Reader differs from the build approved by Reader QA.");

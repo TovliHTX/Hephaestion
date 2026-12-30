@@ -124,7 +124,7 @@ test("Mistmere map names retain reader links, artwork geometry, and zoom handoff
         assert.equal(layout.hiddenHit, false);
         assert.equal(layout.rectangle.width, 0);
 
-        const filters = page.getByText("Map filters", { exact: true });
+        const filters = page.getByTitle("Map filters", { exact: true });
         const capital = pins.filter({ has: page.getByText("Mistmere", { exact: true }) });
         await filters.click();
         const lakeName = stage.locator('[data-map-pin="mis-lake-belfalas"] .mistmere-map-name');

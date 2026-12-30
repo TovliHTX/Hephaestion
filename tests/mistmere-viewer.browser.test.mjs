@@ -65,7 +65,14 @@ test("Mistmere map shares the original route, details, keyboard and filters", { 
   await articleLink.waitFor();
   await detail.getByRole("link", { name: "Close location details" }).click();
 
-  const filters = page.getByText("Map filters", { exact: true });
+  const filters = page.getByTitle("Map filters", { exact: true });
+  assert.equal(await filters.getAttribute("aria-label"), "Map filters");
+  assert.equal((await filters.innerText()).trim(), "");
+  assert.equal(await filters.locator("svg[aria-hidden=true] circle").count(), 3);
+  await filters.press("Enter");
+  await page.getByRole("searchbox", { name: "Search map names" }).waitFor();
+  await filters.press("Space");
+  assert.equal(await page.locator("[data-map-filter-drawer]").getAttribute("open"), null);
   await filters.click();
   const natural = page.getByRole("radio", { name: "Natural features" });
   const wards = page.getByRole("radio", { name: "Wards" });
@@ -121,7 +128,7 @@ test("Mistmere camera maintains a projected wheel anchor as the image eases", { 
   assert.ok(after[2] > before[2]);
   assert.ok(Math.abs(after[0] - before[0]) * after[2] <= 2.5);
   assert.ok(Math.abs(after[1] - before[1]) * after[2] <= 2.5);
-  await page.getByText("Map filters", { exact: true }).click();
+  await page.getByTitle("Map filters", { exact: true }).click();
   await page.getByRole("button", { name: "Full map", exact: true }).click();
   await atZoom(page, 100);
 });
@@ -161,7 +168,7 @@ test("phone search reveals the chosen name beside the pane without moving on a d
   });
   await page.goto(mapURL);
   await mapImage(page).evaluate((image) => image.decode());
-  const filters = page.getByText("Map filters", { exact: true });
+  const filters = page.getByTitle("Map filters", { exact: true });
   const detail = page.getByRole("complementary", { name: "Location details" });
   const position = () => mapRegion(page).evaluate((view) => ({
     left: view.scrollLeft, top: view.scrollTop, scale: view.firstElementChild.style.getPropertyValue("--map-scale"),
