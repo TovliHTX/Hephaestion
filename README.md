@@ -6,6 +6,22 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
+## Alpha v0.3 reader
+
+Alpha v0.3 opens the Mistmere Dominion lore collection with 201 articles. Explore the
+city and its wards, the College, biographies, trade and customs in the World Codex.
+The Book of Time lists 11 individual events, and period overviews are available
+under History. The engraved Alerion map provides the geographic backdrop.
+
+[Download the reader ZIP](https://github.com/TovliHTX/Hephastion/releases/download/v0.3/Hephastion-Reader-Alpha-v0.3.zip),
+extract it, and open `Hephastion.html` in a browser. Its artwork, map and articles
+are embedded for offline use. [Standalone reader in this repository](releases/v0.3/Hephastion.html)
+· [Alpha v0.3 release](https://github.com/TovliHTX/Hephastion/releases/tag/v0.3)
+
+The repository-root `Hephastion.html` is the development sample reader used by
+the existing build and browser tests. The release reader is filed under
+`releases/v0.3/`. The example routes below describe the development sample.
+
 ## Alpha v0.25 reader
 
 [Download the reader ZIP](https://raw.githubusercontent.com/TovliHTX/Hephastion/v0.25/downloads/Hephastion-Reader-Alpha-v0.25.zip), extract it,
@@ -50,7 +66,9 @@ fades into the title panel so the illustration and text stay readable.
 
 ### Exploring the reader
 
-If you cloned the repository, you can open the current reader directly. [Hephastion.html](Hephastion.html)
+If you cloned the repository, you can open the latest release reader directly. [Alpha v0.3 Hephastion.html](releases/v0.3/Hephastion.html)
+
+The following examples use the [development sample reader](Hephastion.html).
 Choose a **World Codex** category to see its featured entries, then select that category’s
 heading to browse its full listing. Select **World Codex** to browse all categories. Use the local filter
 to narrow the listing by title. Browser Back restores the filter, open groups,
