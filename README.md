@@ -6,53 +6,53 @@ An offline, browser-based wiki for the Continent of Alerion.
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.4b · The Holy Pellaspont Empire
+## Alpha v0.4c · The Imperial map
 
-[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephaestion/v0.4b/downloads/Hephaestion-Reader-Alpha-v0.4b.zip)
-· [Release notes](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4b)
-· [Reader in this repository](releases/v0.4b/Hephaestion.html)
+[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephaestion/v0.4c/downloads/Hephaestion-Reader-Alpha-v0.4c.zip)
+· [Release notes](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4c)
+· [Reader in this repository](releases/v0.4c/Hephaestion.html)
 
 Extract the ZIP and open `Hephaestion.html` in a browser. The single file
 contains the articles, illustrations, map and timeline. It works without
 a server or internet connection. Keep the ZIP for this exact edition.
 
-### Where to start
+### Explore the Southern Wall
 
-- **Continent of Alerion** opens with an introduction to the continent.
-  The first visit shows either Mistmere or Pella. Return home to see the
-  other capital. Both panoramas animate automatically and respect your
-  device’s reduced motion preference.
-- **World Codex** now contains 246 articles, including 45 new Imperial
-  entries. Start with **Holy Pellaspont Empire** or **Pella**. Follow the
-  links to the Council of Pella, the Church of Saint Lysander and the
-  provinces, or read about the rivalry at Castle Artiem from both sides
-  of the Bay of Veils.
-- **At a glance** includes portraits of Odran Lysandrel, Aurelian Tharos
-  and Veythor Halricsson. Select a portrait to enlarge it. Look for the
-  mosaic of Saint Lysander in his biography and in **Grand Basilica of Pella**.
-- **The Book of Time** has 19 dated entries and one undated entry. Explore
-  the Imperial campaigns and the history of the Mistmere Dominion.
+Open **Map** on the homepage. Choose **…** and search for **Gallandria**.
+The city sits at Wallgate Keep, where caravans cross the Southern Wall.
+Search for **Sunveil** to find the fortified basilica where commanders
+swear their oaths. Select its title in the details pane to read the
+article, then use **Location map** to return to the shrine.
 
-### Map of Alerion
+The [map of Alerion](src/artwork/mistmere-map.webp) now has 56 places and
+features across Mistmere and the Empire. Of these, 40 open full articles
+and 16 have map entries only.
 
-The [engraved map](src/artwork/mistmere-map.webp) includes the revised
-foothills near Latchford Rise and the crescent lake. The map opens on the
-whole continent. The 28 labels cover Mistmere and its surroundings.
+- Switch between **Natural features** and **Wards and satrapies** in the
+  **…** menu. Compare the Weeping Channels with Whispwater, or trace the
+  Pellaspont through the Imperial Heartlands. Rivers and mountain ranges
+  stay visible in both views. Toggle **Settlements** independently.
+- Zoom with the wheel or a pinch. Drag or swipe to pan. With the map focused,
+  use **+** and **−** to zoom, the arrow keys to pan and **0** to fit the continent.
+- Zoom in for smaller settlements and landmarks. Both the Southern Wall and
+  the Pellaspont River have two labels along their length. Each pair opens
+  a single entry.
 
-- Use the wheel or pinch to zoom around a point. Drag or swipe to pan.
-  With the map focused, use **+** and **−** to zoom, the arrow keys to pan
-  and **0** to return to the whole continent.
-- Open the **…** menu at the bottom of the map to choose **Natural features** or **Wards**. The
-  Weeping Channels and Whispwater cover much of the same ground. Switch
-  views to compare them. Waterways and the Western Mountain Range appear
-  in both views. Toggle **Settlements** independently.
-- Regional names fade as local names appear. Look for the lettering along
-  the Bay of Veils and Storm Coast Cliffs. **Label styles** explains the
-  colors and lettering. Search by title or alternate name to find a place
-  outside the current view.
+### More to explore
+
+- **World Codex** contains 277 articles, including all 41 Imperial biographies.
+  Follow the links from Emperor Caelen II to the Shrine of Sunveil, or read
+  about Bishop Merayne Doviel and trade across the Wall.
+- **The Book of Time** includes 27 dated entries and two without confirmed
+  dates. Select **History (eras)** to find early Mistmere history, including
+  The First Moorings and The Encroachment.
+- **Continent of Alerion** alternates between the animated capital scenes
+  of Mistmere and Pella when you return home. Both respect reduced motion.
 
 ### Previous readers
 
+[Alpha v0.4b](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4b)
+introduced the Holy Pellaspont Empire and the Pella panorama.
 [Alpha v0.3b](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.3b)
 introduced the interactive Mistmere map.
 [Alpha v0.3](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.3)
@@ -64,7 +64,7 @@ introduced the illustrated continent.
 
 The [repository-root reader](Hephaestion.html) and the examples below use
 non-canon sample content for development and testing. For the full Alerion
-reader, use [releases/v0.4b/Hephaestion.html](releases/v0.4b/Hephaestion.html).
+reader, use [releases/v0.4c/Hephaestion.html](releases/v0.4c/Hephaestion.html).
 
 ### Capital scenes and faction articles
 
@@ -155,8 +155,8 @@ need review. [See an example mapping with a synthetic record](examples/registry-
 
 The development sample reader embeds the
 [unlabeled map](src/artwork/alerion.webp) from Alpha v0.25. Use the
-[Alpha v0.4b reader](releases/v0.4b/Hephaestion.html) for Mistmere's
-interactive names.
+[Alpha v0.4c reader](releases/v0.4c/Hephaestion.html) for the interactive
+map of Mistmere and the Empire.
 
 ### Maps with linked locations
 
@@ -284,7 +284,7 @@ breaks. Older backups without this object use the defaults shown above.
 Use Node.js 22 or newer. Run `npm ci` once and set `HEPHAESTION_BROWSER`
 if your Chromium-family browser is installed in a custom location.
 
-The [Alpha v0.4b reader](releases/v0.4b/Hephaestion.html) is a self-contained
+The [Alpha v0.4c reader](releases/v0.4c/Hephaestion.html) is a self-contained
 release snapshot. The development commands below leave it unchanged.
 
 - `npm run build:mistmere` creates `releases/v0.3b/Hephastion.html` from
