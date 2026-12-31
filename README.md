@@ -1,37 +1,37 @@
 # Hephaestion
 
-An offline, browser-based wiki for the Continent of Alerion.
+A browser-based wiki for the Continent of Alerion. Read online or keep a complete offline copy.
 
 [Open the latest QA-approved reader](https://hephastion.creativechameleon9.chatgpt.site).
 Anyone with this link can read it in a browser. Refresh the page to pick up a
 new build. The working reader can advance between downloadable releases.
 
-## Alpha v0.4c · The Imperial map
+## Alpha v0.45 · Continental geography
 
-[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephaestion/v0.4c/downloads/Hephaestion-Reader-Alpha-v0.4c.zip)
-· [Release notes](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4c)
-· [Reader in this repository](releases/v0.4c/Hephaestion.html)
+[Download the offline reader](https://raw.githubusercontent.com/TovliHTX/Hephaestion/v0.45/downloads/Hephaestion-Reader-Alpha-v0.45.zip)
+· [Release notes](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.45)
+· [Reader in this repository](releases/v0.45/Hephaestion.html)
 
 Extract the ZIP and open `Hephaestion.html` in a browser. The single file
 contains the articles, illustrations, map and timeline. It works without
 a server or internet connection. Keep the ZIP for this exact edition.
 
-### Explore the Southern Wall
+### Explore the map
 
-Open **Map** on the homepage. Choose **…** and search for **Gallandria**.
-The city sits at Wallgate Keep, where caravans cross the Southern Wall.
-Search for **Sunveil** to find the fortified basilica where commanders
-swear their oaths. Select its title in the details pane to read the
-article, then use **Location map** to return to the shrine.
+All 56 places and features on the [map of Alerion](src/artwork/mistmere-map.webp)
+now open full articles. Select a name on the map, then the title in the
+details pane. **Location map** on the article takes you back to that feature.
 
-The [map of Alerion](src/artwork/mistmere-map.webp) now has 56 places and
-features across Mistmere and the Empire. Of these, 40 open full articles
-and 16 have map entries only.
+- Follow the **Sindar River** from the Pellaspont fork to Shipbreaker Bay.
+  Search for **Upper Sindar**, **Middle Sindar** or **Lower Sindar** to find
+  the river article. **Sindar** also has a separate entry for the town.
+- Open **…** and choose **Wards and satrapies** to explore the five
+  Imperial provinces. The **Southwestern Coast** lists Marra as the seat
+  of Lord Satrap Corvane. Castle Artiem commands the naval harbour opposite.
+- Switch to **Natural features** to find the Great Eastern Forest, or
+  look under **World Codex → Geography → Forests**. Waterways and mountain
+  ranges remain visible in both map views.
 
-- Switch between **Natural features** and **Wards and satrapies** in the
-  **…** menu. Compare the Weeping Channels with Whispwater, or trace the
-  Pellaspont through the Imperial Heartlands. Rivers and mountain ranges
-  stay visible in both views. Toggle **Settlements** independently.
 - Zoom with the wheel or a pinch. Drag or swipe to pan. With the map focused,
   use **+** and **−** to zoom, the arrow keys to pan and **0** to fit the continent.
 - Zoom in for smaller settlements and landmarks. Both the Southern Wall and
@@ -40,9 +40,11 @@ and 16 have map entries only.
 
 ### More to explore
 
-- **World Codex** contains 277 articles, including all 41 Imperial biographies.
-  Follow the links from Emperor Caelen II to the Shrine of Sunveil, or read
-  about Bishop Merayne Doviel and trade across the Wall.
+- **World Codex** contains 293 articles. The 16 additions cover the five
+  satrapies, the islands of Telamon and Veyra, Stone-Crown and Thorngate
+  passes, the Eastern Mountain Range, the Great Eastern Forest, the Sindar
+  and Plesian rivers, lakes Drunii and Sindar, and Shipbreaker Bay.
+  Links from 46 earlier articles lead into these entries.
 - **The Book of Time** includes 27 dated entries and two without confirmed
   dates. Select **History (eras)** to find early Mistmere history, including
   The First Moorings and The Encroachment.
@@ -51,6 +53,8 @@ and 16 have map entries only.
 
 ### Previous readers
 
+[Alpha v0.4c](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4c)
+introduced the Imperial map and restored early Mistmere history.
 [Alpha v0.4b](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.4b)
 introduced the Holy Pellaspont Empire and the Pella panorama.
 [Alpha v0.3b](https://github.com/TovliHTX/Hephaestion/releases/tag/v0.3b)
@@ -64,7 +68,7 @@ introduced the illustrated continent.
 
 The [repository-root reader](Hephaestion.html) and the examples below use
 non-canon sample content for development and testing. For the full Alerion
-reader, use [releases/v0.4c/Hephaestion.html](releases/v0.4c/Hephaestion.html).
+reader, use [releases/v0.45/Hephaestion.html](releases/v0.45/Hephaestion.html).
 
 ### Capital scenes and faction articles
 
@@ -155,7 +159,7 @@ need review. [See an example mapping with a synthetic record](examples/registry-
 
 The development sample reader embeds the
 [unlabeled map](src/artwork/alerion.webp) from Alpha v0.25. Use the
-[Alpha v0.4c reader](releases/v0.4c/Hephaestion.html) for the interactive
+[Alpha v0.45 reader](releases/v0.45/Hephaestion.html) for the interactive
 map of Mistmere and the Empire.
 
 ### Maps with linked locations
@@ -284,7 +288,7 @@ breaks. Older backups without this object use the defaults shown above.
 Use Node.js 22 or newer. Run `npm ci` once and set `HEPHAESTION_BROWSER`
 if your Chromium-family browser is installed in a custom location.
 
-The [Alpha v0.4c reader](releases/v0.4c/Hephaestion.html) is a self-contained
+The [Alpha v0.45 reader](releases/v0.45/Hephaestion.html) is a self-contained
 release snapshot. The development commands below leave it unchanged.
 
 - `npm run build:mistmere` creates `releases/v0.3b/Hephastion.html` from
